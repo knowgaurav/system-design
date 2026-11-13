@@ -1,6 +1,4 @@
+.venv/
 __pycache__/
-*.pyc
+logs/
 *.db
-*.db-shm
-*.db-wal
-.tmp/

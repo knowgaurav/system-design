@@ -1,0 +1,6 @@
+comments: INSTANCE_ID=1 .venv/bin/uvicorn design_live_comments.comment_service.app:app --host 127.0.0.1 --port 8000 --log-level warning --no-access-log
+relay_us: INSTANCE_ID=us REGION=us .venv/bin/uvicorn design_live_comments.relay.app:app --host 127.0.0.1 --port 8201 --log-level warning --no-access-log
+relay_eu: INSTANCE_ID=eu REGION=eu .venv/bin/uvicorn design_live_comments.relay.app:app --host 127.0.0.1 --port 8202 --log-level warning --no-access-log
+gateway_us_1: INSTANCE_ID=us-1 REGION=us .venv/bin/uvicorn design_live_comments.gateway.app:app --host 127.0.0.1 --port 8101 --log-level warning --no-access-log
+gateway_us_2: INSTANCE_ID=us-2 REGION=us .venv/bin/uvicorn design_live_comments.gateway.app:app --host 127.0.0.1 --port 8102 --log-level warning --no-access-log
+gateway_eu_1: INSTANCE_ID=eu-1 REGION=eu .venv/bin/uvicorn design_live_comments.gateway.app:app --host 127.0.0.1 --port 8103 --log-level warning --no-access-log

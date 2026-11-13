@@ -1,7 +1,8 @@
 # Live comments — design map
 
-**Status:** Phase 1 proposal. No application changes yet; implementation requires
-approval at this gate.
+**Status:** Implemented local learning prototype. The user authorized the remaining
+phases in one pass without intermediate approval stops. Keep the feature branch
+unmerged unless separately requested.
 
 **Source:** `notes.pdf`, including fanout optimizations and stream playback.
 Section numbers below use chapter titles where the PDF repeats numbering.
@@ -15,9 +16,10 @@ reconnect catch-up, batching, and time-aligned playback.
 Extend this problem folder, not the WhatsApp prototype. The existing runnable
 example is preserved in the baseline commit. The replacement remains a learning
 prototype: no frontend, test suite, production deployment, or unnecessary
-reliability framework. Target a few hundred lines of application code, excluding
-the supplied tracing template and client/experiment scripts. If a flow exceeds
-that scope, propose a cut at its gate rather than expanding it silently.
+reliability framework. The typed, formatted application code is roughly 730 lines,
+excluding the supplied tracing template, clients, experiments, and launch scripts.
+To keep the mechanism-focused scope, omit production handoff/retry machinery,
+archival, and population-scale load generation.
 
 | Component | Chapter section | Fidelity | Implementation | Port(s) |
 |---|---|---|---|---|
@@ -30,6 +32,7 @@ that scope, propose a cut at its gate rather than expanding it silently.
 | SSE gateways ×3 | Read API; Receiving a Comment | real | Separate FastAPI processes: `us-1`, `us-2`, `eu-1`; per-stream subscriber map and bounded viewer buffers | 8101, 8102, 8103 |
 | Topic lifecycle and batching | Fanout Optimization | real | First viewer subscribes, last viewer unsubscribes; bounded count/time batches on persistent SSE connections | Gateway ports |
 | Demo viewers and producers | API Design | real | Async `httpx` Python clients under `clients/`; no browser/UI | Ephemeral client ports |
+| Comparison gateways ×2 | Fanout Optimization | real | Temporary application processes with distinct `INSTANCE_ID`s, launched/cleaned up by the experiment context rather than the normal Procfile | 8111, 8112 |
 | Load balancer and geo-DNS | High-Level Design; Geo-Distributed Gateways | skipped | Clients select gateway URLs explicitly to expose routing | — |
 | Cold archival tier | Database and Messaging Layer Design | skipped | Playback stays in indexed SQLite; no object-store infrastructure | — |
 | Authentication, rate limits, moderation, replies, reactions | Clarifying Requirements; API Design | skipped | Fixed demo identities; no authentication, TLS, spam filtering, or product features | — |
@@ -40,7 +43,9 @@ substitute because Cassandra cluster operations are not the lesson. One local
 Redis instance keeps setup small, but does **not** demonstrate independent
 regional broker failure or geographic replication.
 
-Every Python service has its own `/health`, port, Procfile entry, and `INSTANCE_ID`.
+Every normal Python service has its own `/health`, port, Procfile entry, and
+`INSTANCE_ID`. Experiments temporarily launch two isolated gateway processes so
+both conditions see exactly the same input without restarting the normal stack.
 No service-to-service hop uses a direct Python call. Embedded database operations
 are local to the comment service; gateways reach history through HTTP.
 
@@ -49,7 +54,9 @@ infrastructure service in **Docker Compose**, never as a host-installed daemon.
 Python application services and clients run locally through `uv` and `honcho`.
 SQLite remains an embedded library/file, not a separate infrastructure service.
 Redis is the only infrastructure service planned; any infrastructure added later
-must also be containerized.
+must also be containerized. The later user instruction to complete the work in
+one go supersedes the skill's intermediate approval gates, not its fidelity or
+verification requirements.
 
 ## 2. Core flows, in build order
 
@@ -69,9 +76,9 @@ Chapter: Write API; Posting a Comment; Database Design.
    write, and Redis publish. The demo also inspects the stored comment and stream
    entry so acceptance is not confused with viewer delivery.
 
-Phase 2 implements **only this flow**. Its Procfile initially runs the comment
-service; `docker-compose.yml` runs Redis. Later flows add application processes
-and their health URLs to the Procfile and Makefile.
+`make demo-post` drives this first flow. The final Procfile contains all six
+application processes; `docker-compose.yml` runs Redis. `make demo` runs this
+producer flow before the dependent live-delivery, reconnect, and playback demos.
 
 ### Flow 2 — receiving, regional fanout, and batching
 
@@ -149,22 +156,21 @@ section, and publish in that same order. This is **not** a global ordering servi
 or a claim about multiple writers in different regions. Playback is persisted
 chronology; live delivery is the chapter's approximately chronological stream.
 
-Each regional relay maintains its own central-stream position. Initial positions
-and restart behavior must be explicit in the demo; Pub/Sub never supplies replay.
-Use one independent regional reader per region, not one shared consumer group
-that would send different comments to different regions. Persistent relay
-checkpoints and duplicate replay across relay restarts are deferred unless needed
-for an approved experiment.
+Each regional relay maintains its own central-stream position and restarts at
+`0-0`. Pub/Sub never supplies replay. There is one independent regional reader
+per region, not one shared consumer group that would send different comments to
+different regions. Persistent relay checkpoints are omitted; restarting a relay
+can republish old entries. Gateway cursor checks suppress already-sent comments.
 
 ## 4. Scale-down mapping
 
 | Chapter assumption | Local mapping | What is preserved |
 |---|---|---|
-| 5,000,000 concurrent viewers | 200 viewers in the load experiment; 6 in the narrated fanout demo | Broadcast amplification; multiple viewers per gateway |
-| 1% active commenters = 50,000 | 2 active commenters among 200 viewers | Active-to-passive ratio in the load experiment |
-| One comment / active user / 10 seconds | Same baseline interval; fixed bursts for batching experiments | Comparable baseline ratio; identical burst input for comparisons |
-| 5,000 incoming comments/second | 0.2/second at the scaled baseline | Viewer/commenter assumptions stay internally consistent |
-| 25 billion deliveries/second if all watch one stream | 40/second at the scaled baseline | Ingress multiplied by the hot stream's audience |
+| 5,000,000 concurrent viewers | 6 hot-stream viewers plus 1 unrelated-stream viewer in the narrated demo | Broadcast amplification; multiple viewers per gateway |
+| 1% active commenters = 50,000 | One scripted poster; population ratio intentionally not modeled | Focus is routing/fanout, not population capacity |
+| One comment / active user / 10 seconds | Fixed, seeded 12-comment bursts for comparisons | Identical offered input for both conditions, not a claimed production rate |
+| 5,000 incoming comments/second | Report measured per-comment latency under the tiny burst | No capacity or throughput equivalence claimed |
+| 25 billion deliveries/second if all watch one stream | Each hot comment reaches all 6 demo viewers; comparison gateways each have 1 viewer | The multiplicative fanout mechanism, not the original total bandwidth |
 | Hundreds/thousands of gateway machines | 3 separate gateway processes across 2 regional groups | Fanout has real process boundaries and independently stoppable replicas |
 | Under 500 ms publish-to-delivery target | Report measured end-to-end and per-hop latency | Measurement, not an unverified capacity/latency claim |
 | 100–200 ms batching | Compare 0 ms with 100 ms under the same burst input | Event-frame overhead versus added delivery latency |
@@ -174,7 +180,7 @@ The original 150-byte payload assumption is not reproduced by JSON plus trace
 metadata. Report actual message/frame counts; do not extrapolate production
 bandwidth from this prototype.
 
-## 5. Proposed experiments — approval required
+## 5. Implemented experiments
 
 All experiments use the same fixed seed and identical schedules/payloads for
 both sides of a comparison, then print one before/after table.
@@ -186,7 +192,7 @@ both sides of a comparison, then print one before/after table.
 | `reconnect` | Live-only reconnection versus `Last-Event-ID` catch-up after the same controlled outage | Missed and duplicate IDs, recovered comments, catch-up time |
 
 The flow demos show one trace at a time; these experiments quantify tradeoffs.
-No broad automated test suite is proposed.
+No broad automated test suite is included.
 
 ## 6. Trace and tooling contract
 
@@ -212,9 +218,10 @@ No broad automated test suite is proposed.
 - `make up-bg` must report every currently implemented service healthy;
   `make demo` runs completed flow clients in order; `make check` runs Ruff and
   strict Pyright; `make down` leaves no prototype services running.
-- Update the README when the runnable interface changes. Write `LEARN.md` only
-  after the flow/experiment gates, per the skill. Replace legacy entry points only
-  as the corresponding working flow becomes available.
+- The README and `LEARN.md` document the new Make-based interface, real trace
+  output, data inspection, and experiments. The legacy single-process entry
+  points were removed only after the corresponding networked flows ran; the
+  baseline commit and any old database files remain intact.
 
 ## 7. Assumptions, limitations, and setup blockers
 
@@ -241,15 +248,13 @@ No broad automated test suite is proposed.
 5. **Product scale:** batching saves framing, not the underlying 25-billion/s
    worst-case payload fanout. No claim of millions of viewers or production
    readiness is made.
-6. **Environment:** preflight found `uv`, `make`, and an installed Python 3.12
-   interpreter. The Docker executable was not on PATH at that check. Phase 2
-   requires a working Docker engine and Compose plugin for Redis; confirm their
-   availability before starting infrastructure. Native Redis is neither required
-   nor an allowed fallback, and an in-memory broker must not silently replace it.
-   Local network/listening, container pulls, and Python package downloads may also
-   need sandbox permission.
-7. **Verification at this gate:** only this document and the approved root ignore
-   rule have changed. The Phase 2 Makefile/toolchain does not exist yet, so no
-   `make check` or new multi-process trace can honestly be reported for Phase 1.
-   Validate the staged documentation with `git diff --cached --check`; Phase 2
-   must add and pass the prescribed runtime checks before its commit.
+6. **Environment:** verified Python 3.12.15 and a running Docker engine. Docker
+   Desktop was installed but its CLI was not on PATH; the launcher finds its
+   bundled macOS executable and credential helpers without global configuration
+   changes. Redis runs only in Compose. No native Redis or in-memory fallback
+   was used. All six normal application health endpoints passed.
+7. **Verification:** `make check`, all four `make demo` flows, and all three
+   `make exp-*` comparisons ran successfully against real Docker Redis. Ruff
+   lint/format and strict Pyright passed. The walkthrough records actual output;
+   shutdown and data-inspection commands are part of final verification. These
+   small runs are not production capacity or resilience validation.
