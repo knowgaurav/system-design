@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from design-live-comments!")
+"""Live comments: a networked learning prototype from the design chapter."""
