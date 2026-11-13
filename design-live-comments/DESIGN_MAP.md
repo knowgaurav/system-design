@@ -23,9 +23,9 @@ that scope, propose a cut at its gate rather than expanding it silently.
 |---|---|---|---|---|
 | Comment/playback service | Write API; Posting a Comment; Stream Playback | real | One async FastAPI process, HTTP ingestion and playback, sole owner of the SQLite connection | 8000 |
 | Comment history | Database Design | substitute | SQLite via `aiosqlite`; stream/time/ID indexes preserve partitioned chronological reads | Embedded; no port |
-| Central durable event bus | Tiered Fanout | substitute | One Redis Stream, `comments:ingest`, in place of Kafka / managed Pub/Sub; retained entries for regional readers | Redis 6379 |
+| Central durable event bus | Tiered Fanout | substitute | One Redis Stream, `comments:ingest`, in a Docker Compose Redis container in place of Kafka / managed Pub/Sub; retained entries for regional readers | Redis 6379 |
 | Regional relays ×2 | Geo-Distributed Gateways; Tiered Fanout | real | Separate US/EU processes independently `XREAD` the central stream and `PUBLISH` regional stream topics | Health 8201, 8202 |
-| Regional topic brokers | Messaging Layer; Topic-Based Subscription | real | Redis Pub/Sub; US/EU channel namespaces on the same real local Redis instance | Shared Redis 6379 |
+| Regional topic brokers | Messaging Layer; Topic-Based Subscription | real | Redis Pub/Sub; US/EU channel namespaces in the same Docker Compose Redis container | Shared Redis 6379 |
 | Regions and network distance | Geo-Distributed Gateways | simulated | Distinct relay/gateway process groups, optional injected relay delay; not separate datacenters or Redis clusters | No additional ports |
 | SSE gateways ×3 | Read API; Receiving a Comment | real | Separate FastAPI processes: `us-1`, `us-2`, `eu-1`; per-stream subscriber map and bounded viewer buffers | 8101, 8102, 8103 |
 | Topic lifecycle and batching | Fanout Optimization | real | First viewer subscribes, last viewer unsubscribes; bounded count/time batches on persistent SSE connections | Gateway ports |
@@ -43,6 +43,13 @@ regional broker failure or geographic replication.
 Every Python service has its own `/health`, port, Procfile entry, and `INSTANCE_ID`.
 No service-to-service hop uses a direct Python call. Embedded database operations
 are local to the comment service; gateways reach history through HTTP.
+
+**User overrides to the skill:** use **Python 3.12 only**, not 3.13. Run every
+infrastructure service in **Docker Compose**, never as a host-installed daemon.
+Python application services and clients run locally through `uv` and `honcho`.
+SQLite remains an embedded library/file, not a separate infrastructure service.
+Redis is the only infrastructure service planned; any infrastructure added later
+must also be containerized.
 
 ## 2. Core flows, in build order
 
@@ -62,8 +69,9 @@ Chapter: Write API; Posting a Comment; Database Design.
    write, and Redis publish. The demo also inspects the stored comment and stream
    entry so acceptance is not confused with viewer delivery.
 
-Phase 2 implements **only this flow**. Its Procfile initially needs the comment
-service and Redis; later flows add their processes and health URLs.
+Phase 2 implements **only this flow**. Its Procfile initially runs the comment
+service; `docker-compose.yml` runs Redis. Later flows add application processes
+and their health URLs to the Procfile and Makefile.
 
 ### Flow 2 — receiving, regional fanout, and batching
 
@@ -182,9 +190,16 @@ No broad automated test suite is proposed.
 
 ## 6. Trace and tooling contract
 
-- Scaffold with `uv`, Python 3.13, async FastAPI lifespan, Pydantic v2/settings,
+- Scaffold with `uv init --python 3.12`, async FastAPI lifespan, Pydantic v2/settings,
   `httpx`, `aiosqlite`, and `redis.asyncio`. Add `ruff`, strict `pyright`, and `honcho`.
-  Resolve dependency versions in Phase 2 and inspect installed APIs before use.
+  Pin `.python-version` to `3.12` and `requires-python` to `>=3.12,<3.13`; resolve
+  dependency versions compatible with Python 3.12 and inspect installed APIs before
+  use. Do not install or select Python 3.13 for this problem.
+- Define Redis only in `docker-compose.yml`, with a health check, append-only
+  persistence, a named data volume, and host port binding `127.0.0.1:6379:6379`.
+  Local Python services connect to `redis://127.0.0.1:6379`. `make up-bg` starts
+  Compose infrastructure before the Procfile application processes; `make down`
+  stops both. Do not install or start native Redis.
 - Copy the supplied tracing and Makefile templates. Keep the existing folder slug
   `design-live-comments` and use package `design_live_comments` under `src/`.
 - Every network payload is a typed Pydantic model. HTTP headers, broker envelopes,
@@ -226,11 +241,13 @@ No broad automated test suite is proposed.
 5. **Product scale:** batching saves framing, not the underlying 25-billion/s
    worst-case payload fanout. No claim of millions of viewers or production
    readiness is made.
-6. **Environment:** preflight found `uv` and `make`, but no Python 3.13 installation,
-   `redis-server`, `redis-cli`, or `docker` executable. Phase 2 needs Python 3.13 via
-   `uv` and an agreed real-Redis setup (native Redis or Docker/Compose). Do not
-   silently fall back to an in-memory broker. Local network/listening and package
-   downloads may also need sandbox permission.
+6. **Environment:** preflight found `uv`, `make`, and an installed Python 3.12
+   interpreter. The Docker executable was not on PATH at that check. Phase 2
+   requires a working Docker engine and Compose plugin for Redis; confirm their
+   availability before starting infrastructure. Native Redis is neither required
+   nor an allowed fallback, and an in-memory broker must not silently replace it.
+   Local network/listening, container pulls, and Python package downloads may also
+   need sandbox permission.
 7. **Verification at this gate:** only this document and the approved root ignore
    rule have changed. The Phase 2 Makefile/toolchain does not exist yet, so no
    `make check` or new multi-process trace can honestly be reported for Phase 1.
