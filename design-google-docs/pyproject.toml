@@ -1,0 +1,44 @@
+[project]
+name = "design-google-docs"
+version = "0.1.0"
+description = "Trace collaborative document editing across WebSocket gateways, Redis workers, and SQLite history"
+authors = [
+    { name = "Gaurav Singh", email = "sgaurav497@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "fastapi>=0.162.5",
+    "httpx>=0.28.1",
+    "pydantic-settings>=2.16.3",
+    "redis>=8.1.0",
+    "uvicorn>=0.54.0",
+    "websockets>=17.4",
+]
+
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "honcho>=2.0.0",
+    "pyright>=1.1.414",
+    "ruff>=0.17.5",
+]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+include = ["src", "clients", "experiments"]
+extraPaths = ["src", "clients"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
