@@ -29,7 +29,7 @@ typeCheckingMode = "strict"
 pythonVersion = "3.13"
 venvPath = "."
 venv = ".venv"
-include = ["src", "clients"]
+include = ["src", "clients", "experiments"]
 extraPaths = ["src", "clients"]
 
 [tool.ruff]
