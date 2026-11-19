@@ -69,4 +69,4 @@ demo-%:
 	uv run python clients/demo_$*.py
 
 exp-%:
-	uv run python experiments/$*.py
+	TRACE_SAMPLE_RATE=0 uv run python -m experiments.$* $(ARGS)
