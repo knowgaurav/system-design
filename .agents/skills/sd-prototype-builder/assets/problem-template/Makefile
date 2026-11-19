@@ -1,10 +1,12 @@
 PKG := __SLUG_PKG__
 DEMO_FLOWS :=
 HEALTH_URLS :=
+LINE_BUDGET := 600
 
 LOG_DIR := logs
 HONCHO_PID := $(LOG_DIR)/honcho.pid
 COMPOSE := $(if $(wildcard docker-compose.yml),docker compose,)
+READABILITY_CHECK := ../.claude/skills/sd-prototype-builder/assets/check_readability.py
 
 .PHONY: help up up-bg infra-up wait-healthy down check fmt trace demo
 
@@ -16,7 +18,7 @@ help:
 	@echo "make demo-<flow>      run clients/demo_<flow>.py"
 	@echo "make exp-<name>       run experiments/<name>.py"
 	@echo "make trace TRACE=id   print one trace merged across all processes"
-	@echo "make check            lint, format check, strict type check"
+	@echo "make check            lint, format check, strict type check, readability budgets"
 	@echo "make fmt              auto-format and auto-fix lint"
 
 up: infra-up
@@ -50,6 +52,7 @@ check:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pyright
+	uv run python $(READABILITY_CHECK) src/$(PKG) clients experiments --line-budget $(LINE_BUDGET)
 
 fmt:
 	uv run ruff format .
