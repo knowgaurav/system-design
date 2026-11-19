@@ -111,8 +111,11 @@ def filter_and_rank_candidates(
 ) -> list[ProfileCard]:
     """Flow 2, step 5: enforce mutual age/gender preferences and rank by completeness + recency."""
     distance_by_id = dict(nearby)
-    matched = [profile for profile in profiles.values() if matches_mutually(requester, profile)]
-    matched.sort(key=score_candidate_profile, reverse=True)
+    matched = sorted(
+        [profile for profile in profiles.values() if matches_mutually(requester, profile)],
+        key=score_candidate_profile,
+        reverse=True,
+    )
     cards: list[ProfileCard] = []
     for profile in matched[:limit]:
         cards.append(
