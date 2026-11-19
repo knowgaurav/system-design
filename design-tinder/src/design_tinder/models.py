@@ -27,25 +27,22 @@ class Preferences(BaseModel):
     max_distance_km: int
 
 
-class ProfileUpsert(BaseModel):
+class ProfileBase(BaseModel):
     name: str
     bio: str = ""
     photos: list[str]
     birth_date: date
     gender: str
+    preferences: Preferences
+
+
+class ProfileUpsert(ProfileBase):
     latitude: float
     longitude: float
-    preferences: Preferences
 
 
-class ProfileRecord(BaseModel):
+class ProfileRecord(ProfileBase):
     user_id: str
-    name: str
-    bio: str
-    photos: list[str]
-    birth_date: date
-    gender: str
-    preferences: Preferences
     last_active: datetime
 
 
@@ -100,11 +97,6 @@ class RealtimeEvent(BaseModel):
     detail: str
     trace_id: str = ""
     origin_ts_ns: int = 0
-
-
-class NotificationResult(BaseModel):
-    target_user_id: str
-    channel: str
 
 
 class MessageRequest(BaseModel):

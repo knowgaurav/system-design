@@ -7,7 +7,7 @@ Notification steps:
 
 from fastapi import APIRouter
 
-from design_tinder.models import NotificationResult, RealtimeEvent
+from design_tinder.models import RealtimeEvent
 from design_tinder.tracing import TraceContext, TraceEvent, trace_event
 from design_tinder.wiring import ResourcesDependency, ServiceResources, TraceDependency, create_service_app
 
@@ -17,10 +17,10 @@ router = APIRouter()
 @router.post("/notifications")
 async def receive_notification(
     event: RealtimeEvent, resources: ResourcesDependency, trace_context: TraceDependency
-) -> NotificationResult:
+) -> dict[str, str]:
     """Flow 3, step 6: accept a match or message notification and route it by online status."""
     channel = await deliver_user_notification(event, resources, trace_context)
-    return NotificationResult(target_user_id=event.target_user_id, channel=channel)
+    return {"target_user_id": event.target_user_id, "channel": channel}
 
 
 async def deliver_user_notification(

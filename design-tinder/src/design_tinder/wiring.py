@@ -35,13 +35,9 @@ async def open_resources(service_name: str) -> ServiceResources:
     database = Database(settings.db_path)
     await database.connect()
     redis_store = RedisStore(settings.redis_url)
+    broker = RealtimeBroker(redis_store.client)
     return ServiceResources(
-        settings,
-        database,
-        ActivityStore(database),
-        redis_store,
-        RealtimeBroker(redis_store.client),
-        httpx.AsyncClient(timeout=10.0),
+        settings, database, ActivityStore(database), redis_store, broker, httpx.AsyncClient(timeout=10.0)
     )
 
 

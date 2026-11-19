@@ -12,7 +12,7 @@ Flow 2 steps:
 from fastapi import APIRouter, HTTPException, status
 
 from design_tinder.models import ProfileCard, ProfileRecord, RecommendationsResponse
-from design_tinder.recommendation_service.ranking import compute_age, matches_mutually, score_candidate_profile
+from design_tinder.recommendation_service.ranking import build_ranked_cards
 from design_tinder.tracing import TraceContext, TraceEvent, trace_event
 from design_tinder.wiring import ResourcesDependency, ServiceResources, TraceDependency, create_service_app
 
@@ -110,24 +110,7 @@ def filter_and_rank_candidates(
     trace_context: TraceContext,
 ) -> list[ProfileCard]:
     """Flow 2, step 5: enforce mutual age/gender preferences and rank by completeness + recency."""
-    distance_by_id = dict(nearby)
-    matched = sorted(
-        [profile for profile in profiles.values() if matches_mutually(requester, profile)],
-        key=score_candidate_profile,
-        reverse=True,
-    )
-    cards: list[ProfileCard] = []
-    for profile in matched[:limit]:
-        cards.append(
-            ProfileCard(
-                user_id=profile.user_id,
-                name=profile.name,
-                age=compute_age(profile.birth_date),
-                bio=profile.bio,
-                photos=profile.photos,
-                distance_km=distance_by_id[profile.user_id],
-            )
-        )
+    cards = build_ranked_cards(requester, nearby, profiles, limit)
     trace_event(TraceEvent.STATE, trace_context, f"filter+rank ({len(profiles)} -> {len(cards)} cards)")
     return cards
 

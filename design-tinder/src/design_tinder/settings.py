@@ -19,4 +19,3 @@ class Settings(BaseSettings):
     notification_service_url: str = "http://127.0.0.1:8400"
     profile_cache_ttl_sec: int = 300
     rec_cache_ttl_sec: int = 300
-    atomic_match: bool = True

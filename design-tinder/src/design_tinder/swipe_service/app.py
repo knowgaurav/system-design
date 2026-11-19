@@ -23,10 +23,7 @@ async def submit_swipe(
 ) -> SwipeResponse:
     """Flow 3, step 1: accept a like or pass action and run the match pipeline."""
     swipe_id = await record_swipe_action(swipe, resources, trace_context)
-    if swipe.action != SwipeAction.LIKE:
-        return SwipeResponse(swipe_id=swipe_id, action=swipe.action, is_match=False)
-    is_match = await detect_mutual_like(swipe, resources, trace_context)
-    if not is_match:
+    if swipe.action != SwipeAction.LIKE or not await detect_mutual_like(swipe, resources, trace_context):
         return SwipeResponse(swipe_id=swipe_id, action=swipe.action, is_match=False)
     match = await create_match_record(swipe, resources, trace_context)
     await notify_matched_users(match, swipe.user_id, resources, trace_context)
@@ -70,13 +67,14 @@ async def notify_matched_users(
 ) -> None:
     """Flow 3, step 5: send match notifications for both matched users via Notification Service."""
     notify_url = f"{resources.settings.notification_service_url}/notifications"
+    detail = f"It's a Match! ({match.user_id_1} & {match.user_id_2})"
     for target_user_id in (match.user_id_1, match.user_id_2):
         event = RealtimeEvent(
             event_type="match_created",
             target_user_id=target_user_id,
             match_id=match.match_id,
             sender_id=swiper_id,
-            detail=f"It's a Match! ({match.user_id_1} & {match.user_id_2})",
+            detail=detail,
         )
         response = await traced_request(
             resources.http_client, "POST", notify_url, trace_context, json=event.model_dump()

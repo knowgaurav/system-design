@@ -1,6 +1,7 @@
 profile_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.profile_service.app:app --host 127.0.0.1 --port 8000 --log-level warning
 recommendation_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.recommendation_service.app:app --host 127.0.0.1 --port 8100 --log-level warning
 swipe_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.swipe_service.app:app --host 127.0.0.1 --port 8200 --log-level warning
+messaging_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.messaging_service.app:app --host 127.0.0.1 --port 8300 --log-level warning
 notification_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.notification_service.app:app --host 127.0.0.1 --port 8400 --log-level warning
 websocket_gateway_1: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.websocket_gateway.app:app --host 127.0.0.1 --port 8501 --log-level warning
 websocket_gateway_2: INSTANCE_ID=2 .venv/bin/uvicorn design_tinder.websocket_gateway.app:app --host 127.0.0.1 --port 8502 --log-level warning

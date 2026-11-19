@@ -1,6 +1,6 @@
 PKG := design_tinder
-DEMO_FLOWS := profile discovery matching
-HEALTH_URLS := http://127.0.0.1:8000/health http://127.0.0.1:8100/health http://127.0.0.1:8200/health http://127.0.0.1:8400/health http://127.0.0.1:8501/health http://127.0.0.1:8502/health
+DEMO_FLOWS := profile discovery matching messaging
+HEALTH_URLS := http://127.0.0.1:8000/health http://127.0.0.1:8100/health http://127.0.0.1:8200/health http://127.0.0.1:8300/health http://127.0.0.1:8400/health http://127.0.0.1:8501/health http://127.0.0.1:8502/health
 LINE_BUDGET := 1050
 
 LOG_DIR := logs

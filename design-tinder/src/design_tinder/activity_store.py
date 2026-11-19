@@ -4,22 +4,8 @@ import time
 import uuid
 from datetime import UTC, datetime
 
-import aiosqlite
-
 from design_tinder.database import Database
 from design_tinder.models import ChatMessage, MatchRecord, MessageStatus, SwipeAction
-
-MATCH_SELECT_SQL = "SELECT match_id, user_id_1, user_id_2, status, created_at FROM matches"
-
-
-def parse_match_row(row: aiosqlite.Row) -> MatchRecord:
-    return MatchRecord(
-        match_id=str(row["match_id"]),
-        user_id_1=str(row["user_id_1"]),
-        user_id_2=str(row["user_id_2"]),
-        status=str(row["status"]),
-        created_at=datetime.fromisoformat(str(row["created_at"])),
-    )
 
 
 class ActivityStore:
@@ -29,7 +15,7 @@ class ActivityStore:
     async def record_swipe(self, swiper_id: str, swiped_id: str, action: SwipeAction) -> str:
         conn = self.database.active_connection()
         await conn.execute(
-            "INSERT OR REPLACE INTO swipes (swiper_id, swiped_id, action, created_at) VALUES (?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO swipes VALUES (?, ?, ?, ?)",
             (swiper_id, swiped_id, str(action), datetime.now(UTC).isoformat()),
         )
         await conn.commit()
@@ -47,30 +33,29 @@ class ActivityStore:
         user_2 = max(user_a, user_b)
         conn = self.database.active_connection()
         await conn.execute(
-            "INSERT OR IGNORE INTO matches (match_id, user_id_1, user_id_2, status, created_at) VALUES (?, ?, ?, ?, ?)",
-            (f"m_{uuid.uuid4().hex[:8]}", user_1, user_2, "active", datetime.now(UTC).isoformat()),
+            "INSERT OR IGNORE INTO matches VALUES (?, ?, ?, 'active', ?)",
+            (f"m_{uuid.uuid4().hex[:8]}", user_1, user_2, datetime.now(UTC).isoformat()),
         )
         await conn.commit()
-        cursor = await conn.execute(f"{MATCH_SELECT_SQL} WHERE user_id_1 = ? AND user_id_2 = ?", (user_1, user_2))
+        cursor = await conn.execute("SELECT * FROM matches WHERE user_id_1 = ? AND user_id_2 = ?", (user_1, user_2))
         row = await cursor.fetchone()
         if row is None:
             raise RuntimeError("Failed to read back created match")
-        return parse_match_row(row)
+        return MatchRecord.model_validate(dict(row))
 
     async def get_active_match(self, match_id: str) -> MatchRecord | None:
         cursor = await self.database.active_connection().execute(
-            f"{MATCH_SELECT_SQL} WHERE match_id = ? AND status = 'active'", (match_id,)
+            "SELECT * FROM matches WHERE match_id = ? AND status = 'active'", (match_id,)
         )
         row = await cursor.fetchone()
-        return parse_match_row(row) if row is not None else None
+        return MatchRecord.model_validate(dict(row)) if row is not None else None
 
     async def insert_message(self, match_id: str, sender_id: str, content: str) -> ChatMessage:
         now = datetime.now(UTC)
         message_id = f"{time.time_ns():020d}_{uuid.uuid4().hex[:6]}"
         conn = self.database.active_connection()
         await conn.execute(
-            "INSERT INTO messages (match_id, message_id, sender_id, content, created_at) VALUES (?, ?, ?, ?, ?)",
-            (match_id, message_id, sender_id, content, now.isoformat()),
+            "INSERT INTO messages VALUES (?, ?, ?, ?, ?)", (match_id, message_id, sender_id, content, now.isoformat())
         )
         await conn.commit()
         return ChatMessage(
@@ -79,19 +64,9 @@ class ActivityStore:
 
     async def list_messages(self, match_id: str, limit: int = 50) -> list[ChatMessage]:
         cursor = await self.database.active_connection().execute(
-            "SELECT message_id, match_id, sender_id, content, created_at FROM messages WHERE match_id = ? ORDER BY message_id ASC LIMIT ?",
-            (match_id, limit),
+            "SELECT * FROM messages WHERE match_id = ? ORDER BY message_id ASC LIMIT ?", (match_id, limit)
         )
-        messages: list[ChatMessage] = []
-        for row in await cursor.fetchall():
-            messages.append(
-                ChatMessage(
-                    message_id=str(row["message_id"]),
-                    match_id=str(row["match_id"]),
-                    sender_id=str(row["sender_id"]),
-                    content=str(row["content"]),
-                    created_at=datetime.fromisoformat(str(row["created_at"])),
-                    status=MessageStatus.DELIVERED,
-                )
-            )
-        return messages
+        return [
+            ChatMessage.model_validate(dict(row) | {"status": MessageStatus.DELIVERED})
+            for row in await cursor.fetchall()
+        ]
