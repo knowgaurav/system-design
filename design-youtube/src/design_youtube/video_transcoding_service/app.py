@@ -1,4 +1,4 @@
-"""Transcoding (6.1): dequeue, download, decode, encode, segment, thumbnail, store, publish live."""
+"""Transcoding (6.1): dequeue, download, decode, encode, segment, store, publish live."""
 
 import asyncio
 
@@ -31,7 +31,6 @@ async def dequeue_transcoding_job() -> None:
         source_segments = decode_raw_video(raw_video, trace)
         renditions = await encode_video_resolutions(job, source_segments, trace)
         artifacts = generate_streaming_segments(job, renditions, trace)
-        artifacts["thumbnail"] = generate_video_thumbnail(trace)
         await store_transcoded_files(job, artifacts, trace)
         await update_video_status(job, trace)
 
@@ -76,12 +75,6 @@ def generate_streaming_segments(
     return artifacts
 
 
-def generate_video_thumbnail(trace: TraceContext) -> ContentObject:
-    """Transcoding C5: create a clearly labeled placeholder thumbnail."""
-    trace_event("STATE", trace, "generated placeholder thumbnail")
-    return ContentObject(content="SIMULATED THUMBNAIL")
-
-
 async def store_transcoded_files(job: TranscodingJob, artifacts: dict[str, ContentObject], trace: TraceContext) -> None:
     """Transcoding C6: store all artifacts before publishing live state."""
     for key, content in artifacts.items():
@@ -100,9 +93,7 @@ async def update_video_status(job: TranscodingJob, trace: TraceContext) -> None:
     response = await traced_request(wiring.http_client, "GET", f"{METADATA}/videos/{job.video_id}", trace)
     video = VideoMetadata.model_validate_json(response.content)
     video.status = VideoStatus.LIVE
-    video.thumbnail_url = f"http://127.0.0.1:8500/videos/{job.video_id}/thumbnail"
     video.manifest_url = f"http://127.0.0.1:8500/videos/{job.video_id}/manifest"
-    video.resolution_urls = dict.fromkeys(job.target_resolutions, video.manifest_url)
     response = await traced_request(
         wiring.http_client, "PUT", f"{METADATA}/videos/{job.video_id}/status", trace, json=video.model_dump()
     )

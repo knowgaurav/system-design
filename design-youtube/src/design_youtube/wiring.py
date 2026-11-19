@@ -17,11 +17,12 @@ http_client: httpx.AsyncClient
 redis: Redis
 database: aiosqlite.Connection
 consumer: Callable[[], Coroutine[object, object, None]] | None = None
+consumer_task: asyncio.Task[None] | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    global http_client, redis, database
+    global http_client, redis, database, consumer_task
     configure_tracing(settings.service, settings.instance_id)
     async with AsyncExitStack() as stack:
         http_client = await stack.enter_async_context(httpx.AsyncClient(timeout=30))
@@ -31,15 +32,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             database = await stack.enter_async_context(aiosqlite.connect(f"{settings.service}.db"))
             await database.executescript(SCHEMA)
         async with asyncio.TaskGroup() as group:
-            task = None
             if consumer is not None:
-                task = group.create_task(consumer())
+                consumer_task = group.create_task(consumer())
             yield
-            if task is not None:
-                task.cancel()
+            if consumer_task is not None:
+                consumer_task.cancel()
 
 
 async def health() -> dict[str, str]:
+    if consumer_task is not None and consumer_task.done():
+        raise RuntimeError("Background consumer stopped; inspect service logs")
     return {"status": "healthy"}
 
 

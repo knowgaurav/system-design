@@ -1,6 +1,6 @@
 PKG := design_youtube
-DEMO_FLOWS := upload streaming
-HEALTH_URLS := $(foreach port,8000 8100 8200 8300 8400 8401 8500 8501,http://127.0.0.1:$(port)/health)
+DEMO_FLOWS := upload streaming search
+HEALTH_URLS := $(foreach port,8000 8100 8200 8300 8400 8401 8500 8501 8600,http://127.0.0.1:$(port)/health)
 LINE_BUDGET := 600
 
 LOG_DIR := logs

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Request, Response
 
 from design_youtube import wiring
-from design_youtube.settings import METADATA, UPLOAD
+from design_youtube.settings import METADATA, SEARCH, UPLOAD
 from design_youtube.tracing import traced_request
 
 router = APIRouter()
@@ -15,6 +15,8 @@ async def forward_control_request(path: str, request: Request, trace: wiring.Tra
     destination = METADATA
     if path == "videos/upload" or path.endswith("/process"):
         destination = UPLOAD
+    if path == "search":
+        destination = SEARCH
     response = await traced_request(
         wiring.http_client,
         request.method,

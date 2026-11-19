@@ -6,3 +6,4 @@ worker_1: SERVICE=transcoder INSTANCE_ID=worker_1 uv run uvicorn design_youtube.
 worker_2: SERVICE=transcoder INSTANCE_ID=worker_2 uv run uvicorn design_youtube.video_transcoding_service.app:app --port 8401 --no-access-log
 edge_1: SERVICE=edge INSTANCE_ID=edge_1 uv run uvicorn design_youtube.cdn_edge.app:app --port 8500 --no-access-log
 edge_2: SERVICE=edge INSTANCE_ID=edge_2 uv run uvicorn design_youtube.cdn_edge.app:app --port 8501 --no-access-log
+search: SERVICE=search uv run uvicorn design_youtube.search_service.app:app --port 8600 --no-access-log

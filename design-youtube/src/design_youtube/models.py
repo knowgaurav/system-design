@@ -20,8 +20,6 @@ class VideoMetadata(UploadRequest):
     status: VideoStatus = VideoStatus.PROCESSING
     raw_file_url: str
     manifest_url: str = ""
-    thumbnail_url: str = ""
-    resolution_urls: dict[str, str] = Field(default_factory=dict)
     trace_id: str = ""
     view_count: int = 0
 
