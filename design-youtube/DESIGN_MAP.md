@@ -4,7 +4,8 @@
 
 Source: [Design YouTube](design-youtube.pdf), all 12 PDF pages, including sections
 6.1-6.3 and follow-ups 7.1-7.3. Page 12 contains only the website's comment UI.
-This is a proposed learning prototype; no services or demos exist at Phase 1.
+This map is the implementation contract. Upload and transcoding are implemented;
+streaming, search, and experiments follow in dependency order.
 
 Work stays on the current `sd/design-tinder` branch, as explicitly requested by the
 user. Only `design-youtube/` is staged or committed. Existing Tinder work stays
@@ -27,7 +28,7 @@ fetching through caching edges, and eventual search-index freshness visible.
 | Metadata DB | 4.1 | substitute | SQLite through `aiosqlite`, primary-key video lookup; no transaction-contention lesson | embedded in metadata service |
 | Metadata Cache | 3.1, 7.1 | real | Redis cache-aside entries, invalidated when the video becomes live | Redis below |
 | Raw and Processed Video Storage | 3.2, 6.1 | substitute | One HTTP blob service, separate raw/processed namespaces in SQLite BLOB tables; preserves direct access and object keys without cloud durability | 8300 |
-| Message Queue | 3.2, 6.1 | real | Redis Streams and consumer groups, with separate transcoding and indexing streams | host 6390, container 6379 |
+| Message Queue | 3.2, 6.1 | real | Redis lists with FIFO append/pop and competing workers, separate transcoding and indexing queues | host 6390, container 6379 |
 | Video Transcoding Service workers | 3.2, 6.1, 7.1 | real | Separate processes consume whole-video jobs; `INSTANCE_ID=worker_1` and `worker_2`; each exposes health | 8400, 8401 |
 | Codec processing and thumbnail generation | 6.1 | simulated | Seeded bytes, rendition sizes proportional to bitrate, simulated encoding delay, placeholder thumbnail bytes | inside workers |
 | CDN edge nodes | 3.1, 6.2 | simulated | Two independent HTTP caching proxies, bounded in-memory LRU, injected origin and delivery latency; real HTTP misses and hits | 8500, 8501 |
@@ -56,9 +57,9 @@ All Python paths below are under `src/design_youtube/` unless marked `clients/`.
 | Raw Video Storage / Processed Video Storage | `raw_parts`, `raw_videos`, `processed_objects` tables |
 | Metadata DB / Videos table | `metadata_store.py`; `videos` table |
 | Metadata Cache | `metadata_cache.py`; `youtube:metadata:{video_id}` |
-| Message Queue | `message_queue.py`; `youtube:transcoding` stream |
+| Message Queue | `message_queue.py`; `youtube:transcoding` list |
 | Transcoding job | `TranscodingJob`: `video_id`, `raw_file_url`, `target_resolutions`, `target_formats` |
-| Search indexing update | `VideoIndexUpdate`; `youtube:video_updates` stream |
+| Search indexing update | `VideoMetadata` update; `youtube:video_updates` list |
 | Search Engine / Search Service | `search_service/app.py`; `inverted_index.py` |
 | Inverted index | `postings`: normalized term to set of `video_id` values |
 | Search document / query / results | `VideoDocument`, `SearchQuery`, `SearchResults` |
@@ -70,7 +71,7 @@ All Python paths below are under `src/design_youtube/` unless marked `clients/`.
 | Thumbnail | `thumbnail_url`; placeholder stored with processed objects |
 | Adaptive Bitrate Streaming / player buffer | `clients/player.py`; `select_bitrate`, `buffer_seconds` |
 | processing / live | `VideoStatus.PROCESSING`, `VideoStatus.LIVE` |
-| Propagated trace / queued envelope | unchanged template's `TraceContext`, `TraceEnvelope[TranscodingJob]`, `TraceEnvelope[VideoIndexUpdate]` |
+| Propagated trace / queued envelope | unchanged template's `TraceContext`, `TraceEnvelope[TranscodingJob]`, `TraceEnvelope[VideoMetadata]` |
 
 Network control payloads and queued messages are Pydantic models in `models.py`.
 `UploadPart` and `VideoSegment` carry byte content encoded for JSON transport;
@@ -142,7 +143,6 @@ no speculative retry loop is added to the happy path.
 | C5 | 6.1.6: generate thumbnail | worker generates placeholder preview object | `generate_video_thumbnail` in transcoding service |
 | C6 | 6.1.7: store files | worker -> blob service | `store_transcoded_files` in transcoding service; `write_processed_object` in blob service |
 | C7 | 6.1.8 / status update and DB sync | worker -> metadata service -> SQLite, Redis cache | `update_video_status` in transcoding service; `mark_video_live` in metadata service |
-| C8 | Queue completion bookkeeping | worker -> Redis | `acknowledge_transcoding_job` in transcoding service |
 
 Workers consume different whole-video jobs concurrently. Segment distribution and
 merge across workers from 7.1 are deferred; two workers do not imply one video is
@@ -177,8 +177,8 @@ This is indexing lag, with no implication of strong consistency across stores.
 | `objects.db`: `raw_videos` | `video_id PRIMARY KEY`, BLOB `content`; raw URL identifies this assembled object. |
 | `objects.db`: `processed_objects` | `object_key TEXT PRIMARY KEY`, serialized typed object. Keys `videos/{video_id}/manifest`, `{resolution}/segment_{number}`, `thumbnail`; worker writes, CDN reads. |
 | Redis Metadata Cache | `youtube:metadata:{video_id}` -> serialized `VideoMetadata`; cache-aside fill, delete on live-state change; one owner writes metadata. |
-| Redis transcoding stream | `youtube:transcoding`, group `transcoders`, consumers `worker_1`, `worker_2`; `TraceEnvelope[TranscodingJob]`. Stream append order is preserved, completion order across workers is not. `XACK` only after live update; no reclaim/retry demonstration. |
-| Redis metadata update stream | `youtube:video_updates`, group `indexers`, consumer `indexer_1`; `TraceEnvelope[VideoIndexUpdate]`. Sequential document upserts; event contains the metadata snapshot to index. |
+| Redis transcoding queue | `youtube:transcoding` list; `RPUSH` then competing `BLPOP` consumers `worker_1`, `worker_2`. Typed trace envelopes. FIFO claim order, concurrent completion order. A popped job is lost if its worker dies; acknowledgments and crash recovery are outside this demo. |
+| Redis metadata update queue | `youtube:video_updates` list, one indexing consumer; typed `VideoMetadata` snapshot with trace envelope. FIFO updates within this single-owner prototype. |
 | Search index | `documents[video_id]` plus `postings[term] -> set[video_id]`. Lowercase alphanumeric tokens; match all query terms; score by matched title terms, then `view_count`, then `video_id` for deterministic ties. Ranking formula is a demo assumption. |
 | Edge caches | Per-process bounded LRU keyed by processed object path; no shared cache. Immutable keys once a video becomes live. Cache hit avoids origin HTTP. |
 
@@ -265,7 +265,7 @@ Do not build these to make the demo appear production-ready.
 ## Tracing, verification, and gates
 
 Use the unchanged tracing template and vocabulary. HTTP propagates trace headers;
-streams carry typed trace envelopes; every origin/cache/store/worker hop logs.
+queues carry typed trace envelopes; every origin/cache/store/worker hop logs.
 One upload trace follows initiation, direct parts, queue dispatch, worker output,
 and the live-state update. Each playback or search action gets its own trace.
 Demos force sampling and end with `print_trace`; delays remain visible in elapsed
@@ -280,3 +280,9 @@ gate; add streaming and search individually, then experiments, then `LEARN.md`.
 Phase 1 checks are document/source review and `git diff --check`; `make check`
 starts in Phase 2 when the Makefile and package exist. Never invent a trace to
 fill the Phase 1 report. Commit only this folder on the user-selected branch.
+
+Implementation decision: Redis lists replace the initially proposed Streams. The
+chapter teaches queue decoupling without replay or acknowledgment mechanics. This
+keeps the queue real while making its pop-on-claim failure limit explicit.
+The gateway uses one `forward_control_request` function for all control routes;
+processing and live writes currently share `record_processing_video`.

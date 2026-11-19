@@ -1,0 +1,6 @@
+gateway: SERVICE=gateway uv run uvicorn design_youtube.api_gateway.app:app --port 8000 --no-access-log
+upload: SERVICE=upload uv run uvicorn design_youtube.video_upload_service.app:app --port 8100 --no-access-log
+metadata: SERVICE=metadata uv run uvicorn design_youtube.video_metadata_service.app:app --port 8200 --no-access-log
+storage: SERVICE=storage uv run uvicorn design_youtube.object_storage.app:app --port 8300 --no-access-log
+worker_1: SERVICE=transcoder INSTANCE_ID=worker_1 uv run uvicorn design_youtube.video_transcoding_service.app:app --port 8400 --no-access-log
+worker_2: SERVICE=transcoder INSTANCE_ID=worker_2 uv run uvicorn design_youtube.video_transcoding_service.app:app --port 8401 --no-access-log
