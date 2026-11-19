@@ -41,3 +41,14 @@ class TranscodingJob(BaseModel):
     raw_file_url: str
     target_resolutions: list[str] = ["240p", "480p", "720p", "1080p"]
     target_formats: list[str] = ["demo"]
+
+
+class Rendition(BaseModel):
+    resolution: str
+    bitrate: int
+    segment_urls: list[str]
+
+
+class StreamingManifest(BaseModel):
+    segment_seconds: float = 2
+    renditions: list[Rendition]

@@ -6,7 +6,14 @@ from fastapi import APIRouter
 
 from design_youtube import wiring
 from design_youtube.message_queue import dequeue_job
-from design_youtube.models import ContentObject, TranscodingJob, VideoMetadata, VideoStatus
+from design_youtube.models import (
+    ContentObject,
+    Rendition,
+    StreamingManifest,
+    TranscodingJob,
+    VideoMetadata,
+    VideoStatus,
+)
 from design_youtube.settings import METADATA, STORAGE, settings
 from design_youtube.tracing import TraceContext, TraceEnvelope, trace_event, traced_request
 
@@ -58,9 +65,13 @@ def generate_streaming_segments(
 ) -> dict[str, ContentObject]:
     """Transcoding C4: create numbered rendition objects for two-second segments."""
     artifacts: dict[str, ContentObject] = {}
-    for resolution, segments in renditions.items():
+    manifest = StreamingManifest(renditions=[])
+    for tier, (resolution, segments) in enumerate(renditions.items()):
+        paths = [f"videos/{job.video_id}/{resolution}/segment_{number}" for number in range(len(segments))]
+        manifest.renditions.append(Rendition(resolution=resolution, bitrate=65536 * (2**tier), segment_urls=paths))
         for number, content in enumerate(segments):
             artifacts[f"{resolution}/segment_{number}"] = ContentObject(content=content)
+    artifacts["manifest"] = ContentObject(content=manifest.model_dump_json())
     trace_event("STATE", trace, f"segments={len(artifacts)} duration=2s")
     return artifacts
 
@@ -90,6 +101,8 @@ async def update_video_status(job: TranscodingJob, trace: TraceContext) -> None:
     video = VideoMetadata.model_validate_json(response.content)
     video.status = VideoStatus.LIVE
     video.thumbnail_url = f"http://127.0.0.1:8500/videos/{job.video_id}/thumbnail"
+    video.manifest_url = f"http://127.0.0.1:8500/videos/{job.video_id}/manifest"
+    video.resolution_urls = dict.fromkeys(job.target_resolutions, video.manifest_url)
     response = await traced_request(
         wiring.http_client, "PUT", f"{METADATA}/videos/{job.video_id}/status", trace, json=video.model_dump()
     )

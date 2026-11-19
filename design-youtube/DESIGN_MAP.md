@@ -5,7 +5,7 @@
 Source: [Design YouTube](design-youtube.pdf), all 12 PDF pages, including sections
 6.1-6.3 and follow-ups 7.1-7.3. Page 12 contains only the website's comment UI.
 This map is the implementation contract. Upload and transcoding are implemented;
-streaming, search, and experiments follow in dependency order.
+streaming is implemented; search and experiments follow in dependency order.
 
 Work stays on the current `sd/design-tinder` branch, as explicitly requested by the
 user. Only `design-youtube/` is staged or committed. Existing Tinder work stays
@@ -53,17 +53,17 @@ All Python paths below are under `src/design_youtube/` unless marked `clients/`.
 | Video Upload Service | `video_upload_service/app.py` |
 | Video Metadata Service | `video_metadata_service/app.py` |
 | Video Transcoding Service | `video_transcoding_service/app.py` |
-| Blob / Object Storage | `object_storage/app.py`; `blob_store.py` adapter |
+| Blob / Object Storage | `object_storage/app.py`; `store.py` adapter |
 | Raw Video Storage / Processed Video Storage | `raw_parts`, `raw_videos`, `processed_objects` tables |
-| Metadata DB / Videos table | `metadata_store.py`; `videos` table |
-| Metadata Cache | `metadata_cache.py`; `youtube:metadata:{video_id}` |
+| Metadata DB / Videos table | `store.py`; `videos` table |
+| Metadata Cache | `message_queue.py`; `youtube:metadata:{video_id}` |
 | Message Queue | `message_queue.py`; `youtube:transcoding` list |
 | Transcoding job | `TranscodingJob`: `video_id`, `raw_file_url`, `target_resolutions`, `target_formats` |
 | Search indexing update | `VideoMetadata` update; `youtube:video_updates` list |
 | Search Engine / Search Service | `search_service/app.py`; `inverted_index.py` |
 | Inverted index | `postings`: normalized term to set of `video_id` values |
 | Search document / query / results | `VideoDocument`, `SearchQuery`, `SearchResults` |
-| CDN edge node / cached object | `cdn_edge/app.py`; `edge_cache.py`; `CachedObject` |
+| CDN edge node / cached object | `cdn_edge/app.py`; `edge_cache.py`; `ContentObject` |
 | Video metadata / upload request | `VideoMetadata`, `UploadRequest` |
 | Upload response / chunk / completion | `UploadStarted`, `UploadPart`, `UploadCompleted` |
 | Status update / processing response | `VideoStatusUpdate`, `ProcessingStarted` |
@@ -74,10 +74,11 @@ All Python paths below are under `src/design_youtube/` unless marked `clients/`.
 | Propagated trace / queued envelope | unchanged template's `TraceContext`, `TraceEnvelope[TranscodingJob]`, `TraceEnvelope[VideoMetadata]` |
 
 Network control payloads and queued messages are Pydantic models in `models.py`.
-`UploadPart` and `VideoSegment` carry byte content encoded for JSON transport;
+`ContentObject` carries seeded ASCII byte content as a JSON string;
 report media byte counts separately from JSON overhead. The manifest is a typed
 JSON teaching substitute for HLS/DASH syntax, not a browser-playable media file.
-Internal objects such as `CachedObject` use frozen dataclasses.
+All resolution URLs refer to one master teaching manifest containing every rendition.
+The player uses a mutable `Playback` dataclass for its buffer counters.
 
 ## Flows and step map
 
@@ -94,7 +95,7 @@ Demo: `clients/demo_streaming.py`, implemented after flow B+C.
 | Step | Chapter step | Hop | Function |
 | --- | --- | --- | --- |
 | A1 | 3.1.1 / 6.2.1: user initiates playback | client | `start_playback` in client |
-| A2 | 3.1.2 / 6.2.2: fetch details | client -> gateway -> metadata service | `fetch_video_metadata` in client; `forward_metadata_request` in gateway |
+| A2 | 3.1.2 / 6.2.2: fetch details | client -> gateway -> metadata service | `fetch_video_metadata` in client; `forward_control_request` in gateway |
 | A2a | Metadata retrieval through cache and DB | metadata service -> Redis -> SQLite on miss | `read_video_metadata` in metadata service; traces miss/read/fill or hit |
 | A3 | 3.1.3 / 6.2.3: download manifest | client -> selected CDN edge | `download_manifest` in client |
 | A4 | 3.1.4 / 6.2.4: pick initial bitrate, then adapt | client, from observed throughput and buffer | `select_bitrate` in client |
@@ -107,7 +108,7 @@ Demo: `clients/demo_streaming.py`, implemented after flow B+C.
 
 A5-A7 are the CDN subflow for manifests as well as segments. `read_cached_object`
 is its lookup step before A7a and logs `CACHE_HIT` or `CACHE_MISS`. Blob reads
-terminate in `read_processed_object` in `object_storage/app.py`.
+terminate in `read_storage_object` in `object_storage/app.py`.
 The demo requests the same segment twice at one edge and once at the other;
 only the repeat at the same edge is a hit. No media request traverses the gateway.
 Seeking maps playback seconds to a segment index without downloading earlier ones.
@@ -118,12 +119,12 @@ First demo: `clients/demo_upload.py`, covering B+C end to end.
 
 | Step | Chapter step | Hop | Function |
 | --- | --- | --- | --- |
-| B1 | Initiating the upload | client -> gateway -> upload service | `forward_upload_request` in gateway; `initiate_video_upload` endpoint in upload service |
-| B1a | Allocate direct object-storage URL | upload service -> client | `create_upload_url` in upload service |
+| B1 | Initiating the upload | client -> gateway -> upload service | `forward_control_request` in gateway; `initiate_video_upload` endpoint in upload service |
+| B1a | Allocate direct object-storage URL | upload service -> client | `initiate_video_upload` in upload service |
 | B2 | Upload to Object Storage | client -> blob service, numbered parts | `upload_video_parts` in client; `store_upload_part` in blob service |
 | B2a | Finish multipart upload in part order | client -> blob service | `complete_multipart_upload` in blob service |
 | B3 | Metadata creation, at initiation as the chapter specifies | upload service -> metadata service -> SQLite | `create_processing_video` in upload service; `record_processing_video` in metadata service |
-| B4 | Complete upload and send transcoding job | client -> gateway -> upload service -> Redis | `forward_processing_request` in gateway; `enqueue_transcoding_job` in upload service |
+| B4 | Complete upload and send transcoding job | client -> gateway -> upload service -> Redis | `forward_control_request` in gateway; `enqueue_transcoding_job` in upload service |
 
 Chapter step B3 says the row is created when upload is initiated, despite being
 listed after uploading. Therefore B1a and B3 run before returning `UploadStarted`,
@@ -136,13 +137,13 @@ no speculative retry loop is added to the happy path.
 | Step | Chapter step | Hop | Function |
 | --- | --- | --- | --- |
 | C1 | Processing the job | Redis -> one worker | `dequeue_transcoding_job` in transcoding service |
-| C1a | Download raw file | worker -> blob service | `download_raw_video` in transcoding service; `read_raw_video` in blob service |
+| C1a | Download raw file | worker -> blob service | `download_raw_video` in transcoding service; `read_storage_object` in blob service |
 | C2 | 6.1.3: decoding raw video | worker splits seeded bytes into source segment units | `decode_raw_video` in transcoding service |
 | C3 | 6.1.4: encoding resolutions | worker produces bitrate-sized placeholder renditions | `encode_video_resolutions` in transcoding service |
 | C4 | 6.1.5: generate segments and manifest | worker produces ordered segment objects and rendition descriptors | `generate_streaming_segments` in transcoding service |
 | C5 | 6.1.6: generate thumbnail | worker generates placeholder preview object | `generate_video_thumbnail` in transcoding service |
 | C6 | 6.1.7: store files | worker -> blob service | `store_transcoded_files` in transcoding service; `write_processed_object` in blob service |
-| C7 | 6.1.8 / status update and DB sync | worker -> metadata service -> SQLite, Redis cache | `update_video_status` in transcoding service; `mark_video_live` in metadata service |
+| C7 | 6.1.8 / status update and DB sync | worker -> metadata service -> SQLite, Redis cache | `update_video_status` in transcoding service; `record_processing_video` in metadata service |
 
 Workers consume different whole-video jobs concurrently. Segment distribution and
 merge across workers from 7.1 are deferred; two workers do not imply one video is
@@ -159,7 +160,7 @@ Demo: `clients/demo_search.py`, after streaming.
 | D1 | Push new/updated metadata asynchronously | metadata service -> Redis, after C7 | `publish_video_update` in metadata service |
 | D2 | Indexing: consume update | Redis -> search service | `consume_video_update` in search service |
 | D3 | Indexing: update document and term postings | search service -> in-memory inverted index | `index_video_metadata` in search service |
-| D4 | Query parsing | client -> gateway -> search service | `forward_search_request` in gateway; `parse_search_query` in search service |
+| D4 | Query parsing | client -> gateway -> search service | `forward_control_request` in gateway; `parse_search_query` in search service |
 | D5 | Retrieve matching IDs | search service -> term postings | `find_matching_videos` in search service |
 | D6 | Ranking/scoring | search service -> client via gateway | `rank_video_results` in search service |
 
@@ -200,7 +201,9 @@ blob persistence and SQL metadata separately, keeping ownership and access paths
 | Asynchronous search indexing | Configurable 0.5-second indexing delay | Live metadata can precede search visibility |
 
 Rates and delays are chosen for observable local demos, not measured YouTube data.
-The player uses measured logical media throughput and a safety margin, decreases
+The player models network transfer time as media bits / supplied bandwidth and adds
+measured HTTP duration; it does not decode frames or wait for virtual playback time.
+It uses this effective throughput with a safety margin, decreases
 buffer by download duration, and increases it by segment duration after receipt.
 Buffer underflow contributes to stall time; no actual frame decoder is involved.
 
@@ -286,3 +289,7 @@ chapter teaches queue decoupling without replay or acknowledgment mechanics. Thi
 keeps the queue real while making its pop-on-claim failure limit explicit.
 The gateway uses one `forward_control_request` function for all control routes;
 processing and live writes currently share `record_processing_video`.
+
+Streaming verification: `make demo` passes upload and streaming; the player verifies
+MISS/HIT/MISS across independent edges and a quality rise/fall. Redis socket_timeout
+is explicitly None because blocking queue consumers must survive idle periods.

@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     configure_tracing(settings.service, settings.instance_id)
     async with AsyncExitStack() as stack:
         http_client = await stack.enter_async_context(httpx.AsyncClient(timeout=30))
-        redis = Redis(host="127.0.0.1", port=settings.redis_port, decode_responses=True)
+        redis = Redis(host="127.0.0.1", port=settings.redis_port, decode_responses=True, socket_timeout=None)
         stack.push_async_callback(redis.aclose)
         if settings.service in {"storage", "metadata"}:
             database = await stack.enter_async_context(aiosqlite.connect(f"{settings.service}.db"))
