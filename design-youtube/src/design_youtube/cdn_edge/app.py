@@ -1,15 +1,19 @@
-"""CDN (3.1): receive_content_request, read cache, fetch origin, cache, deliver."""
+"""CDN (3.1): streaming flow.
+A5 receive_content_request -> A5a read_cached_object -> A7a fetch_origin_object.
+A7b cache_content_object -> A7c deliver_content_object.
+"""
 
 import asyncio
 
 from fastapi import APIRouter, Response
 
-from design_youtube import edge_cache, wiring
+from design_youtube import wiring
 from design_youtube.models import ContentObject
 from design_youtube.settings import STORAGE, settings
 from design_youtube.tracing import TraceContext, trace_event, traced_request
 
 router = APIRouter()
+cached_objects: dict[str, ContentObject] = {}
 
 
 @router.get("/{key:path}")
@@ -30,7 +34,7 @@ def read_cached_object(key: str, enabled: bool, trace: TraceContext) -> ContentO
     """Streaming A5a: look up the edge cache or explicitly bypass it for experiments."""
     content = None
     if enabled:
-        content = edge_cache.read_object(key)
+        content = cached_objects.get(key)
     trace_event("CACHE_HIT" if content else "CACHE_MISS", trace, key)
     return content
 
@@ -45,7 +49,7 @@ async def fetch_origin_object(key: str, trace: TraceContext) -> ContentObject:
 
 def cache_content_object(key: str, content: ContentObject, trace: TraceContext) -> None:
     """Streaming A7b: retain origin content for subsequent requests at this edge."""
-    edge_cache.write_object(key, content)
+    cached_objects[key] = content
     trace_event("WRITE", trace, f"edge cache {key}")
 
 

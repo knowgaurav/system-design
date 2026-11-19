@@ -27,7 +27,7 @@ all phases in one turn; verification, cold reads, and commits still happen per f
 | Message Queue | 3.2, 6.1, 6.3 | real | Dedicated Redis, two FIFO lists, competing processing workers | host 6390; container 6379 |
 | Video Transcoding Service x2 | 3.2, 6.1, 7.1 | real | Two OS processes consuming different whole-video jobs | 8400, 8401 |
 | Decoding and encoding | 6.1 | simulated | Split seeded payload, create four bitrate-proportional renditions, inject work delay | inside workers |
-| CDN edge nodes x2 | 3.1, 6.2 | simulated | Two actual caching proxies, independent bounded LRU caches, injected transit delays | 8500, 8501 |
+| CDN edge nodes x2 | 3.1, 6.2 | simulated | Two actual caching proxies, independent in-memory caches, injected transit delays | 8500, 8501 |
 | Search / indexing service | 4.2, 5.3, 6.3 | real | One process with async indexing consumer and explicit inverted-index query path | 8600 |
 | Elasticsearch | 4.2, 6.3 | substitute | Custom inverted index, expressly permitted by 6.3 | inside search |
 | Separate Metadata Cache | 3.1, 7.1 | skipped | Trimmed to meet 600-line budget; CDN retains the cache lesson | none |
@@ -52,7 +52,7 @@ Python service paths are under `src/design_youtube/`.
 | Raw / Processed Video Storage | object_storage/app.py; store.py; parts and objects |
 | Message Queue / transcoding job | message_queue.py; youtube:transcoding; TranscodingJob |
 | Video Transcoding Service | video_transcoding_service/app.py |
-| CDN edge node / cached object | cdn_edge/app.py; edge_cache.py; ContentObject |
+| CDN edge node / cached object | cdn_edge/app.py; cached_objects; ContentObject |
 | Search Engine / indexing service | search_service/app.py; documents and postings |
 | Video metadata / live indexing update | VideoMetadata; youtube:video_updates |
 | Upload metadata / initiation response | UploadRequest; UploadStarted |
@@ -105,7 +105,7 @@ and seek(12 seconds) -> segment 6. No actual frames are rendered.
 | B1 | Initiate: client -> gateway -> upload, allocate direct URL | gateway: forward_control_request; upload: initiate_video_upload |
 | B2 | Client -> object storage, persist numbered parts | clients/upload.py: upload_video_parts; origin: store_upload_part |
 | B2a | Complete upload, assemble parts in numeric order | origin: complete_multipart_upload |
-| B3 | Upload -> metadata -> Videos table, status processing | upload: create_processing_video; metadata: record_processing_video |
+| B3 | Upload -> metadata -> Videos table, status processing | upload: create_processing_video; metadata: record_video_metadata |
 | B4 | Client -> gateway -> upload -> queue | gateway: forward_control_request; upload: enqueue_transcoding_job |
 
 The chapter numbers metadata creation after upload but explicitly says to create
@@ -125,7 +125,7 @@ substitute for pre-signed S3 URLs; they are not signed or expiring capabilities.
 | C4 | 6.1.5: create segment objects and master manifest | generate_streaming_segments |
 | C5 | 6.1.6: thumbnails | skipped for scope |
 | C6 | 6.1.7: worker -> processed object storage | store_transcoded_files; origin: write_processed_object |
-| C7 | 6.1.8: worker -> metadata, processing becomes live | update_video_status; metadata: record_processing_video |
+| C7 | 6.1.8: worker -> metadata, processing becomes live | update_video_status; metadata: record_video_metadata |
 
 Worker functions live in video_transcoding_service/app.py. Source segments are
 independent units inside one worker; 7.1's segment distribution/merge across workers
@@ -159,7 +159,7 @@ No NLP, watch-time personalization, or relevance weight tuning is implied.
 | Redis youtube:transcoding | RPUSH + competing BLPOP consumers, typed trace envelope containing video_id, raw_file_url, target_resolutions, target_formats. FIFO claim order, concurrent completion order. |
 | Redis youtube:video_updates | RPUSH + single BLPOP consumer; typed envelope containing a live VideoMetadata snapshot; sequential indexing updates. |
 | Search index | documents[video_id] -> VideoMetadata; postings[lowercase_alphanumeric_term] -> set[video_id]. Query intersects term postings. In memory, empty after restart; no historical rebuild is implemented. |
-| Each edge cache | Independent OrderedDict keyed by immutable processed object path; 64-object LRU bound; query cache=false bypasses lookup and fill. |
+| Each edge cache | Independent dictionary keyed by immutable processed object path; query cache=false bypasses lookup and fill. |
 
 Both SQLite files initialize the same small schema but only the owning service
 uses its relevant tables. Identical primary/composite keys preserve the relevant
@@ -190,7 +190,7 @@ or decode media. Stall and playback metrics are modeled; hop latency and CDN
 experiment response times are actual elapsed time. Startup buffering is included
 in the stall metric; playback completion includes draining the remaining buffer.
 
-## Proposed experiments
+## Experiments
 
 Each script prints one comparison table and accepts CLI configuration. Both arms
 use identical seeded media and load. Fresh video IDs give disjoint, cold cache keys;
@@ -234,7 +234,8 @@ The chapter lists no explicit exclusions; these are prototype scope decisions.
 
 ## Left out on purpose
 
-No account security, TLS, rate limiting, moderation/copyright enforcement, DRM,
+No cache eviction policy or memory bound (the chapter does not teach one), account
+security, TLS, rate limiting, moderation/copyright enforcement, DRM,
 ads, live broadcast ingest, real codec tooling, thumbnail editing, orchestration,
 stats endpoints, generic retry policies, dead letters, queue recovery, transactional
 outbox, distributed locks, idempotency framework, pagination tokens, cache-coherence

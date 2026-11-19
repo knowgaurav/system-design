@@ -1,4 +1,8 @@
-"""Search (6.3): consume_video_update, index_video_metadata, parse, find, rank results."""
+"""Search (6.3): indexing and query flows.
+D2 consume_video_update -> D3 index_video_metadata.
+D4 parse_search_query -> D5 find_matching_videos -> D6 rank_video_results.
+search_videos orchestrates D4-D6.
+"""
 
 import asyncio
 import re

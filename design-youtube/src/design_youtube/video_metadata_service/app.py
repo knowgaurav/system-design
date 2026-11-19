@@ -1,4 +1,4 @@
-"""Metadata (3.1/3.2): record_processing_video, publish_video_update, read_video_metadata."""
+"""Metadata (3.1/3.2): record_video_metadata, publish_video_update, read_video_metadata."""
 
 from fastapi import APIRouter
 
@@ -12,7 +12,7 @@ router = APIRouter()
 
 @router.post("/videos")
 @router.put("/videos/{video_id}/status")
-async def record_processing_video(video: VideoMetadata, trace: wiring.Trace) -> VideoMetadata:
+async def record_video_metadata(video: VideoMetadata, trace: wiring.Trace) -> VideoMetadata:
     """Upload B3 / transcoding C7: persist metadata and trigger asynchronous indexing."""
     await store.write_video(wiring.database, video)
     trace_event("WRITE", trace, f"videos:{video.video_id} status={video.status}")

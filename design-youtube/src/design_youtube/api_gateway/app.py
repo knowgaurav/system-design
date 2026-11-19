@@ -1,4 +1,4 @@
-"""API Gateway (3.1/3.2): forward_control_request routes upload and metadata calls."""
+"""API Gateway (3.1/3.2/6.3): forward_control_request routes upload, metadata, and search."""
 
 from fastapi import APIRouter, Request, Response
 

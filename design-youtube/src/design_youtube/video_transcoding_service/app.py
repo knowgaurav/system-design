@@ -1,4 +1,8 @@
-"""Transcoding (6.1): dequeue, download, decode, encode, segment, store, publish live."""
+"""Video Transcoding Service (6.1): processing flow.
+C1 dequeue_transcoding_job -> C1a download_raw_video -> C2 decode_raw_video.
+C3 encode_video_resolutions -> C4 generate_streaming_segments.
+C6 store_transcoded_files -> C7 update_video_status.
+"""
 
 import asyncio
 

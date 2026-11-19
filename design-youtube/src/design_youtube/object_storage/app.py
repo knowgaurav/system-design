@@ -1,4 +1,7 @@
-"""Object Storage (3.2): store_upload_part, complete_multipart_upload, write/read_storage_object."""
+"""Object Storage (3.2): upload, processing, and delivery flows.
+B2 store_upload_part -> B2a complete_multipart_upload.
+C6 write_processed_object; A7a/C1a read_storage_object.
+"""
 
 from fastapi import APIRouter
 

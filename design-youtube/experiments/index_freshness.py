@@ -17,6 +17,7 @@ from experiments.common import print_table
 async def run_make(target: str, delay: float) -> None:
     environment = os.environ.copy()
     environment["INDEX_DELAY"] = str(delay)
+    await asyncio.to_thread(Path("logs").mkdir, exist_ok=True)
     with await asyncio.to_thread(Path("logs/indexing-lifecycle.txt").open, "a") as output:
         process = await asyncio.create_subprocess_exec(
             "make", target, env=environment, stdout=output, stderr=asyncio.subprocess.STDOUT
