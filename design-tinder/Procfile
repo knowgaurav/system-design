@@ -1,1 +1,2 @@
 profile_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.profile_service.app:app --host 127.0.0.1 --port 8000 --log-level warning
+recommendation_service: INSTANCE_ID=1 .venv/bin/uvicorn design_tinder.recommendation_service.app:app --host 127.0.0.1 --port 8100 --log-level warning

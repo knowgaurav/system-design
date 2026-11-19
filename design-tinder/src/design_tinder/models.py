@@ -42,3 +42,18 @@ class ProfileResponse(BaseModel):
     user_id: str
     profile: ProfileRecord
     updated_at: datetime
+
+
+class ProfileCard(BaseModel):
+    user_id: str
+    name: str
+    age: int
+    bio: str
+    photos: list[str]
+    distance_km: float
+
+
+class RecommendationsResponse(BaseModel):
+    profiles: list[ProfileCard]
+    remaining_count: int
+    cache_hit: bool = False

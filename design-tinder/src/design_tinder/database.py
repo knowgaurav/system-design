@@ -9,30 +9,14 @@ import aiosqlite
 from design_tinder.models import AgeRange, Preferences, ProfileRecord, ProfileUpsert
 
 SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS users (
-    user_id TEXT PRIMARY KEY, name TEXT NOT NULL, bio TEXT NOT NULL,
-    birth_date TEXT NOT NULL, gender TEXT NOT NULL, photos TEXT NOT NULL, last_active TEXT NOT NULL
-);
+CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, name TEXT NOT NULL, bio TEXT NOT NULL, birth_date TEXT NOT NULL, gender TEXT NOT NULL, photos TEXT NOT NULL, last_active TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_users_last_active ON users (last_active);
-CREATE TABLE IF NOT EXISTS preferences (
-    user_id TEXT PRIMARY KEY REFERENCES users (user_id),
-    min_age INTEGER NOT NULL, max_age INTEGER NOT NULL,
-    gender_preference TEXT NOT NULL, max_distance_km INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS swipes (
-    swiper_id TEXT NOT NULL, swiped_id TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT NOT NULL,
-    PRIMARY KEY (swiper_id, swiped_id)
-);
-CREATE TABLE IF NOT EXISTS matches (
-    match_id TEXT PRIMARY KEY, user_id_1 TEXT NOT NULL, user_id_2 TEXT NOT NULL,
-    status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (user_id_1, user_id_2)
-);
+CREATE TABLE IF NOT EXISTS preferences (user_id TEXT PRIMARY KEY REFERENCES users (user_id), min_age INTEGER NOT NULL, max_age INTEGER NOT NULL, gender_preference TEXT NOT NULL, max_distance_km INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS swipes (swiper_id TEXT NOT NULL, swiped_id TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (swiper_id, swiped_id));
+CREATE TABLE IF NOT EXISTS matches (match_id TEXT PRIMARY KEY, user_id_1 TEXT NOT NULL, user_id_2 TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (user_id_1, user_id_2));
 CREATE INDEX IF NOT EXISTS idx_matches_user_1 ON matches (user_id_1, status);
 CREATE INDEX IF NOT EXISTS idx_matches_user_2 ON matches (user_id_2, status);
-CREATE TABLE IF NOT EXISTS messages (
-    match_id TEXT NOT NULL, message_id TEXT NOT NULL, sender_id TEXT NOT NULL,
-    content TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (match_id, message_id)
-);
+CREATE TABLE IF NOT EXISTS messages (match_id TEXT NOT NULL, message_id TEXT NOT NULL, sender_id TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (match_id, message_id));
 """
 
 PROFILE_SELECT_SQL = (
@@ -126,3 +110,14 @@ class Database:
         cursor = await self.active_connection().execute(f"{PROFILE_SELECT_SQL} WHERE u.user_id = ?", (user_id,))
         row = await cursor.fetchone()
         return parse_profile_row(row) if row is not None else None
+
+    async def get_profiles_by_ids(self, user_ids: list[str]) -> dict[str, ProfileRecord]:
+        """Batch-fetch user profiles and preferences for a list of user IDs."""
+        if not user_ids:
+            return {}
+        placeholders = ",".join("?" for _ in user_ids)
+        cursor = await self.active_connection().execute(
+            f"{PROFILE_SELECT_SQL} WHERE u.user_id IN ({placeholders})", tuple(user_ids)
+        )
+        rows = await cursor.fetchall()
+        return {str(row["user_id"]): parse_profile_row(row) for row in rows}
