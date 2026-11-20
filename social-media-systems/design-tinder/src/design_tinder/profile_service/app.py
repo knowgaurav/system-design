@@ -56,7 +56,9 @@ async def index_user_location(
     trace_event(TraceEvent.WRITE, trace_context, f"GEOADD user_locations ({user_id})")
 
 
-async def invalidate_profile_cache(user_id: str, resources: ServiceResources, trace_context: TraceContext) -> None:
+async def invalidate_profile_cache(
+    user_id: str, resources: ServiceResources, trace_context: TraceContext
+) -> None:
     """Flow 1, step 4: evict cached profile metadata from Redis."""
     deleted_count = await resources.redis_store.invalidate_profile_cache(user_id)
     trace_event(TraceEvent.STATE, trace_context, f"invalidate profile:{user_id} (evicted={deleted_count})")

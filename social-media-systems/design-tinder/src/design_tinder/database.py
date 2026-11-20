@@ -58,22 +58,8 @@ class Database:
         now = datetime.now(UTC)
         conn = self.active_connection()
         prefs = profile.preferences
-        user_row = (
-            user_id,
-            profile.name,
-            profile.bio,
-            profile.birth_date.isoformat(),
-            profile.gender,
-            json.dumps(profile.photos),
-            now.isoformat(),
-        )
-        pref_row = (
-            user_id,
-            prefs.age_range.min,
-            prefs.age_range.max,
-            json.dumps(prefs.gender_preference),
-            prefs.max_distance_km,
-        )
+        user_row = (user_id, profile.name, profile.bio, profile.birth_date.isoformat(), profile.gender, json.dumps(profile.photos), now.isoformat())
+        pref_row = (user_id, prefs.age_range.min, prefs.age_range.max, json.dumps(prefs.gender_preference), prefs.max_distance_km)
         await conn.execute("INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?)", user_row)
         await conn.execute("INSERT OR REPLACE INTO preferences VALUES (?, ?, ?, ?, ?)", pref_row)
         await conn.commit()
@@ -88,7 +74,5 @@ class Database:
         if not user_ids:
             return {}
         placeholders = ",".join("?" for _ in user_ids)
-        cursor = await self.active_connection().execute(
-            f"{PROFILE_SELECT_SQL} WHERE u.user_id IN ({placeholders})", tuple(user_ids)
-        )
+        cursor = await self.active_connection().execute(f"{PROFILE_SELECT_SQL} WHERE u.user_id IN ({placeholders})", tuple(user_ids))
         return {str(row["user_id"]): parse_profile_row(row) for row in await cursor.fetchall()}
