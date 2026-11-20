@@ -23,7 +23,7 @@ Source: [design-netflix.pdf](design-netflix.pdf) (all 24 PDF pages, including Se
 | Recommendation Service | 4.2, 6.3 | real | FastAPI process reading Viewing History to build `Continue Watching`, `Because You Watched X` (content-based), and `Trending Now` (cold-start/popularity) rows | 8400 |
 | Playback Service | 3.2, 3.3, 4.3, 6.2, 6.4 | real | FastAPI process enforcing subscription/region checks, atomic Redis Lua concurrent stream limits, multi-factor CDN server selection, heartbeats, progress, and session stop | 8500 |
 | CDN Edge Servers ×2 (Open Connect Appliances) | 4.3, 6.2 | simulated | Two caching proxy OS processes (`edge_us_east`, `edge_us_west`) with distinct region/ISP attributes, independent in-memory caches, proactive push endpoint, and injected edge latency | 8600, 8601 |
-| Origin Storage | 4.1, 4.3, 6.2 | substitute | Small FastAPI blob service backed by local `storage/` directory with injected origin transit latency | 8700 |
+| Origin Storage | 4.1, 4.3, 6.2 | substitute | Small FastAPI blob service backed by local SQLite `origin_storage.db` with injected origin transit latency | 8700 |
 | Redis Cluster (Hot Metadata Cache + Active Sessions + Job Queue) | 4.2, 5.1, 5.2, 6.4 | real | Dedicated Docker Redis instance (`sessions:{user_id}` hash + Lua script + TTL, `content:meta:{content_id}` cache, `netflix:transcoding` queue) | host 6391 (container 6379) |
 | Relational DB (Users, Profiles, Content) | 5.1, 5.2 | substitute | SQLite (`netflix.db`) preserving primary keys, foreign keys, subscription tiers, regional availability, and status state machine | embedded |
 | Viewing History Store (Cassandra) | 5.1, 5.2 | substitute | SQLite table `viewing_history` with composite index `(profile_id, watched_at DESC, content_id)` preserving Cassandra partition + clustering order | embedded |
@@ -128,7 +128,7 @@ Flows are listed in the chapter's introduction order (4.1 → 4.2 → 4.3 → 6.
 | Redis `netflix:transcoding` | List of JSON `TraceEnvelope[TranscodingJob]` | FIFO queue (`RPUSH` / `BLPOP`) across competing transcoding worker processes. |
 | Redis `content:meta:{content_id}` | String (JSON `ContentMetadata`), TTL 300s | Hot metadata cache-aside for Catalog Service; `?cache=false` bypasses cache for experiments. |
 | Redis `sessions:{user_id}` | Hash `device_id -> JSON {session_id, content_id, profile_id, started_at, last_heartbeat}`, TTL configurable (default 300s; short TTL e.g. 2s in crash demo) | Atomic Lua script checks `HEXISTS` (update in place) or `HLEN < limit` before `HSET` + `EXPIRE`; returns `LIMIT_EXCEEDED` when full. |
-| Local `storage/` (behind `origin_storage`) | `raw/{content_id}.raw`, `encoded/{content_id}/manifest.mpd`, `encoded/{content_id}/{resolution}/segment_{n:03d}.ts` | Immutable encoded segment keys separate from temporary raw uploads. |
+| SQLite `origin_storage.db` (`origin_objects`) | `raw/{content_id}.raw`, `encoded/{content_id}/manifest.mpd`, `encoded/{content_id}/{resolution}/segment_{n:03d}.ts` | Immutable encoded segment keys separate from temporary raw uploads. |
 | CDN Edge in-memory cache | `dict[str, bytes]` per edge process + `cached_content_ids: set[str]` | Independent cache state per regional OCA; populated via proactive push or lazy miss fill. |
 
 ---
