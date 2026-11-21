@@ -18,7 +18,8 @@ Redis Pub/Sub supplies notification fanout, not a durable job-processing queue.
 Work lives in `media-streaming-and-delivery/design-google-drive/`, with Python package
 `design_google_drive`, on branch `sd/design-google-drive`. The user authorized this
 new prototype in the existing source-only folder and leaving the three unrelated
-Netflix edits untouched. Phase gates remain in force; this commit is design only.
+Netflix edits untouched. Phase gates remain in force; implementation progress is
+recorded at the end of this map.
 
 ## Component table
 
@@ -100,11 +101,14 @@ SQL, object persistence, and broker operations rather than hiding flow decisions
    decoded chunk bytes.
 4. Block Server -> Cloud Storage: `store_content_addressed_block` checks existence
    and writes only an absent hash.
-   A4a. Cloud Storage: `put_storage_block` persists the bytes by hash.
+   A4a. Cloud Storage: `check_storage_block` answers a HEAD existence request.
+   A4b. Cloud Storage: `put_storage_block` persists the bytes by hash.
 5. Block Server -> Metadata DB: `record_received_chunk` records the upload/chunk
    mapping only after storage confirms the object exists.
 6. Client -> API Server: `complete_upload` reads the received chunks in numeric
    order and verifies that the entire expected manifest is available.
+   A6a. API Server: `verify_upload_manifest` performs those reads and checks before
+   forwarding anything to the publication transaction.
 7. API Server -> Sync Service: `commit_uploaded_file` forwards the complete manifest.
    A7a. Sync Service: `publish_file_version` atomically creates the file,
    immutable version, ordered block references, reference counts, and change-log
@@ -360,3 +364,46 @@ Keep functions within 25 body lines, files within 150 lines, nesting within two
 levels, and the package within 600 lines excluding tracing.py. If the selected
 scope cannot fit readably, propose a concrete cut at a gate rather than weaken
 the checker. Document/SQL size does not excuse oversized Python functions.
+
+## Phase 2 implementation status
+
+Implemented and run: flow A, with API Server, Block Server, Cloud Storage, and the
+Sync Service's publication endpoint. PostgreSQL 18 is real infrastructure. The
+separate object service uses aiosqlite. Redis, WebSockets, download/revision APIs,
+sharing, conflict strategies, and experiments remain planned for later gates.
+
+Installed APIs were checked with `uv pip show` and local signatures: Python
+3.13.18, FastAPI 0.165.0, Pydantic 2.14.4, asyncpg 0.32.0, aiosqlite 0.22.1,
+httpx 0.28.1, and Uvicorn 0.54.0; exact resolution is in `uv.lock`.
+
+From this folder, run `make up-bg`, `make demo-upload`, `make down`, and
+`make check`. The demo sends four chunks in reverse order, repeats chunk 1, checks
+the file remains invisible until completion, and verifies committed metadata,
+ordered reconstruction, one matching change-log entry, and distinct-version
+reference counts. Its repeated first/last block yields four references to three
+physical objects. Read-only store assertions live in `clients/verify_upload.py`;
+they do not add download endpoints ahead of flow B.
+
+Upload-session request fields are stored as typed JSONB rather than duplicated
+columns; `(upload_id, chunk_number)` remains the received-chunk primary key.
+Fixed-size manifests are checked for contiguous positions and total decoded size.
+The Block Server verifies each SHA-256; whole-file byte verification currently runs
+in the demo and will run in the download client, rather than routing file content
+through the API Server. The internal publication endpoint trusts the API Server's
+checked manifest, without adding a service-auth protocol.
+
+The cloud HEAD response has no body; object PUT acknowledgments use `HealthStatus`.
+The Makefile uses `clients/processes.py` to detach Honcho into its own session and
+wait for its exit before stopping PostgreSQL. `make down` removes the dedicated
+ephemeral PostgreSQL instance; the ignored `objects.db` remains local. Rerunning
+the demo safely reuses those immutable objects. No user data outside this folder
+is touched.
+
+Cold-read and `make check` pass with **581/600 package lines**. The unchanged
+tracing template is excluded from Ruff formatting to preserve the exact supplied
+file; strict typing and the readability checker keep their original rules.
+Only 19 package lines remain for the planned download, revision, sync,
+notification, sharing, and conflict functions. The next gate must resolve this
+constraint before adding flows: proposed full-chapter budget is 1,200 lines,
+retaining 25-line functions, 150-line files, and two nesting levels; alternatively,
+reduce the remaining scope. This proposal does not change `LINE_BUDGET`.

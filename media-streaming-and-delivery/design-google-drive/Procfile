@@ -1,0 +1,4 @@
+api_server: INSTANCE_ID=1 uv run uvicorn design_google_drive.api_server.app:app --host 127.0.0.1 --port 8000 --no-access-log
+block_server: INSTANCE_ID=1 uv run uvicorn design_google_drive.block_server.app:app --host 127.0.0.1 --port 8100 --no-access-log
+cloud_storage: INSTANCE_ID=1 uv run uvicorn design_google_drive.cloud_storage.app:app --host 127.0.0.1 --port 8200 --no-access-log
+sync_service: INSTANCE_ID=1 uv run uvicorn design_google_drive.sync_service.app:app --host 127.0.0.1 --port 8300 --no-access-log
