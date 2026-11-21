@@ -4,6 +4,7 @@ A1 initialize_upload creates upload instructions without publishing a file.
 A6 complete_upload calls verify_upload_manifest to check received chunks.
 A7 commit_uploaded_file delegates atomic publication to the Sync Service.
 Resume read_upload_status reports received and missing chunk numbers.
+Download/revision steps are in api_server/download/app.py.
 """
 
 from uuid import UUID, uuid4
@@ -11,6 +12,8 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException
 
 from design_google_drive import upload_store
+from design_google_drive.api_server.download.app import router as download_router
+from design_google_drive.api_server.publication.app import commit_uploaded_file
 from design_google_drive.models import (
     CommitResult,
     CompleteUpload,
@@ -20,7 +23,7 @@ from design_google_drive.models import (
     UploadStatus,
 )
 from design_google_drive.settings import settings
-from design_google_drive.tracing import TraceEvent, trace_event, traced_request
+from design_google_drive.tracing import TraceEvent, trace_event
 from design_google_drive.wiring import (
     DatabaseDependency,
     HttpClientDependency,
@@ -29,6 +32,7 @@ from design_google_drive.wiring import (
 )
 
 app = create_app("api_server")
+app.include_router(download_router)
 
 
 @app.post("/files/upload")
@@ -86,22 +90,7 @@ async def verify_upload_manifest(
             TraceEvent.REJECT, trace, "incomplete upload; file remains invisible"
         )
         raise HTTPException(status_code=409, detail="Upload is incomplete")
-    return CompleteUpload(session=session, blocks=blocks)
-
-
-async def commit_uploaded_file(
-    upload: CompleteUpload, http_client: HttpClientDependency, trace: TraceDependency
-) -> CommitResult:
-    """Upload A7: send the complete manifest to the metadata transaction owner."""
-    response = await traced_request(
-        http_client,
-        "POST",
-        f"{settings.sync_service_url}/versions",
-        trace,
-        json=upload.model_dump(mode="json"),
-    )
-    response.raise_for_status()
-    return CommitResult.model_validate(response.json())
+    return CompleteUpload(file=session.file, blocks=blocks)
 
 
 @app.post("/files/upload/{upload_id}/complete")

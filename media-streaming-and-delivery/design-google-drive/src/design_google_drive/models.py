@@ -15,6 +15,8 @@ class UploadRequest(BaseModel):
     file_size: int
     checksum: str
     parent_folder_id: UUID | None = None
+    file_id: UUID | None = None
+    base_version: int = 0
 
 
 class UploadInstructions(BaseModel):
@@ -46,7 +48,7 @@ class UploadStatus(BaseModel):
 
 
 class CompleteUpload(BaseModel):
-    session: UploadSession
+    file: UploadRequest
     blocks: list[BlockReference]
 
 
@@ -55,3 +57,26 @@ class CommitResult(BaseModel):
     version_id: UUID
     version_number: int = 1
     cursor: str
+
+
+class FileVersion(BaseModel):
+    file_id: UUID
+    version_id: UUID
+    version_number: int
+    file_name: str
+    file_size: int
+    checksum: str
+
+
+class BlockDownload(BlockReference):
+    download_url: str
+
+
+class DownloadManifest(FileVersion):
+    blocks: list[BlockDownload]
+
+
+class RestoreRequest(BaseModel):
+    user_id: UUID
+    version_number: int
+    base_version: int

@@ -1,7 +1,7 @@
 PKG := design_google_drive
-DEMO_FLOWS := upload
+DEMO_FLOWS := upload download
 HEALTH_URLS := $(foreach port,8000 8100 8200 8300,http://127.0.0.1:$(port)/health)
-LINE_BUDGET := 600
+LINE_BUDGET := 1200
 
 LOG_DIR := logs
 HONCHO_PID := $(LOG_DIR)/honcho.pid

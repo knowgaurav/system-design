@@ -137,13 +137,25 @@ an upload twice is outside scope; there is no generic idempotency framework.
    B3a. Cloud Storage: `get_storage_block` returns the stored bytes.
 4. Client: `reassemble_and_verify_file` concatenates blocks in manifest order and
    checks both block hashes and the complete-file SHA-256.
-5. Revision extension: client `restore_file_version` submits a historical manifest
-   through A6-A7 as a new version with the current `base_version`. Old versions stay
-   immutable; restoration reuses their blocks without re-uploading content.
+5. Revision extension: client `restore_file_version` sends the historical version
+   number and current `base_version` to `POST /files/{file_id}/restore`.
+   B5a. API Server: `prepare_restored_version` reads the server's historical
+   references and enters the shared A7 publication hop. This does not create a
+   temporary upload session or send the historical bytes through A6.
+   B5b. Sync Service: `detect_version_conflict` compares the base with the current
+   version while holding the existing file row lock.
+   B5c. Sync Service: `record_file_version` updates current metadata and inserts
+   an immutable version, then A7a finishes references/counts and the change log.
 
 The demo first downloads v1, produces v2, downloads both explicitly, then restores
 v1 as v3. Each version stores its own size and checksum, even after latest changes.
 After flow D, `check_file_permission` runs before download URLs are returned.
+API download/restore step functions live in `api_server/download/app.py` to keep
+each file below 150 lines. The shared A7 function lives in
+`api_server/publication/app.py`; `api_server/app.py` retains the upload endpoints
+and includes the download router. These are modules of one API Server process.
+Client helpers are in `clients/download.py` and `clients/revisions.py`, driven by
+`clients/demo_download.py`.
 
 ### C. Delta sync, notifications, and offline catch-up (4.2 steps 1-6; 6.2; 7.1)
 
@@ -347,8 +359,9 @@ or processing state machine unrelated to this chapter's file-storage mechanism.
 Scaffold only after approval: Python 3.13 with uv, FastAPI lifespan, httpx,
 pydantic-settings, current async PostgreSQL/Redis clients, and aiosqlite for the
 object substitute. Check installed library versions before using their APIs.
-Use the unchanged tracing template and the Makefile's unchanged 600-line package
-budget; set the checker path to
+Use the unchanged tracing template and the Makefile's **user-approved 1,200-line
+package budget**; the original Phase 2 gate passed at 581/600 before this approval.
+Keep the other readability limits unchanged. Set the checker path to
 `../../.agents/skills/sd-prototype-builder/assets/check_readability.py` for this
 nested folder. No application scaffold or `make check` target exists in phase 1.
 
@@ -361,7 +374,7 @@ No new trace event or tracing-template modification is planned.
 Build and verify one flow per gate. Run `make up-bg`, all available demos,
 `make down`, and `make check`; cold-read changed files and commit only this folder.
 Keep functions within 25 body lines, files within 150 lines, nesting within two
-levels, and the package within 600 lines excluding tracing.py. If the selected
+levels, and the package within 1,200 lines excluding tracing.py. If the selected
 scope cannot fit readably, propose a concrete cut at a gate rather than weaken
 the checker. Document/SQL size does not excuse oversized Python functions.
 
@@ -402,8 +415,40 @@ is touched.
 Cold-read and `make check` pass with **581/600 package lines**. The unchanged
 tracing template is excluded from Ruff formatting to preserve the exact supplied
 file; strict typing and the readability checker keep their original rules.
-Only 19 package lines remain for the planned download, revision, sync,
-notification, sharing, and conflict functions. The next gate must resolve this
-constraint before adding flows: proposed full-chapter budget is 1,200 lines,
-retaining 25-line functions, 150-line files, and two nesting levels; alternatively,
-reduce the remaining scope. This proposal does not change `LINE_BUDGET`.
+At that gate, only 19 package lines remained for the planned flows. The user then
+explicitly approved raising `LINE_BUDGET` to 1,200 while retaining 25-line
+functions, 150-line files, and two nesting levels. The Phase 3 download commit
+applies that approval; no checker rule or global skill file is changed.
+
+## Phase 3 implementation status: download and revision history
+
+Implemented and run: flow B. `GET /files/{file_id}/download?version=N` selects an
+immutable version; omitting `version` selects the current version. The API returns
+ordered direct-storage URLs. The Python client uses a TaskGroup with concurrency
+three, preserves manifest order even if requests finish out of order, and verifies
+every block hash/size plus the whole-file SHA-256 and size.
+
+`UploadRequest` now optionally includes `file_id` and `base_version`; omitting them
+preserves flow A's new-file behavior. `CompleteUpload` carries the verified file
+metadata and ordered block references, separating publication from temporary
+upload-session plumbing. SQL locks the current file row, compares the scalar base,
+advances its version, and retains historical size/checksum/blocks. All metadata,
+reference counts, and change-log writes commit together. Block-reference inserts
+take shared block rows in hash order; `block_order` retains reconstruction order.
+
+Stale bases currently receive HTTP 409, propagated through the API. Conflicting
+copies and the experiment-only LWW strategy remain planned for the conflict gate;
+this interim guard does not claim to implement those resolution strategies.
+
+The demo downloads v1 (262,144 bytes), uploads v2 (139,264 bytes), re-reads v1,
+downloads latest=v2, restores v1 as v3, verifies latest=v3, and re-reads v2. Distinct
+child traces preserve each action while `print_trace` merges the whole walkthrough.
+Read-only assertions check three retained versions, `created/modified/modified`
+change-log entries, and reference counts across all retained versions. Trace checks
+prove the client fetches four blocks straight from Cloud Storage and the restore
+performs zero Block Server or Cloud Storage requests.
+
+Verification: `make up-bg`, `make demo` (upload then download), `make down`, and
+`make check`. All pass. The package uses **866/1,200 lines**. Local download URLs
+remain unsigned and non-expiring substitutes; no new service or dependency was
+needed for this flow. Sync notifications, delta upload, and sharing remain gated.

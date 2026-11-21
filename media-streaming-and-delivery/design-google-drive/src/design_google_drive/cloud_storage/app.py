@@ -2,11 +2,12 @@
 
 A4a check_storage_block checks content identity without downloading bytes.
 A4b put_storage_block inserts an immutable hash-keyed object.
+B3a get_storage_block returns a block directly to the downloading device.
 """
 
 import base64
 
-from fastapi import Response
+from fastapi import HTTPException, Response
 
 from design_google_drive import object_store
 from design_google_drive.models import HealthStatus, UploadChunk
@@ -45,3 +46,17 @@ async def put_storage_block(
     )
     trace_event(TraceEvent.WRITE, trace, f"object {block_hash[:12]}")
     return HealthStatus()
+
+
+@app.get("/blocks/{block_hash}")
+async def get_storage_block(
+    block_hash: str, database: ObjectStoreDependency, trace: TraceDependency
+) -> UploadChunk:
+    """Download B3a: serve immutable content directly from the block store."""
+    content = await object_store.read_block(database, block_hash)
+    trace_event(TraceEvent.READ, trace, f"download object {block_hash[:12]}")
+    if content is None:
+        raise HTTPException(status_code=404, detail="Block not found")
+    return UploadChunk(
+        block_hash=block_hash, content_base64=base64.b64encode(content).decode()
+    )
