@@ -29,15 +29,8 @@ async def store_raw_video(raw_key: str, raw_payload: str, trace: TraceContext) -
 
 async def record_processing_content(upload: UploadRequest, trace: TraceContext) -> ContentMetadata:
     """Flow 1, step 1.2: record content title in Content DB with status=processing."""
-    metadata = ContentMetadata(
-        content_id=upload.content_id,
-        title=upload.title,
-        genre=upload.genre,
-        maturity_rating=upload.maturity_rating,
-        available_regions=upload.available_regions,
-        status=ContentStatus.PROCESSING,
-        popularity=upload.popularity,
-    )
+    metadata = ContentMetadata.model_validate(upload.model_dump(exclude={"raw_payload", "proactive_push"}))
+    metadata.status = ContentStatus.PROCESSING
     await store.upsert_content(wiring.database, metadata)
     trace_event(TraceEvent.WRITE, trace, f"content:{upload.content_id} status=processing")
     return metadata

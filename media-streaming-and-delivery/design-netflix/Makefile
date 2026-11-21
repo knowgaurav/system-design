@@ -1,7 +1,7 @@
 PKG := design_netflix
-DEMO_FLOWS := ingestion
-HEALTH_URLS := $(foreach port,8100 8200 8201 8600 8601 8700,http://127.0.0.1:$(port)/health)
-LINE_BUDGET := 600
+DEMO_FLOWS := ingestion discovery
+HEALTH_URLS := $(foreach port,8000 8100 8200 8201 8300 8400 8600 8601 8700,http://127.0.0.1:$(port)/health)
+LINE_BUDGET := 850
 
 LOG_DIR := logs
 HONCHO_PID := $(LOG_DIR)/honcho.pid
@@ -32,6 +32,7 @@ infra-up:
 	@uv sync --quiet
 	@mkdir -p $(LOG_DIR)
 	@rm -f $(LOG_DIR)/*.jsonl $(LOG_DIR)/honcho.out
+	@uv run python clients/seed.py
 	@if [ -n "$(COMPOSE)" ]; then $(COMPOSE) up -d --wait; fi
 
 wait-healthy:

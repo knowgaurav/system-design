@@ -103,6 +103,7 @@ async def mark_content_ready(content_id: str, manifest: StreamingManifest, trace
     duration = manifest.segment_duration_seconds * manifest.segment_count
     manifest_url = f"/content/encoded/{content_id}/manifest.mpd"
     await store.mark_content_ready(wiring.database, content_id, manifest_url, duration)
+    await redis_store.invalidate_catalog_cache(wiring.redis_client)
     trace_event(TraceEvent.WRITE, trace, f"content:{content_id} status=ready")
 
 

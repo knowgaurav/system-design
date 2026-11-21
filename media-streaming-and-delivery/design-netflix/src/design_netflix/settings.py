@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 
+GATEWAY_URL = "http://127.0.0.1:8000"
 UPLOAD_URL = "http://127.0.0.1:8100"
 CATALOG_URL = "http://127.0.0.1:8300"
 RECOMMENDATION_URL = "http://127.0.0.1:8400"
