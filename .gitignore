@@ -51,3 +51,5 @@ logs/
 *.trace.db
 *.sqlite
 *.sqlite3
+
+AGENTS.md

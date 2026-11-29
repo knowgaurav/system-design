@@ -1,0 +1,223 @@
+{
+  "main": {
+    "id": "78a8445d4724a980",
+    "type": "split",
+    "children": [
+      {
+        "id": "26b6aa89f39c25aa",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "41024b1793f4a777",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "3950f72b42b3752c",
+    "type": "split",
+    "children": [
+      {
+        "id": "b660a743ea6f5b4b",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3e3fe2ef7e232c9a",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "cf572a7af949db29",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "byRelevance"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "8ff24d699d14891b",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "474b9ea4204ad818",
+    "type": "split",
+    "children": [
+      {
+        "id": "a9ad7501467e8daa",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c5030a4142ae7753",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "e5ed4a02e8ee49c7",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "598ee5e9bbf48496",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "8a35072fac38e53e",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "2a1e6fa7a6171a7e",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "obsidian-excalidraw-plugin:New drawing": false
+    }
+  },
+  "active": "41024b1793f4a777",
+  "lastOpenFiles": [
+    "high-level-design/extras/design-calendar-system/diagram-calendar-system.excalidraw",
+    "high-level-design/README.md",
+    "high-level-design/social-media-systems/design-instagram/diagram-instagram.excalidraw",
+    "high-level-design/extras/design-chess/diagram-chess.excalidraw",
+    "high-level-design/extras/design-chess/notes-chess.md",
+    "high-level-design/extras/design-chess",
+    "high-level-design/extras/design-calendar-system/notes-calendar-system.md",
+    "high-level-design/extras/design-calendar-system",
+    "high-level-design/extras/design-cicd-pipeline/diagram-cicd-pipeline.excalidraw",
+    "high-level-design/extras/design-cicd-pipeline/notes-cicd-pipeline.md",
+    "high-level-design/extras/design-cicd-pipeline",
+    "high-level-design/extras/design-likes-counting-system/diagram-likes-counting-system.excalidraw",
+    "high-level-design/extras/design-likes-counting-system/notes-likes-counting-system.md",
+    "high-level-design/extras/design-likes-counting-system",
+    "high-level-design/extras/design-locking-service/diagram-locking-service.excalidraw",
+    "high-level-design/extras/design-locking-service/notes-locking-service.md",
+    "high-level-design/extras/design-time-series-database/notes-time-series-database.md",
+    "high-level-design/extras/design-cdn/notes-cdn.md",
+    "high-level-design/extras/design-key-value-store/notes-key-value-store.md",
+    "high-level-design/extras/design-load-balancer/notes-load-balancer.md",
+    "high-level-design/extras/design-digital-wallet/notes-digital-wallet.md",
+    "high-level-design/extras/design-shopify/notes-shopify.md",
+    "high-level-design/extras/design-news-aggregator/notes-news-aggregator.md",
+    "high-level-design/extras/design-twitch/notes-twitch.md",
+    "high-level-design/extras/design-email-service/notes-email-service.md",
+    "high-level-design/extras/design-spotify/notes-spotify.md",
+    "high-level-design/extras/design-reddit/notes-reddit.md",
+    "high-level-design/extras/design-tiktok/notes-tiktok.md",
+    "high-level-design/extras/design-zoom/notes-zoom.md",
+    "high-level-design/extras/design-slack/notes-slack.md",
+    "high-level-design/extras/design-pastebin/notes-pastebin.md",
+    "high-level-design/asynchronous-processing/design-monitoring-and-alerting-system/notes-monitoring-and-alerting-system.md",
+    "high-level-design/asynchronous-processing/design-job-scheduler/notes-job-scheduler.md",
+    "high-level-design/asynchronous-processing/design-notification-service/notes-notification-service.md",
+    "high-level-design/asynchronous-processing/design-leetcode/notes-leetcode.md"
+  ]
+}
