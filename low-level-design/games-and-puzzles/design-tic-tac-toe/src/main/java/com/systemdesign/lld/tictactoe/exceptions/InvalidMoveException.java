@@ -1,8 +1,6 @@
-package com.systemdesign.lld.tictactoe.exceptions;
+package com.systemdesign.lld.tictactoe;
 
-public final class InvalidMoveException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InvalidMoveException extends RuntimeException {
     public InvalidMoveException(String message) {
         super(message);
     }

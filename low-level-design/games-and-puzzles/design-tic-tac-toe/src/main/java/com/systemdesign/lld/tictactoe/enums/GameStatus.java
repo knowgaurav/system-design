@@ -1,8 +1,8 @@
-package com.systemdesign.lld.tictactoe.enums;
+package com.systemdesign.lld.tictactoe;
 
-public enum GameStatus {
-    PLAYING,
-    X_WON,
-    O_WON,
+enum GameStatus {
+    IN_PROGRESS,
+    WINNER_X,
+    WINNER_O,
     DRAW
 }

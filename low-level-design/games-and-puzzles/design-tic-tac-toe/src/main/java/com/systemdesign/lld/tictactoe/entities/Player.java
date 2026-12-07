@@ -1,12 +1,27 @@
-package com.systemdesign.lld.tictactoe.entities;
+package com.systemdesign.lld.tictactoe;
 
-import com.systemdesign.lld.tictactoe.enums.Symbol;
-import com.systemdesign.lld.tictactoe.exceptions.InvalidMoveException;
+class Player {
+    private final String name;
+    private final Symbol symbol;
 
-public record Player(String name, Symbol symbol) {
-    public Player {
-        if (name.isBlank() || symbol == null) {
-            throw new InvalidMoveException("Invalid player");
+    public Player(String name, Symbol symbol) {
+        if (symbol == Symbol.EMPTY) {
+            throw new IllegalArgumentException("Player cannot have EMPTY symbol");
         }
+        this.name = name;
+        this.symbol = symbol;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Symbol getSymbol() {
+        return symbol;
+    }
+
+    @Override
+    public String toString() {
+        return name + " (" + symbol.getDisplayChar() + ")";
     }
 }

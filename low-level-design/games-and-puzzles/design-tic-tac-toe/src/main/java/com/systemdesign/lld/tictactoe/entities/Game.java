@@ -1,77 +1,96 @@
-package com.systemdesign.lld.tictactoe.entities;
+package com.systemdesign.lld.tictactoe;
 
-import com.systemdesign.lld.tictactoe.enums.GameStatus;
-import com.systemdesign.lld.tictactoe.enums.Symbol;
-import com.systemdesign.lld.tictactoe.extensions.Opponent;
+class Game {
+    private final Board board;
+    private final Player[] players;
+    private int currentPlayerIndex;
+    private GameStatus status;
 
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-
-public final class Game {
-    private Board board;
-    private final Map<Symbol, Integer> scores = new EnumMap<>(Symbol.class);
-    private int draws;
-    private final Opponent opponent;
-
-    public Game(int size) {
-        this(size, Opponent.TACTICAL);
+    public Game(Player player1, Player player2, int boardSize) {
+        this.board = new Board(boardSize);
+        this.players = new Player[]{player1, player2};
+        this.currentPlayerIndex = 0;
+        this.status = GameStatus.IN_PROGRESS;
     }
 
-    public Game(int size, Opponent opponent) {
-        this.opponent = Objects.requireNonNull(opponent);
-        board = new Board(size);
-    }
+    public synchronized void makeMove(int row, int col) {
 
-    public synchronized void move(Symbol player, int row, int col) {
-        if (board.turn() != player) {
-            throw new IllegalStateException("Out of turn");
+        if (status != GameStatus.IN_PROGRESS) {
+            throw new InvalidMoveException("Game is already over!");
         }
-        board.play(row, col);
-        if (board.finished()) {
-            if (board.winner().isEmpty()) {
-                draws++;
-            } else {
-                scores.merge(player, 1, Integer::sum);
+
+        if (!board.isCellEmpty(row, col)) {
+            throw new InvalidMoveException(
+                "Cell (" + row + ", " + col + ") is already occupied"
+            );
+        }
+
+        Player currentPlayer = players[currentPlayerIndex];
+        board.placeSymbol(row, col, currentPlayer.getSymbol());
+
+        if (checkWin(row, col, currentPlayer.getSymbol())) {
+            status = (currentPlayer.getSymbol() == Symbol.X)
+                ? GameStatus.WINNER_X
+                : GameStatus.WINNER_O;
+            return;
+        }
+
+        if (board.isFull()) {
+            status = GameStatus.DRAW;
+            return;
+        }
+
+        currentPlayerIndex = (currentPlayerIndex + 1) % 2;
+    }
+
+    private boolean checkWin(int row, int col, Symbol symbol) {
+        int size = board.getSize();
+
+        boolean win = true;
+        for (int c = 0; c < size; c++) {
+            if (board.getCell(row, c).getSymbol() != symbol) { win = false; break; }
+        }
+        if (win) return true;
+
+        win = true;
+        for (int r = 0; r < size; r++) {
+            if (board.getCell(r, col).getSymbol() != symbol) { win = false; break; }
+        }
+        if (win) return true;
+
+        if (row == col) {
+            win = true;
+            for (int i = 0; i < size; i++) {
+                if (board.getCell(i, i).getSymbol() != symbol) { win = false; break; }
             }
+            if (win) return true;
         }
-    }
 
-    public synchronized void computer() {
-        Cell square = opponent.choose(board.copy());
-        move(board.turn(), square.row(), square.column());
-    }
-
-    public synchronized void rematch() {
-        if (!board.finished()) {
-            throw new IllegalStateException("Round still active");
+        if (row + col == size - 1) {
+            win = true;
+            for (int i = 0; i < size; i++) {
+                if (board.getCell(i, size - 1 - i).getSymbol() != symbol) { win = false; break; }
+            }
+            if (win) return true;
         }
-        board = new Board(board.size());
+
+        return false;
     }
 
-    public synchronized int wins(Symbol player) {
-        return scores.getOrDefault(player, 0);
-    }
+    public Board getBoard() { return board; }
+    public Player getCurrentPlayer() { return players[currentPlayerIndex]; }
+    public GameStatus getStatus() { return status; }
 
-    public synchronized int draws() {
-        return draws;
-    }
-
-    public synchronized Optional<Symbol> at(int row, int col) {
-        return board.at(row, col);
-    }
-
-    public synchronized GameStatus status() {
-        if (!board.finished()) {
-            return GameStatus.PLAYING;
+    public Player getWinner() {
+        if (status == GameStatus.WINNER_X) {
+            return players[0].getSymbol() == Symbol.X ? players[0] : players[1];
+        } else if (status == GameStatus.WINNER_O) {
+            return players[0].getSymbol() == Symbol.O ? players[0] : players[1];
         }
-        return board.winner()
-                .map(m -> m == Symbol.X ? GameStatus.X_WON : GameStatus.O_WON)
-                .orElse(GameStatus.DRAW);
+        return null;
     }
 
-    public synchronized void move(Player player, Cell cell) {
-        move(player.symbol(), cell.row(), cell.column());
+    public void printBoard() {
+        board.printBoard();
     }
 }

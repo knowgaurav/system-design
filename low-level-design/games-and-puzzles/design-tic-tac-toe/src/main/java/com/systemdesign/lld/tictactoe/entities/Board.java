@@ -1,97 +1,73 @@
-package com.systemdesign.lld.tictactoe.entities;
+package com.systemdesign.lld.tictactoe;
 
-import com.systemdesign.lld.tictactoe.enums.Symbol;
-import com.systemdesign.lld.tictactoe.exceptions.InvalidMoveException;
-
-import java.util.Optional;
-
-/** Two players alternate on a square board. A win requires a complete line. */
-public final class Board {
-    private final Symbol[][] board;
-    private final int[] rows, columns;
-    private int diagonal, reverse, moves;
-    private Symbol winner;
+class Board {
+    private final Cell[][] grid;
+    private final int size;
 
     public Board(int size) {
-        if (size < 1) {
-            throw new IllegalArgumentException("Invalid board size");
-        }
-        board = new Symbol[size][size];
-        rows = new int[size];
-        columns = new int[size];
+        this.size = size;
+        this.grid = new Cell[size][size];
+        initializeBoard();
     }
 
-    public synchronized Symbol turn() {
-        if (finished()) {
-            throw new IllegalStateException("Game over");
-        }
-        return moves % 2 == 0 ? Symbol.X : Symbol.O;
-    }
-
-    public synchronized void play(int row, int col) {
-        Symbol mark = turn();
-        int n = board.length;
-        if (row < 0 || col < 0 || row >= n || col >= n || board[row][col] != null) {
-            throw new InvalidMoveException("Choose an empty square");
-        }
-        board[row][col] = mark;
-        moves++;
-        // Signed counts let either player win in constant time.
-        int delta = mark == Symbol.X ? 1 : -1;
-        rows[row] += delta;
-        columns[col] += delta;
-        if (row == col) {
-            diagonal += delta;
-        }
-        if (row + col == n - 1) {
-            reverse += delta;
-        }
-        if (Math.abs(rows[row]) == n
-                || Math.abs(columns[col]) == n
-                || Math.abs(diagonal) == n
-                || Math.abs(reverse) == n) {
-            winner = mark;
+    private void initializeBoard() {
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                grid[i][j] = new Cell();
+            }
         }
     }
 
-    public synchronized Optional<Symbol> winner() {
-        return Optional.ofNullable(winner);
+    public void placeSymbol(int row, int col, Symbol symbol) {
+        validatePosition(row, col);
+        grid[row][col].setSymbol(symbol);
     }
 
-    public synchronized boolean finished() {
-        return winner != null || moves == board.length * board.length;
+    public boolean isCellEmpty(int row, int col) {
+        validatePosition(row, col);
+        return grid[row][col].isEmpty();
     }
 
-    public synchronized Optional<Symbol> at(int row, int col) {
-        return Optional.ofNullable(board[row][col]);
-    }
-
-    public int size() {
-        return board.length;
-    }
-
-    public synchronized boolean winsAt(Symbol mark, int row, int col) {
-        if (board[row][col] != null) {
-            return false;
+    public boolean isFull() {
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                if (grid[i][j].isEmpty()) {
+                    return false;
+                }
+            }
         }
-        int target = (mark == Symbol.X ? 1 : -1) * (size() - 1);
-        return rows[row] == target
-                || columns[col] == target
-                || (row == col && diagonal == target)
-                || (row + col == size() - 1 && reverse == target);
+        return true;
     }
 
-    public synchronized Board copy() {
-        var next = new Board(size());
-        for (int r = 0; r < size(); r++) {
-            System.arraycopy(board[r], 0, next.board[r], 0, size());
+    public Cell getCell(int row, int col) {
+        validatePosition(row, col);
+        return grid[row][col];
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    private void validatePosition(int row, int col) {
+        if (row < 0 || row >= size || col < 0 || col >= size) {
+            throw new InvalidMoveException(
+                "Position (" + row + ", " + col + ") is out of bounds"
+            );
         }
-        System.arraycopy(rows, 0, next.rows, 0, size());
-        System.arraycopy(columns, 0, next.columns, 0, size());
-        next.diagonal = diagonal;
-        next.reverse = reverse;
-        next.moves = moves;
-        next.winner = winner;
-        return next;
+    }
+
+    public void printBoard() {
+        System.out.println();
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                System.out.print(" " + grid[i][j].getSymbol().getDisplayChar() + " ");
+                if (j < size - 1) System.out.print("|");
+            }
+            System.out.println();
+            if (i < size - 1) {
+                System.out.println("-".repeat(size * 4 - 1));
+            }
+        }
+        System.out.println();
     }
 }

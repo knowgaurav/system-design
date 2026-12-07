@@ -1,18 +1,26 @@
 package com.systemdesign.lld.tictactoe;
 
-import com.systemdesign.lld.tictactoe.entities.Game;
-import com.systemdesign.lld.tictactoe.enums.Symbol;
+public class TicTacToeDemo {
+    public static void main(String[] args) {
+        Player alice = new Player("Alice", Symbol.X);
+        Player bob = new Player("Bob", Symbol.O);
 
-public final class TicTacToeDemo {
-    public static void main(String[] args) throws Exception {
-        var match = new Game(2);
-        match.move(Symbol.X, 0, 0);
-        match.computer();
-        match.computer();
-        System.out.println("X wins after round one = " + match.wins(Symbol.X));
-        match.rematch();
-        System.out.println("Score after reset = " + match.wins(Symbol.X));
+        Game game = new Game(alice, bob, 3);
 
-        System.out.println(match.status());
+        System.out.println("========== TIC TAC TOE ==========");
+
+        game.makeMove(0, 0);
+        game.makeMove(1, 0);
+        game.makeMove(0, 1);
+        game.makeMove(1, 1);
+        game.makeMove(0, 2);
+
+        game.printBoard();
+
+        System.out.println("Result: " + game.getStatus());
+        Player winner = game.getWinner();
+        if (winner != null) {
+            System.out.println("Winner: " + winner.getName());
+        }
     }
 }
