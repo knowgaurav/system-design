@@ -1,45 +1,41 @@
-package com.systemdesign.lld.snakeandladder.entities;
+package com.systemdesign.lld.snakeandladder;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-/** Players start off the board at zero. Each roll triggers at most one jump. */
-public record Board(int finish, Map<Integer, Integer> jumps, int dice) {
-    public Board(int finish, Map<Integer, Integer> jumps) {
-        this(finish, jumps, 1);
+class Board {
+    private final int size;
+    private final Map<Integer, Integer> snakesAndLadders;
+
+    public Board(int size, List<BoardEntity> entities) {
+        this.size = size;
+        this.snakesAndLadders = new HashMap<>();
+
+        for (BoardEntity entity : entities) {
+            int start = entity.getStart();
+            int end = entity.getEnd();
+
+            if (start < 1 || start > size || end < 1 || end > size) {
+                throw new IllegalArgumentException(
+                    "Entity positions must be within 1 and " + size + "."
+                );
+            }
+            if (snakesAndLadders.containsKey(start)) {
+                throw new IllegalArgumentException(
+                    "Two entities cannot share the same start cell: " + start + "."
+                );
+            }
+
+            snakesAndLadders.put(start, end);
+        }
     }
 
-    public Board {
-        if (dice < 1 || dice > 100) {
-            throw new IllegalArgumentException("Invalid dice count");
-        }
-        jumps = Map.copyOf(jumps);
-        if (finish < 2) {
-            throw new IllegalArgumentException("Board too small");
-        }
-        jumps.forEach(
-                (from, to) -> {
-                    if (from < 1 || from >= finish || to < 1 || to > finish || from.equals(to)) {
-                        throw new IllegalArgumentException("Invalid jump");
-                    }
-                });
+    public int getSize() {
+        return size;
     }
 
-    public int advance(int start, int roll) {
-        if (start < 0 || start >= finish || roll < dice || roll > 6 * dice) {
-            throw new IllegalArgumentException("Invalid move");
-        }
-        if (roll > finish - start) {
-            return start;
-        }
-        return jumps.getOrDefault(start + roll, start + roll);
-    }
-
-    public static Board of(int end, int dice, List<BoardEntity> elements) {
-        return new Board(
-                end,
-                elements.stream().collect(Collectors.toMap(BoardEntity::from, BoardEntity::to)),
-                dice);
+    public int getFinalPosition(int position) {
+        return snakesAndLadders.getOrDefault(position, position);
     }
 }

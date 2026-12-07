@@ -1,9 +1,12 @@
-package com.systemdesign.lld.snakeandladder.entities;
+package com.systemdesign.lld.snakeandladder;
 
-public record Ladder(int from, int to) implements BoardEntity {
-    public Ladder {
-        if (from >= to) {
-            throw new IllegalArgumentException("Ladder goes up");
+class Ladder extends BoardEntity {
+    public Ladder(int start, int end) {
+        super(start, end);
+        if (start >= end) {
+            throw new IllegalArgumentException(
+                "Ladder bottom must be at a lower position than its top."
+            );
         }
     }
 }

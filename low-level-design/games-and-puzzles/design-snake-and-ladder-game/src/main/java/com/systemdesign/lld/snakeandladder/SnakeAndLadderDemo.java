@@ -1,26 +1,29 @@
 package com.systemdesign.lld.snakeandladder;
 
-import com.systemdesign.lld.snakeandladder.entities.Board;
-import com.systemdesign.lld.snakeandladder.entities.Ladder;
-import com.systemdesign.lld.snakeandladder.entities.Snake;
-import com.systemdesign.lld.snakeandladder.extensions.GameBuilder;
-
+import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 
-public final class SnakeAndLadderDemo {
-    public static void main(String[] args) throws Exception {
-        var game =
-                new GameBuilder(new Random(42))
-                        .size(40)
-                        .dice(2)
-                        .placement(GameBuilder.shuffled(3, 4))
-                        .build(List.of("Rae", "Jay"));
-        for (int i = 0; i < 4; i++) {
-            System.out.println(game.play());
-        }
+public class SnakeAndLadderDemo {
+    public static void main(String[] args) {
+        List<BoardEntity> boardEntities = List.of(
+            new Snake(17, 7),
+            new Snake(54, 34),
+            new Snake(62, 19),
+            new Snake(98, 79),
+            new Ladder(3, 38),
+            new Ladder(24, 33),
+            new Ladder(42, 93),
+            new Ladder(72, 84)
+        );
 
-        System.out.println(
-                Board.of(20, 1, List.of(new Snake(14, 3), new Ladder(2, 12))).advance(0, 2));
+        List<String> players = Arrays.asList("Alice", "Bob", "Charlie");
+
+        Game game = new Game.Builder()
+            .setBoard(100, boardEntities)
+            .setPlayers(players)
+            .setDice(new Dice(1, 6))
+            .build();
+
+        game.play();
     }
 }

@@ -1,6 +1,7 @@
-package com.systemdesign.lld.snakeandladder.enums;
+package com.systemdesign.lld.snakeandladder;
 
-public enum GameStatus {
-    PLAYING,
+enum GameStatus {
+    NOT_STARTED,
+    RUNNING,
     FINISHED
 }

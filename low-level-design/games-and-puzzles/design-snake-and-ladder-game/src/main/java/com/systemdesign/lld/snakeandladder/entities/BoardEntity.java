@@ -1,7 +1,19 @@
-package com.systemdesign.lld.snakeandladder.entities;
+package com.systemdesign.lld.snakeandladder;
 
-public interface BoardEntity {
-    int from();
+abstract class BoardEntity {
+    private final int start;
+    private final int end;
 
-    int to();
+    public BoardEntity(int start, int end) {
+        this.start = start;
+        this.end = end;
+    }
+
+    public int getStart() {
+        return start;
+    }
+
+    public int getEnd() {
+        return end;
+    }
 }

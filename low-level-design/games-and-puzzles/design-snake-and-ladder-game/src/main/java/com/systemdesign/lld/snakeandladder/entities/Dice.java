@@ -1,16 +1,15 @@
-package com.systemdesign.lld.snakeandladder.entities;
+package com.systemdesign.lld.snakeandladder;
 
-import java.util.Random;
-import java.util.function.IntSupplier;
+class Dice {
+    private final int minValue;
+    private final int maxValue;
 
-public record Dice(int count, Random random) implements IntSupplier {
-    public Dice {
-        if (count < 1 || count > 100) {
-            throw new IllegalArgumentException();
-        }
+    public Dice(int minValue, int maxValue) {
+        this.minValue = minValue;
+        this.maxValue = maxValue;
     }
 
-    public int getAsInt() {
-        return random.ints(count, 1, 7).sum();
+    public int roll() {
+        return (int) (Math.random() * (maxValue - minValue + 1) + minValue);
     }
 }

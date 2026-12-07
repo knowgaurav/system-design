@@ -1,59 +1,141 @@
 package com.systemdesign.lld.snakeandladder;
 
-import com.systemdesign.lld.snakeandladder.entities.Board;
-import com.systemdesign.lld.snakeandladder.enums.GameStatus;
-import com.systemdesign.lld.snakeandladder.extensions.Turn;
-
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.function.IntSupplier;
+import java.util.Queue;
 
-/**
- * Rotate through a list of players and return a record of each roll, starting square and
- * destination.
- */
-public final class Game {
-    private final List<String> players;
+class Game {
     private final Board board;
-    private final IntSupplier die;
-    private final Map<String, Integer> positions = new HashMap<>();
-    private int next;
-    private String winner;
+    private final Queue<Player> players;
+    private final Dice dice;
+    private GameStatus status;
+    private Player winner;
 
-    public Game(Board board, List<String> players, IntSupplier die) {
-        this.players = List.copyOf(players);
-        if (players.size() < 2 || new HashSet<>(players).size() != players.size()) {
-            throw new IllegalArgumentException("Choose distinct players");
-        }
-        this.board = Objects.requireNonNull(board);
-        this.die = Objects.requireNonNull(die);
+    private Game(Builder builder) {
+        this.board = builder.board;
+        this.players = new LinkedList<>(builder.players);
+        this.dice = builder.dice;
+        this.status = GameStatus.NOT_STARTED;
     }
 
-    public synchronized Turn play() {
+    public void play() {
+        if (players.size() < 2) {
+            System.out.println("Cannot start game. At least 2 players are required.");
+            return;
+        }
+
+        this.status = GameStatus.RUNNING;
+        System.out.println("Game started!");
+
+        while (status == GameStatus.RUNNING) {
+            Player currentPlayer = players.poll();
+            takeTurn(currentPlayer);
+
+            if (status == GameStatus.RUNNING) {
+                players.add(currentPlayer);
+            }
+        }
+
+        System.out.println("Game Finished!");
         if (winner != null) {
-            throw new IllegalStateException("Game over");
+            System.out.printf("The winner is %s!%n", winner.getName());
         }
-        String player = players.get(next);
-        int start = positions.getOrDefault(player, 0);
-        int roll = die.getAsInt();
-        int end = board.advance(start, roll);
-        positions.put(player, end);
-        if (end == board.finish()) {
-            winner = player;
-        }
-        next = (next + 1) % players.size();
-        return new Turn(player, start, roll, end);
     }
 
-    public synchronized Optional<String> winner() {
-        return Optional.ofNullable(winner);
+    private void takeTurn(Player player) {
+        takeTurn(player, 0, player.getPosition());
     }
 
-    public synchronized GameStatus status() {
-        return winner == null ? GameStatus.PLAYING : GameStatus.FINISHED;
+    private void takeTurn(Player player, int consecutiveSixes, int turnStartPosition) {
+        int roll = dice.roll();
+        System.out.printf("%n%s's turn. Rolled a %d.%n", player.getName(), roll);
+
+        if (roll == 6 && consecutiveSixes == 2) {
+            player.setPosition(turnStartPosition);
+            System.out.printf(
+                "%s rolled three 6s in a row. Turn forfeited, back to %d.%n",
+                player.getName(), turnStartPosition
+            );
+            return;
+        }
+
+        int currentPosition = player.getPosition();
+        int nextPosition = currentPosition + roll;
+
+        if (nextPosition > board.getSize()) {
+            System.out.printf(
+                "Oops, %s needs to land exactly on %d. Turn skipped.%n",
+                player.getName(), board.getSize()
+            );
+            return;
+        }
+
+        if (nextPosition == board.getSize()) {
+            player.setPosition(nextPosition);
+            this.winner = player;
+            this.status = GameStatus.FINISHED;
+            System.out.printf(
+                "Hooray! %s reached the final square %d and won!%n",
+                player.getName(), board.getSize()
+            );
+            return;
+        }
+
+        int finalPosition = board.getFinalPosition(nextPosition);
+
+        if (finalPosition > nextPosition) {
+            System.out.printf(
+                "Wow! %s found a ladder at %d and climbed to %d.%n",
+                player.getName(), nextPosition, finalPosition
+            );
+        } else if (finalPosition < nextPosition) {
+            System.out.printf(
+                "Oh no! %s was bitten by a snake at %d and slid down to %d.%n",
+                player.getName(), nextPosition, finalPosition
+            );
+        } else {
+            System.out.printf(
+                "%s moved from %d to %d.%n",
+                player.getName(), currentPosition, finalPosition
+            );
+        }
+
+        player.setPosition(finalPosition);
+
+        if (roll == 6) {
+            System.out.printf("%s rolled a 6 and gets another turn!%n", player.getName());
+            takeTurn(player, consecutiveSixes + 1, turnStartPosition);
+        }
+    }
+
+    public static class Builder {
+        private Board board;
+        private Queue<Player> players;
+        private Dice dice;
+
+        public Builder setBoard(int boardSize, List<BoardEntity> boardEntities) {
+            this.board = new Board(boardSize, boardEntities);
+            return this;
+        }
+
+        public Builder setPlayers(List<String> playerNames) {
+            this.players = new LinkedList<>();
+            for (String playerName : playerNames) {
+                players.add(new Player(playerName));
+            }
+            return this;
+        }
+
+        public Builder setDice(Dice dice) {
+            this.dice = dice;
+            return this;
+        }
+
+        public Game build() {
+            if (board == null || players == null || dice == null) {
+                throw new IllegalStateException("Board, Players, and Dice must be set.");
+            }
+            return new Game(this);
+        }
     }
 }
