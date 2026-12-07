@@ -4,7 +4,7 @@
 
 `Game` coordinates `Dice`, `Player` and `Board`. `Snake` and `Ladder` share the `BoardEntity` abstraction. `GameBuilder` assembles a valid starting configuration before play begins.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-snake-and-ladder#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Follow one six from the dice roll to the resulting square. Resolve a snake or la
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -131,7 +131,7 @@ design-snake-and-ladder-game/
     │   ├── enums/
     │   │   └── GameStatus.java      # NOT_STARTED, RUNNING, FINISHED
     │   ├── Game.java                # play(), takeTurn()
-    │   └── SnakeAndLadderDemo.java  # Run the course scenarios
+    │   └── SnakeAndLadderDemo.java  # Run the demo scenarios
     └── test/java/com/systemdesign/lld/snakeandladder/
         └── SnakeAndLadderTest.java  # Single jump and plain square
 ```
@@ -152,11 +152,9 @@ design-snake-and-ladder-game/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-snake-and-ladder#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-snake-and-ladder#5-run-and-test)
-
 The diagram labels the builder `GameBuilder`. In Java it is the nested `Game.Builder`.
 
-From this folder, run the local check for **single jump and plain square** and then the course demo with JDK 25.
+From this folder, run the local check for **single jump and plain square** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -334,9 +332,7 @@ The winner is Bob!
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-snake-and-ladder#6-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Configurable Dice Count</summary>
