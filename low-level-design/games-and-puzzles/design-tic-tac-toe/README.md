@@ -4,7 +4,7 @@
 
 `Game` owns the turn and outcome. `Board` holds the grid of `Cell` objects, and each `Player` has a `Symbol`. A move must satisfy both the rules of the game and the rules of the square.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-tic-tac-toe#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Alice completes the top row. `makeMove` returns immediately on a win. On a non-w
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -111,7 +111,7 @@ design-tic-tac-toe/
     │   │   └── Symbol.java                # X, O, EMPTY
     │   ├── exceptions/
     │   │   └── InvalidMoveException.java  # Illegal turn or square
-    │   └── TicTacToeDemo.java             # Run the course scenarios
+    │   └── TicTacToeDemo.java             # Run the demo scenarios
     └── test/java/com/systemdesign/lld/tictactoe/
         └── TicTacToeTest.java             # Winning row and terminal state
 ```
@@ -133,9 +133,7 @@ design-tic-tac-toe/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-tic-tac-toe#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-tic-tac-toe#5-run-and-test)
-
-From this folder, run the local check for **winning row and terminal state** and then the course demo with JDK 25.
+From this folder, run the local check for **winning row and terminal state** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -169,17 +167,13 @@ Winner: Alice
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-tic-tac-toe#6-concurrency-and-thread-safety)
-
 `Game.makeMove` synchronizes on the game instance. Checking the turn, placing the symbol and testing the outcome form one operation. A lock on an individual cell would still permit two moves on different squares in one turn.
 
 ---
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-tic-tac-toe#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Variable Board Size</summary>
