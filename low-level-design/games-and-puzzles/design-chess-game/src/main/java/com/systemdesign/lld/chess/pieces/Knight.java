@@ -1,15 +1,23 @@
-package com.systemdesign.lld.chess.pieces;
+package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
-import com.systemdesign.lld.chess.enums.PieceType;
-
-public final class Knight implements Piece {
-    public PieceType type() {
-        return PieceType.KNIGHT;
+class Knight extends Piece {
+    public Knight(Color color) {
+        super(color, PieceType.KNIGHT);
     }
 
-    public boolean reaches(int dx, int dy, Color color) {
-        int x = Math.abs(dx), y = Math.abs(dy);
-        return x + y > 0 && (x * y == 2);
+    @Override
+    public boolean canMove(Board board, Position from, Position to) {
+        int rowDiff = Math.abs(to.getRow() - from.getRow());
+        int colDiff = Math.abs(to.getCol() - from.getCol());
+
+        boolean isLShape = (rowDiff == 2 && colDiff == 1)
+                        || (rowDiff == 1 && colDiff == 2);
+
+        if (!isLShape) {
+            return false;
+        }
+
+        Piece target = board.getPiece(to);
+        return target == null || target.getColor() != this.color;
     }
 }

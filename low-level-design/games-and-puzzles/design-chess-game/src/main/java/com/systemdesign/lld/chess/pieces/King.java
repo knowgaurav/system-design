@@ -1,15 +1,46 @@
-package com.systemdesign.lld.chess.pieces;
+package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
-import com.systemdesign.lld.chess.enums.PieceType;
-
-public final class King implements Piece {
-    public PieceType type() {
-        return PieceType.KING;
+class King extends Piece {
+    public King(Color color) {
+        super(color, PieceType.KING);
     }
 
-    public boolean reaches(int dx, int dy, Color color) {
-        int x = Math.abs(dx), y = Math.abs(dy);
-        return x + y > 0 && (Math.max(x, y) == 1);
+    @Override
+    public boolean canMove(Board board, Position from, Position to) {
+        int rowDiff = Math.abs(to.getRow() - from.getRow());
+        int colDiff = Math.abs(to.getCol() - from.getCol());
+
+        if (rowDiff <= 1 && colDiff <= 1 && (rowDiff + colDiff > 0)) {
+            Piece target = board.getPiece(to);
+            return target == null || target.getColor() != this.color;
+        }
+
+        if (rowDiff == 0 && colDiff == 2 && !hasMoved) {
+            return canCastle(board, from, to);
+        }
+
+        return false;
+    }
+
+    private boolean canCastle(Board board, Position from, Position to) {
+        int row = from.getRow();
+        int direction = to.getCol() > from.getCol() ? 1 : -1;
+        int rookCol = direction == 1 ? 7 : 0;
+
+        Piece rook = board.getPiece(new Position(row, rookCol));
+        if (rook == null || rook.getPieceType() != PieceType.ROOK
+                || rook.hasMoved()) {
+            return false;
+        }
+
+        int startCol = Math.min(from.getCol(), rookCol) + 1;
+        int endCol = Math.max(from.getCol(), rookCol);
+        for (int col = startCol; col < endCol; col++) {
+            if (board.getPiece(new Position(row, col)) != null) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

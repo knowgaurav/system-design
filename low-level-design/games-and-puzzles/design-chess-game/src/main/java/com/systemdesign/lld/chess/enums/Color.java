@@ -1,6 +1,9 @@
-package com.systemdesign.lld.chess.enums;
+package com.systemdesign.lld.chess;
 
-public enum Color {
-    WHITE,
-    BLACK
+enum Color {
+    WHITE, BLACK;
+
+    public Color opposite() {
+        return this == WHITE ? BLACK : WHITE;
+    }
 }

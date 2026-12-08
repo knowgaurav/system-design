@@ -1,5 +1,17 @@
-package com.systemdesign.lld.chess.models;
+package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
+class Player {
+    private final String name;
+    private final Color color;
 
-public record Player(String name, Color color) {}
+    public Player(String name, Color color) {
+        this.name = name;
+        this.color = color;
+    }
+
+    public String getName() { return name; }
+    public Color getColor() { return color; }
+
+    @Override
+    public String toString() { return name + " (" + color + ")"; }
+}

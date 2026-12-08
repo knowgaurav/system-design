@@ -1,15 +1,41 @@
-package com.systemdesign.lld.chess.pieces;
+package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
-import com.systemdesign.lld.chess.enums.PieceType;
-
-public final class Bishop implements Piece {
-    public PieceType type() {
-        return PieceType.BISHOP;
+class Bishop extends Piece {
+    public Bishop(Color color) {
+        super(color, PieceType.BISHOP);
     }
 
-    public boolean reaches(int dx, int dy, Color color) {
-        int x = Math.abs(dx), y = Math.abs(dy);
-        return x + y > 0 && (x == y);
+    @Override
+    public boolean canMove(Board board, Position from, Position to) {
+        int rowDiff = to.getRow() - from.getRow();
+        int colDiff = to.getCol() - from.getCol();
+
+        if (Math.abs(rowDiff) != Math.abs(colDiff) || rowDiff == 0) {
+            return false;
+        }
+
+        if (!isPathClear(board, from, to)) {
+            return false;
+        }
+
+        Piece target = board.getPiece(to);
+        return target == null || target.getColor() != this.color;
+    }
+
+    private boolean isPathClear(Board board, Position from, Position to) {
+        int rowDir = Integer.signum(to.getRow() - from.getRow());
+        int colDir = Integer.signum(to.getCol() - from.getCol());
+
+        int currentRow = from.getRow() + rowDir;
+        int currentCol = from.getCol() + colDir;
+
+        while (currentRow != to.getRow() || currentCol != to.getCol()) {
+            if (board.getPiece(new Position(currentRow, currentCol)) != null) {
+                return false;
+            }
+            currentRow += rowDir;
+            currentCol += colDir;
+        }
+        return true;
     }
 }

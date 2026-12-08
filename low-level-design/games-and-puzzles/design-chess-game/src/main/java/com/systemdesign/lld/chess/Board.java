@@ -1,32 +1,69 @@
 package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
-import com.systemdesign.lld.chess.enums.PieceType;
-import com.systemdesign.lld.chess.pieces.Piece;
+class Board {
+    private final Piece[][] grid;
 
-public final class Board {
-    private Board() {}
+    public Board() {
+        grid = new Piece[8][8];
+        initialize();
+    }
 
-    public static boolean attacks(char[] position, int a, int b) {
-        int dx = b % 8 - a % 8, dy = b / 8 - a / 8;
-        int x = Math.abs(dx), y = Math.abs(dy);
-        if (a == b) {
-            return false;
+    private void initialize() {
+
+        grid[0][0] = new Rook(Color.BLACK);
+        grid[0][1] = new Knight(Color.BLACK);
+        grid[0][2] = new Bishop(Color.BLACK);
+        grid[0][3] = new Queen(Color.BLACK);
+        grid[0][4] = new King(Color.BLACK);
+        grid[0][5] = new Bishop(Color.BLACK);
+        grid[0][6] = new Knight(Color.BLACK);
+        grid[0][7] = new Rook(Color.BLACK);
+
+        for (int col = 0; col < 8; col++) {
+            grid[1][col] = new Pawn(Color.BLACK);
         }
-        Piece piece = Piece.of(position[a]);
-        if (!piece.reaches(
-                dx, dy, Character.isUpperCase(position[a]) ? Color.WHITE : Color.BLACK)) {
-            return false;
+
+        for (int col = 0; col < 8; col++) {
+            grid[6][col] = new Pawn(Color.WHITE);
         }
-        if (piece.type() == PieceType.KNIGHT) {
-            return true;
-        }
-        int stride = Integer.signum(dx) + 8 * Integer.signum(dy);
-        for (int i = a + stride; i != b; i += stride) {
-            if (position[i] != '.') {
-                return false;
+
+        grid[7][0] = new Rook(Color.WHITE);
+        grid[7][1] = new Knight(Color.WHITE);
+        grid[7][2] = new Bishop(Color.WHITE);
+        grid[7][3] = new Queen(Color.WHITE);
+        grid[7][4] = new King(Color.WHITE);
+        grid[7][5] = new Bishop(Color.WHITE);
+        grid[7][6] = new Knight(Color.WHITE);
+        grid[7][7] = new Rook(Color.WHITE);
+    }
+
+    public Piece getPiece(Position position) {
+        return grid[position.getRow()][position.getCol()];
+    }
+
+    public void setPiece(Position position, Piece piece) {
+        grid[position.getRow()][position.getCol()] = piece;
+    }
+
+    public void movePiece(Position from, Position to) {
+        grid[to.getRow()][to.getCol()] = grid[from.getRow()][from.getCol()];
+        grid[from.getRow()][from.getCol()] = null;
+    }
+
+    public boolean isValidPosition(int row, int col) {
+        return row >= 0 && row < 8 && col >= 0 && col < 8;
+    }
+
+    public Position findKing(Color color) {
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+                Piece piece = grid[row][col];
+                if (piece != null && piece.getPieceType() == PieceType.KING
+                        && piece.getColor() == color) {
+                    return new Position(row, col);
+                }
             }
         }
-        return true;
+        throw new ChessException("King not found for " + color);
     }
 }

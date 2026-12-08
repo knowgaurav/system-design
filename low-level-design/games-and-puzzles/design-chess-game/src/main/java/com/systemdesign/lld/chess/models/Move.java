@@ -1,13 +1,48 @@
-package com.systemdesign.lld.chess.models;
+package com.systemdesign.lld.chess;
 
-public record Move(String from, String to, char promotion) {
-    public static Move parse(String notation) {
-        if (!notation.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
-            throw new IllegalArgumentException("Invalid move");
+class Move {
+    private final Position source;
+    private final Position destination;
+    private final Piece piece;
+    private Piece capturedPiece;
+    private boolean isPromotion;
+    private PieceType promotedTo;
+
+    public Move(Position source, Position destination, Piece piece) {
+        this.source = source;
+        this.destination = destination;
+        this.piece = piece;
+    }
+
+    public Position getSource() { return source; }
+    public Position getDestination() { return destination; }
+    public Piece getPiece() { return piece; }
+    public Piece getCapturedPiece() { return capturedPiece; }
+
+    public void setCapturedPiece(Piece piece) {
+        this.capturedPiece = piece;
+    }
+
+    public boolean isPromotion() { return isPromotion; }
+
+    public void setPromotion(boolean promotion, PieceType promotedTo) {
+        this.isPromotion = promotion;
+        this.promotedTo = promotedTo;
+    }
+
+    public PieceType getPromotedTo() { return promotedTo; }
+
+    @Override
+    public String toString() {
+        String pieceStr = piece.getColor() + " " + piece.getPieceType();
+        String moveStr = source + " -> " + destination;
+        String extra = "";
+        if (capturedPiece != null) {
+            extra += " captures " + capturedPiece.getPieceType();
         }
-        return new Move(
-                notation.substring(0, 2),
-                notation.substring(2, 4),
-                notation.length() == 5 ? Character.toUpperCase(notation.charAt(4)) : 'Q');
+        if (isPromotion) {
+            extra += " (promoted to " + promotedTo + ")";
+        }
+        return pieceStr + " " + moveStr + extra;
     }
 }

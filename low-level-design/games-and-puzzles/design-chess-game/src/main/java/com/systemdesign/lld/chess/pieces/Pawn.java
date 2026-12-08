@@ -1,15 +1,40 @@
-package com.systemdesign.lld.chess.pieces;
+package com.systemdesign.lld.chess;
 
-import com.systemdesign.lld.chess.enums.Color;
-import com.systemdesign.lld.chess.enums.PieceType;
-
-public final class Pawn implements Piece {
-    public PieceType type() {
-        return PieceType.PAWN;
+class Pawn extends Piece {
+    public Pawn(Color color) {
+        super(color, PieceType.PAWN);
     }
 
-    public boolean reaches(int dx, int dy, Color color) {
-        int x = Math.abs(dx), y = Math.abs(dy);
-        return x + y > 0 && (x == 1 && dy == (color == Color.WHITE ? 1 : -1));
+    @Override
+    public boolean canMove(Board board, Position from, Position to) {
+        int direction = (color == Color.WHITE) ? -1 : 1;
+        int rowDiff = to.getRow() - from.getRow();
+        int colDiff = to.getCol() - from.getCol();
+
+        if (colDiff == 0 && rowDiff == direction) {
+            return board.getPiece(to) == null;
+        }
+
+        if (colDiff == 0 && rowDiff == 2 * direction && !hasMoved) {
+            Position intermediate = new Position(
+                from.getRow() + direction, from.getCol());
+            return board.getPiece(intermediate) == null
+                && board.getPiece(to) == null;
+        }
+
+        if (Math.abs(colDiff) == 1 && rowDiff == direction) {
+            Piece target = board.getPiece(to);
+            if (target != null && target.getColor() != this.color) {
+                return true;
+            }
+
+            Piece adjacent = board.getPiece(new Position(from.getRow(), to.getCol()));
+            return board.getPiece(to) == null
+                && adjacent != null
+                && adjacent.getPieceType() == PieceType.PAWN
+                && adjacent.getColor() != this.color;
+        }
+
+        return false;
     }
 }

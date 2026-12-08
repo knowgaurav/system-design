@@ -1,10 +1,5 @@
-package com.systemdesign.lld.chess.enums;
+package com.systemdesign.lld.chess;
 
-public enum PieceType {
-    BISHOP,
-    QUEEN,
-    ROOK,
-    KNIGHT,
-    PAWN,
-    KING
+enum PieceType {
+    KING, QUEEN, ROOK, BISHOP, KNIGHT, PAWN
 }

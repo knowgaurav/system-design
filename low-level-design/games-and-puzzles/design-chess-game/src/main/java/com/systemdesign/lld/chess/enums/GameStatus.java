@@ -1,8 +1,9 @@
-package com.systemdesign.lld.chess.enums;
+package com.systemdesign.lld.chess;
 
-public enum GameStatus {
-    PLAYING,
+enum GameStatus {
+    ACTIVE,
     CHECK,
     CHECKMATE,
-    STALEMATE
+    STALEMATE,
+    RESIGNED
 }
