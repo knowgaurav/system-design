@@ -4,7 +4,7 @@
 
 `SearchEngine` uses `DocumentStore` for document data and `InvertedIndex` for term lookup. `ScoringStrategy` assigns each match a number. `RankingStrategy` decides the order of the results.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-search-engine#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Search for `performance`. The title boost changes the score from 2 to 3. For `la
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -155,7 +155,7 @@ design-simple-search-engine/
     │   │       └── TitleBoostScoringStrategy.java             # ScoringStrategy · calculateScore()
     │   ├── DocumentStore.java                                 # addDocument()
     │   ├── SearchEngine.java                                  # indexDocuments(), indexDocument()
-    │   └── SearchEngineDemo.java                              # Run the course scenarios
+    │   └── SearchEngineDemo.java                              # Run the demo scenarios
     └── test/java/com/systemdesign/lld/searchengine/
         └── SearchEngineTest.java                              # Independent posting lists
 ```
@@ -177,9 +177,7 @@ design-simple-search-engine/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-search-engine#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-search-engine#5-run-and-test)
-
-From this folder, run the local check for **independent posting lists** and then the course demo with JDK 25.
+From this folder, run the local check for **independent posting lists** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -235,8 +233,6 @@ Rank 1:  - Java Performance (Score: 3.00)
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-engine#6-concurrency-and-thread-safety)
-
 The singleton accessor serializes initialization. An index update spans the document store and multiple posting lists. A reader could otherwise rank a document using only some of its terms.
 
 <details>
@@ -288,9 +284,7 @@ public void add(String term, String documentId, int frequency) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-engine#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>TF-IDF and BM25 Ranking</summary>
