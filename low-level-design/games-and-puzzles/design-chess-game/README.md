@@ -4,7 +4,7 @@
 
 Each `Piece` implements its movement rules. `Board` supplies position and occupancy information. `Game` decides whether a proposed `Move` is legal for the current player and whether the game has ended.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-chess-game#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The white queen captures the pawn on f7. Checkmate ends the game, so the next mo
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -188,7 +188,7 @@ design-chess-game/
     │   │   └── Rook.java        # Piece · canMove()
     │   ├── Board.java           # initialize(), movePiece()
     │   ├── ChessException.java  # Illegal moves and game state errors
-    │   ├── ChessGameDemo.java   # Run the course scenarios
+    │   ├── ChessGameDemo.java   # Run the demo scenarios
     │   └── Game.java            # makeMove(), executeCastlingRookMove()
     └── test/java/com/systemdesign/lld/chess/
         └── ChessGameTest.java   # Turn enforcement and move history
@@ -211,9 +211,7 @@ design-chess-game/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-chess-game#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-chess-game#5-run-and-test)
-
-From this folder, run the local check for **turn enforcement and move history** and then the course demo with JDK 25.
+From this folder, run the local check for **turn enforcement and move history** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -272,8 +270,6 @@ Caught: Game is already over: CHECKMATE
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-chess-game#6-concurrency-and-thread-safety)
-
 Validate and apply a move against the same board position. If the board changes between checking king safety and updating history, a previously legal move can expose the king.
 
 <details>
@@ -291,9 +287,7 @@ public synchronized boolean makeMove(Position from, Position to) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-chess-game#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Undo/Redo Moves</summary>
