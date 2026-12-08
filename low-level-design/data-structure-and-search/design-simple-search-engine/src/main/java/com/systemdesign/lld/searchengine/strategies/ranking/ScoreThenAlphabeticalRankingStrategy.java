@@ -1,10 +1,17 @@
-package com.systemdesign.lld.searchengine.strategies.ranking;
+package com.systemdesign.lld.searchengine;
 
-import com.systemdesign.lld.searchengine.entities.SearchResult;
+import java.util.Comparator;
+import java.util.List;
 
-public final class ScoreThenAlphabeticalRankingStrategy implements RankingStrategy {
-    public int compare(SearchResult a, SearchResult b) {
-        int score = Double.compare(b.score(), a.score());
-        return score != 0 ? score : a.title().compareTo(b.title());
+class ScoreThenAlphabeticalRankingStrategy implements RankingStrategy {
+    @Override
+    public void rank(List<SearchResult> results) {
+
+        Comparator<SearchResult> compositeComparator = Comparator
+                .comparing(SearchResult::getScore)
+                .reversed()
+                .thenComparing(result -> result.getDocument().getTitle());
+
+        results.sort(compositeComparator);
     }
 }

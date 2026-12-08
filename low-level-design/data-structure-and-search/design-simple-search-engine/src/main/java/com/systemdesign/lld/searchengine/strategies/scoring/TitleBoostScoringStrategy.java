@@ -1,8 +1,15 @@
-package com.systemdesign.lld.searchengine.strategies.scoring;
+package com.systemdesign.lld.searchengine;
 
-public record TitleBoostScoringStrategy(ScoringStrategy base, double factor)
-        implements ScoringStrategy {
-    public double score(Stats term) {
-        return base.boostTitle(factor).score(term);
+class TitleBoostScoringStrategy implements ScoringStrategy {
+    private static final double TITLE_BOOST_FACTOR = 1.5;
+
+    @Override
+    public double calculateScore(String term, Posting posting, Document document) {
+        double score = posting.getFrequency();
+
+        if (document.getTitle().toLowerCase().contains(term)) {
+            score *= TITLE_BOOST_FACTOR;
+        }
+        return score;
     }
 }

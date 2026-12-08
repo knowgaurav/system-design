@@ -1,13 +1,14 @@
-package com.systemdesign.lld.searchengine.entities;
+package com.systemdesign.lld.searchengine;
 
-import java.util.Set;
+class Posting {
+    private final String documentId;
+    private final int frequency;
 
-public record Posting(String document, Set<Integer> positions) {
-    public Posting {
-        positions = Set.copyOf(positions);
+    public Posting(String documentId, int frequency) {
+        this.documentId = documentId;
+        this.frequency = frequency;
     }
 
-    public int frequency() {
-        return positions.size();
-    }
+    public String getDocumentId() { return documentId; }
+    public int getFrequency() { return frequency; }
 }

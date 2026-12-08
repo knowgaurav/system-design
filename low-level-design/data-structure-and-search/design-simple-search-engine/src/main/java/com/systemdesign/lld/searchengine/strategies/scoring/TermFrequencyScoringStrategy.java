@@ -1,7 +1,9 @@
-package com.systemdesign.lld.searchengine.strategies.scoring;
+package com.systemdesign.lld.searchengine;
 
-public final class TermFrequencyScoringStrategy implements ScoringStrategy {
-    public double score(Stats term) {
-        return term.count();
+class TermFrequencyScoringStrategy implements ScoringStrategy {
+    @Override
+    public double calculateScore(String term, Posting posting, Document document) {
+
+        return posting.getFrequency();
     }
 }

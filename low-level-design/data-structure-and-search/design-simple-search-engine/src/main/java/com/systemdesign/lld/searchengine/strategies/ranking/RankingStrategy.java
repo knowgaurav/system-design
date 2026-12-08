@@ -1,7 +1,7 @@
-package com.systemdesign.lld.searchengine.strategies.ranking;
+package com.systemdesign.lld.searchengine;
 
-import com.systemdesign.lld.searchengine.entities.SearchResult;
+import java.util.List;
 
-import java.util.Comparator;
-
-public interface RankingStrategy extends Comparator<SearchResult> {}
+interface RankingStrategy {
+    void rank(List<SearchResult> results);
+}

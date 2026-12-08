@@ -1,145 +1,340 @@
 # Design Simple Search Engine
 
-> **Track** Low-Level Design · **Stack** Java 25 · **Key concepts** Inverted index, term frequency
+> **Track** Low-Level Design · **Stack** Java 25 · **Key Concepts** `Inverted index`, `Term frequency`, `Scoring`, `Ranking`
 
-Index text under a document ID and retrieve ranked hits using any or all query terms.
+`SearchEngine` uses `DocumentStore` for document data and `InvertedIndex` for term lookup. `ScoringStrategy` assigns each match a number. `RankingStrategy` decides the order of the results.
 
-← [Back to Low-Level Design](../../README.md)
+← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-search-engine#3-3-full-class-diagram)
+
+[Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
+
+---
+
+## Interview Revision
+
+**Walkthrough**  Two documents match the same word twice. A title boost may change the scores. If the scores remain equal, an alphabetical tie-break makes paging predictable.
+
+**Trace the demo** · [SearchEngineDemo](./src/main/java/com/systemdesign/lld/searchengine/SearchEngineDemo.java)
+
+Search for `performance`. The title boost changes the score from 2 to 3. For `language`, both scores stay at 1 and the alphabetical tie-break determines their order.
+
+### Interview Questions & Trade-offs
+
+| Question | What to explain |
+|---|---|
+| **Why keep two strategies?** | A title boost changes the score of one document. A tie-break compares two scored results. Changing either rule should leave the other intact. |
+| **What does phrase search require?** | A `Posting` with only document ID and frequency cannot prove adjacency. Check word positions or verify the phrase in the candidate document. |
+| **How can a query race with indexing?** | A reader can see a posting before its document is ready. Publish both changes together and read a consistent set of candidates before ranking. |
+| **Why might BM25 change the ranking?** | Raw counts reward repetition. BM25 reduces the benefit of repeated occurrences and accounts for document length. Rank the matching set before selecting a page. |
+
+---
 
 ## Design Overview
+
+The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
     direction TB
-    class SearchEngineDemo {
-        +main()
+    class Document {
+        -String id
+        -String title
+        -String content
+        +toString() String
     }
-    class SearchEngine {
-        +page()
-        +index()
-        +remove()
-        +search()
+
+    class Posting {
+        -String documentId
+        -int frequency
     }
-    class ScoringStrategy
-    class TitleBoostScoringStrategy {
-        +score()
+
+    class SearchResult {
+        -Document document
+        -double score
+        +toString() String
     }
-    class TermFrequencyScoringStrategy {
-        +score()
-    }
-    class InvertedIndex {
-        +get()
-        +getOrDefault()
-        +remove()
-        +put()
-    }
+
     class DocumentStore {
-        +put()
-        +remove()
-        +get()
-        +size()
+        -Map~String, Document~ store
+        +addDocument(Document doc) void
+        +getDocument(String docId) Document
     }
+
+    class InvertedIndex {
+        -Map#60;String, List#60;Posting#62;#62; index
+        +add(String term, String documentId, int frequency) void
+        +getPostings(String term) List~Posting~
+    }
+
+    class ScoringStrategy {
+        <<interface>>
+        +calculateScore(String term, Posting posting, Document document) double
+    }
+
+    class TermFrequencyScoringStrategy {
+        +calculateScore(String term, Posting posting, Document document) double
+    }
+
+    class TitleBoostScoringStrategy {
+        -double TITLE_BOOST_FACTOR
+        +calculateScore(String term, Posting posting, Document document) double
+    }
+
+    class RankingStrategy {
+        <<interface>>
+        +rank(List~SearchResult~ results) void
+    }
+
+    class ScoreBasedRankingStrategy {
+        +rank(List~SearchResult~ results) void
+    }
+
     class ScoreThenAlphabeticalRankingStrategy {
-        +compare()
+        +rank(List~SearchResult~ results) void
     }
-    SearchEngineDemo ..> SearchEngine
-    SearchEngineDemo ..> ScoringStrategy
-    SearchEngineDemo ..> TitleBoostScoringStrategy
-    SearchEngineDemo ..> TermFrequencyScoringStrategy
-    SearchEngine ..> ScoringStrategy
-    SearchEngine ..> InvertedIndex
-    SearchEngine ..> DocumentStore
-    SearchEngine ..> ScoreThenAlphabeticalRankingStrategy
-    TitleBoostScoringStrategy ..|> ScoringStrategy
-    TermFrequencyScoringStrategy ..|> ScoringStrategy
+
+    class SearchEngine {
+        -SearchEngine instance
+        -InvertedIndex invertedIndex
+        -DocumentStore documentStore
+        -ScoringStrategy scoringStrategy
+        -RankingStrategy rankingStrategy
+        -SearchEngine()
+        +getInstance() SearchEngine
+        +setScoringStrategy(ScoringStrategy scoringStrategy) void
+        +setRankingStrategy(RankingStrategy rankingStrategy) void
+        +indexDocuments(List~Document~ documents) void
+        +indexDocument(Document doc) void
+        +search(String query) List~SearchResult~
+    }
+
+    ScoringStrategy <|.. TermFrequencyScoringStrategy
+    ScoringStrategy <|.. TitleBoostScoringStrategy
+    RankingStrategy <|.. ScoreBasedRankingStrategy
+    RankingStrategy <|.. ScoreThenAlphabeticalRankingStrategy
+    SearchEngine *-- InvertedIndex
+    SearchEngine *-- DocumentStore
+    SearchEngine --> ScoringStrategy
+    SearchEngine --> RankingStrategy
+    InvertedIndex o--> Posting
+    DocumentStore o--> Document
+    SearchResult --> Document
+    SearchEngine ..> SearchResult : creates
 ```
 
-### Rules and scope
+## Complexity Analysis
 
-Case folding uses Locale.ROOT. Duplicate query tokens count once. Indexing an existing ID removes its old postings before inserting the replacement.
+| Operation | Time | Extra space | Assumptions |
+|---|---|---|---|
+| Index a document | $O(T)$ | $O(U)$ | T tokens and U distinct terms, using a frequency map. |
+| Read a term list | $O(P)$ | $O(1)$ | Iterate over P postings without copying them. |
+| Sort matches | $O(M \log M)$ | $O(M)$ | M scored results with constant-time comparisons. |
 
-## Complexity and Trade-offs
-
-A reverse map speeds deletion at the cost of an extra set per document. For P visited postings and M matches, ranking costs O(P + M log M) after tokenization. The limit applies after sorting.
-
-## Extensions
-
-Positional index, TF-IDF, BM25, title boosting, Boolean and phrase queries, paging.
-
-Positions cost O(T) space for T tokens. Ranked queries score each match and sort the full result set before slicing. AND binds more tightly than OR. Quotes require consecutive words within one field.
-
-## Concurrency and Thread Safety
-
-A write lock protects replacement of both document metadata and postings. Queries build a consistent snapshot under a shared lock. Sorting and custom scoring run after release.
-
-## Test Coverage
-
-- **Behavior**  [`rankingAndIntersection`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java), [`replaceAndRemove`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java), [`stableTies`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java), [`phrasesAndBooleanPrecedence`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java), [`rankingAndPagination`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java)
-- **Concurrency**  [`parallelIndexing`](./src/main/java/com/systemdesign/lld/searchengine/concurrency/ConcurrencyDemo.java)
+---
 
 ## Project Layout
 
-**Entry points**
+```text
+design-simple-search-engine/
+├── README.md
+└── src/
+    ├── main/java/com/systemdesign/lld/searchengine/
+    │   ├── entities/
+    │   │   ├── Document.java                                  # id, title, content
+    │   │   ├── InvertedIndex.java                             # add()
+    │   │   ├── Posting.java                                   # documentId, frequency
+    │   │   └── SearchResult.java                              # document, score
+    │   ├── strategies/
+    │   │   ├── ranking/
+    │   │   │   ├── RankingStrategy.java                       # Order matching words
+    │   │   │   ├── ScoreBasedRankingStrategy.java             # RankingStrategy · rank()
+    │   │   │   └── ScoreThenAlphabeticalRankingStrategy.java  # RankingStrategy · rank()
+    │   │   └── scoring/
+    │   │       ├── ScoringStrategy.java                       # calculateScore()
+    │   │       ├── TermFrequencyScoringStrategy.java          # ScoringStrategy · calculateScore()
+    │   │       └── TitleBoostScoringStrategy.java             # ScoringStrategy · calculateScore()
+    │   ├── DocumentStore.java                                 # addDocument()
+    │   ├── SearchEngine.java                                  # indexDocuments(), indexDocument()
+    │   └── SearchEngineDemo.java                              # Run the course scenarios
+    └── test/java/com/systemdesign/lld/searchengine/
+        └── SearchEngineTest.java                              # Independent posting lists
+```
 
-- [`DocumentStore.java`](./src/main/java/com/systemdesign/lld/searchengine/DocumentStore.java)
-- [`SearchEngine.java`](./src/main/java/com/systemdesign/lld/searchengine/SearchEngine.java)
-- [`SearchEngineDemo.java`](./src/main/java/com/systemdesign/lld/searchengine/SearchEngineDemo.java)
+<details>
+<summary>Browse source files</summary>
 
-**concurrency**
+| Folder | Source files |
+|---|---|
+| `entities` | [Document.java](./src/main/java/com/systemdesign/lld/searchengine/entities/Document.java) · [InvertedIndex.java](./src/main/java/com/systemdesign/lld/searchengine/entities/InvertedIndex.java) · [Posting.java](./src/main/java/com/systemdesign/lld/searchengine/entities/Posting.java) · [SearchResult.java](./src/main/java/com/systemdesign/lld/searchengine/entities/SearchResult.java) |
+| `strategies/ranking` | [RankingStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/RankingStrategy.java) · [ScoreBasedRankingStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/ScoreBasedRankingStrategy.java) · [ScoreThenAlphabeticalRankingStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/ScoreThenAlphabeticalRankingStrategy.java) |
+| `strategies/scoring` | [ScoringStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/ScoringStrategy.java) · [TermFrequencyScoringStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/TermFrequencyScoringStrategy.java) · [TitleBoostScoringStrategy.java](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/TitleBoostScoringStrategy.java) |
+| Main | [DocumentStore.java](./src/main/java/com/systemdesign/lld/searchengine/DocumentStore.java) · [SearchEngine.java](./src/main/java/com/systemdesign/lld/searchengine/SearchEngine.java) · [SearchEngineDemo.java](./src/main/java/com/systemdesign/lld/searchengine/SearchEngineDemo.java) |
+| Local test | [SearchEngineTest.java](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java) |
 
-- [`ConcurrencyDemo.java`](./src/main/java/com/systemdesign/lld/searchengine/concurrency/ConcurrencyDemo.java)
+</details>
 
-**entities**
-
-- [`Document.java`](./src/main/java/com/systemdesign/lld/searchengine/entities/Document.java)
-- [`InvertedIndex.java`](./src/main/java/com/systemdesign/lld/searchengine/entities/InvertedIndex.java)
-- [`Posting.java`](./src/main/java/com/systemdesign/lld/searchengine/entities/Posting.java)
-- [`SearchResult.java`](./src/main/java/com/systemdesign/lld/searchengine/entities/SearchResult.java)
-
-**extensions**
-
-- [`Hit.java`](./src/main/java/com/systemdesign/lld/searchengine/extensions/Hit.java)
-- [`Relevance.java`](./src/main/java/com/systemdesign/lld/searchengine/extensions/Relevance.java)
-
-**strategies/ranking**
-
-- [`RankingStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/RankingStrategy.java)
-- [`ScoreBasedRankingStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/ScoreBasedRankingStrategy.java)
-- [`ScoreThenAlphabeticalRankingStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/ranking/ScoreThenAlphabeticalRankingStrategy.java)
-
-**strategies/scoring**
-
-- [`ScoringStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/ScoringStrategy.java)
-- [`TermFrequencyScoringStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/TermFrequencyScoringStrategy.java)
-- [`TitleBoostScoringStrategy.java`](./src/main/java/com/systemdesign/lld/searchengine/strategies/scoring/TitleBoostScoringStrategy.java)
-
-**tests**
-
-- [`SearchEngineTest.java`](./src/test/java/com/systemdesign/lld/searchengine/SearchEngineTest.java)
+---
 
 ## Quickstart
 
-From the project directory, run these commands with JDK 25.
+[Code Implementation](https://algomaster.io/learn/low-level-design/design-search-engine#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-search-engine#5-run-and-test)
+
+From this folder, run the local check for **independent posting lists** and then the course demo with JDK 25.
 
 ```bash
-javac -Xlint:all -Werror -d out $(find src -name '*.java')
-java -cp out com.systemdesign.lld.searchengine.SearchEngineTest
-java -cp out com.systemdesign.lld.searchengine.SearchEngineDemo
-java -cp out com.systemdesign.lld.searchengine.concurrency.ConcurrencyDemo
+classes="$(mktemp -d)"
+find src -name '*.java' -print > "$classes/sources"
+javac -encoding UTF-8 -d "$classes" @"$classes/sources"
+java -ea -cp "$classes" com.systemdesign.lld.searchengine.SearchEngineTest
+java -cp "$classes" com.systemdesign.lld.searchengine.SearchEngineDemo
 ```
 
-### Verified Output
+<details>
+<summary>Sample output from one run</summary>
 
 ```text
-  [PASS] rankingAndIntersection
-  [PASS] replaceAndRemove
-  [PASS] stableTies
-  [PASS] phrasesAndBooleanPrecedence
-  [PASS] rankingAndPagination
-  [PASS] parallelIndexing
-Results: 6 passed, 0 failed
-[SearchResult[id=b, title=Tea, score=0.7261541891580381], SearchResult[id=a, title=Cold brew, score=0.3487890651710437]]
-[SearchResult[id=a, title=Cold brew, score=4.0]]
-[SearchResult[id=a, title=Cold brew, score=2.0], SearchResult[id=b, title=Tea, score=1.0]]
-Verified parallelIndexing
+Passed — Independent posting lists
+
+Indexing documents...
+Indexing complete.
+
+====== TermFrequency Scoring + ScoreBased Ranking ======
+--- Searching for: 'java' ---
+Rank 1:  - Java Performance (Score: 3.00)
+Rank 2:  - Python vs. Java (Score: 3.00)
+Rank 3:  - Advanced Java Concepts (Score: 2.00)
+
+--- Searching for: 'language' ---
+Rank 1:  - Java Performance (Score: 1.00)
+Rank 2:  - Introduction to Python (Score: 1.00)
+
+--- Searching for: 'performance' ---
+Rank 1:  - Java Performance (Score: 2.00)
+
+
+====== TitleBoost Scoring + Score-then-Alphabetical Ranking ======
+--- Searching for: 'java' ---
+Rank 1:  - Java Performance (Score: 4.50)
+Rank 2:  - Python vs. Java (Score: 4.50)
+Rank 3:  - Advanced Java Concepts (Score: 3.00)
+
+--- Searching for: 'language' ---
+Rank 1:  - Introduction to Python (Score: 1.00)
+Rank 2:  - Java Performance (Score: 1.00)
+
+--- Searching for: 'performance' ---
+Rank 1:  - Java Performance (Score: 3.00)
+
+--- Searching for: 'paint' ---
+  No results found.
 ```
+
+</details>
+
+---
+
+## Concurrency and Thread Safety
+
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-engine#6-concurrency-and-thread-safety)
+
+The singleton accessor serializes initialization. An index update spans the document store and multiple posting lists. A reader could otherwise rank a document using only some of its terms.
+
+<details>
+<summary>Concurrency snippets · read in context</summary>
+
+```java
+class InvertedIndex {
+    private final Map<String, List<Posting>> index = new HashMap<>();
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
+    public void add(String term, String documentId, int frequency) {
+        lock.writeLock().lock();
+        try {
+            index.computeIfAbsent(term, k -> new ArrayList<>())
+                 .add(new Posting(documentId, frequency));
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public List<Posting> getPostings(String term) {
+        lock.readLock().lock();
+        try {
+
+            return new ArrayList<>(index.getOrDefault(term, Collections.emptyList()));
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+}
+```
+
+```java
+public void add(String term, String documentId, int frequency) {
+    lock.writeLock().lock();
+    try {
+
+        index.computeIfAbsent(term, k -> new ArrayList<>())
+             .add(new Posting(documentId, frequency));
+    } finally {
+        lock.writeLock().unlock();
+    }
+}
+```
+
+</details>
+
+---
+
+## Extensions
+
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-engine#7-extensions)
+
+These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+
+<details>
+<summary>TF-IDF and BM25 Ranking</summary>
+
+```java
+class TfIdfScoringStrategy implements ScoringStrategy {
+    private final int totalDocs;
+    private final int docsContainingTerm;
+
+    public double calculateScore(String term, Posting posting, Document doc) {
+        double tf = posting.getFrequency();
+        double idf = Math.log((double) totalDocs / (1 + docsContainingTerm));
+        return tf * idf;
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Result Pagination</summary>
+
+```java
+public List<SearchResult> search(String query, int page, int pageSize) {
+    List<SearchResult> ranked = search(query);
+    int from = page * pageSize;
+    if (from >= ranked.size()) return Collections.emptyList();
+    int to = Math.min(from + pageSize, ranked.size());
+    return ranked.subList(from, to);
+}
+```
+
+</details>
+
+<details>
+<summary>Phrase and Boolean Queries</summary>
+
+```java
+public List<String> searchAnd(String term1, String term2) {
+    Set<String> docs1 = toDocIds(invertedIndex.getPostings(term1));
+    Set<String> docs2 = toDocIds(invertedIndex.getPostings(term2));
+    docs1.retainAll(docs2);
+    return new ArrayList<>(docs1);
+}
+```
+
+</details>

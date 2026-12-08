@@ -1,23 +1,54 @@
 package com.systemdesign.lld.searchengine;
 
-import com.systemdesign.lld.searchengine.strategies.scoring.ScoringStrategy;
-import com.systemdesign.lld.searchengine.strategies.scoring.TermFrequencyScoringStrategy;
-import com.systemdesign.lld.searchengine.strategies.scoring.TitleBoostScoringStrategy;
+import java.util.Arrays;
+import java.util.List;
 
-public final class SearchEngineDemo {
-    public static void main(String[] args) throws Exception {
-        var engine = new SearchEngine();
-        engine.index("a", "Cold brew", "coffee and ice");
-        engine.index("b", "Tea", "cold morning brew");
-        System.out.println(engine.page("\"cold brew\" OR tea", ScoringStrategy.BM25, 0, 2));
-        System.out.println(
-                engine.page("cold AND brew", ScoringStrategy.TF_IDF.boostTitle(2), 0, 1));
+public class SearchEngineDemo {
+    public static void main(String[] args) {
 
-        System.out.println(
-                engine.page(
-                        "brew",
-                        new TitleBoostScoringStrategy(new TermFrequencyScoringStrategy(), 2),
-                        0,
-                        2));
+        SearchEngine engine = SearchEngine.getInstance();
+
+        List<Document> documents = Arrays.asList(
+                new Document("doc1", "Java Performance", "Java is a high-performance language. Tuning Java applications is key."),
+                new Document("doc2", "Introduction to Python", "Python is a versatile language, great for beginners."),
+                new Document("doc3", "Advanced Java Concepts", "This document covers advanced topics in Java programming."),
+                new Document("doc4", "Python vs. Java", "A document comparing Python and Java for web development. Java is faster.")
+        );
+
+        System.out.println("Indexing documents...");
+        engine.indexDocuments(documents);
+        System.out.println("Indexing complete.\n");
+
+        System.out.println("====== TermFrequency Scoring + ScoreBased Ranking ======");
+        engine.setScoringStrategy(new TermFrequencyScoringStrategy());
+        engine.setRankingStrategy(new ScoreBasedRankingStrategy());
+
+        performSearch(engine, "java");
+        performSearch(engine, "language");
+        performSearch(engine, "performance");
+
+        System.out.println("\n====== TitleBoost Scoring + Score-then-Alphabetical Ranking ======");
+        engine.setScoringStrategy(new TitleBoostScoringStrategy());
+        engine.setRankingStrategy(new ScoreThenAlphabeticalRankingStrategy());
+
+        performSearch(engine, "java");
+        performSearch(engine, "language");
+        performSearch(engine, "performance");
+
+        performSearch(engine, "paint");
+    }
+
+    private static void performSearch(SearchEngine engine, String query) {
+        System.out.println("--- Searching for: '" + query + "' ---");
+        List<SearchResult> results = engine.search(query);
+
+        if (results.isEmpty()) {
+            System.out.println("  No results found.");
+        } else {
+            for (int i = 0; i < results.size(); i++) {
+                System.out.println("Rank " + (i + 1) + ":" + results.get(i));
+            }
+        }
+        System.out.println();
     }
 }
