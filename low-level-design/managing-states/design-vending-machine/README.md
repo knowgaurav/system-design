@@ -4,7 +4,7 @@
 
 `VendingMachine` routes selection, payment, dispensing and refunds to `VendingMachineState`. `Inventory` owns the item counts. The state determines what a coin or cancellation means at that moment.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Class Diagram](https://algomaster.io/learn/low-level-design/design-vending-machine#3-3-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The last purchase accepts 25 for water and returns 15 in change. Follow the sele
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -157,7 +157,7 @@ design-vending-machine/
     │   │   ├── ItemSelectedState.java    # insertCoin(), selectItem()
     │   │   └── VendingMachineState.java  # insertCoin(), selectItem()
     │   ├── VendingMachine.java           # insertCoin(), addItem()
-    │   └── VendingMachineDemo.java       # Run the course scenarios
+    │   └── VendingMachineDemo.java       # Run the demo scenarios
     └── test/java/com/systemdesign/lld/vendingmachine/
         └── VendingMachineTest.java       # Last item and empty stock
 ```
@@ -179,9 +179,7 @@ design-vending-machine/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-vending-machine#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-vending-machine#5-run-and-test)
-
-From this folder, run the local check for **last item and empty stock** and then the course demo with JDK 25.
+From this folder, run the local check for **last item and empty stock** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -227,8 +225,6 @@ Returning change: 15
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-vending-machine#6-concurrency-and-thread-safety)
-
 Two customers can see the last unit before either buys it. Check stock, decrement inventory and complete the state transition together. A refund must release any reserved stock once.
 
 <details>
@@ -267,9 +263,7 @@ public void addItem(String code, Item item, int quantity) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-vending-machine#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Cashless and Card Payment</summary>
