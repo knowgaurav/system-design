@@ -1,12 +1,14 @@
-package com.systemdesign.lld.vendingmachine.states;
+package com.systemdesign.lld.vendingmachine;
 
-import com.systemdesign.lld.vendingmachine.extensions.SaleState;
+abstract class VendingMachineState {
+    VendingMachine machine;
 
-@FunctionalInterface
-public interface VendingMachineState {
-    SaleState phase();
-
-    default boolean paid() {
-        return phase() == SaleState.READY;
+    VendingMachineState(VendingMachine machine) {
+        this.machine = machine;
     }
+
+    public abstract void insertCoin(Coin coin);
+    public abstract void selectItem(String code);
+    public abstract void dispense();
+    public abstract void refund();
 }

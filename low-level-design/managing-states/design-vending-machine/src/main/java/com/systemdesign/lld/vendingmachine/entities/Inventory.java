@@ -1,20 +1,26 @@
-package com.systemdesign.lld.vendingmachine.entities;
+package com.systemdesign.lld.vendingmachine;
 
-import com.systemdesign.lld.vendingmachine.VendingMachine;
-
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.TreeMap;
 
-public final class Inventory {
-    private final Map<String, Item> catalog = new TreeMap<>();
+class Inventory {
+    private final Map<String, Item> itemMap = new HashMap<>();
+    private final Map<String, Integer> stockMap = new HashMap<>();
 
-    public synchronized void refill(VendingMachine machine, Item item, int count) {
-        machine.stock(item.name(), item.price(), count);
-        catalog.put(item.name(), item);
+    public void addItem(String code, Item item, int quantity) {
+        itemMap.put(code, item);
+        stockMap.put(code, quantity);
     }
 
-    public synchronized List<Item> items() {
-        return List.copyOf(catalog.values());
+    public Item getItem(String code) {
+        return itemMap.get(code);
+    }
+
+    public boolean isAvailable(String code) {
+        return stockMap.getOrDefault(code, 0) > 0;
+    }
+
+    public void reduceStock(String code) {
+        stockMap.put(code, stockMap.get(code) - 1);
     }
 }

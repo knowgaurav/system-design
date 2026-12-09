@@ -1,25 +1,31 @@
 package com.systemdesign.lld.vendingmachine;
 
-import com.systemdesign.lld.vendingmachine.entities.Inventory;
-import com.systemdesign.lld.vendingmachine.entities.Item;
-import com.systemdesign.lld.vendingmachine.enums.Coin;
+public class VendingMachineDemo {
+    public static void main(String[] args) {
+        VendingMachine vendingMachine = VendingMachine.getInstance();
 
-public final class VendingMachineDemo {
-    public static void main(String[] args) throws Exception {
-        var machine = new VendingMachine();
-        machine.stock("Nuts", 94, 2);
-        machine.loadCoins(4, 1);
-        machine.loadCoins(3, 2);
-        machine.select("Nuts");
-        machine.insert(100);
-        System.out.println("Coins returned = " + machine.dispenseCoins());
-        machine.select("Nuts");
-        System.out.println(machine.payByCard(price -> price < 100));
-        System.out.println("Restock = " + machine.drainAlerts());
+        vendingMachine.addItem("A1", "Coke", 25, 3);
+        vendingMachine.addItem("A2", "Pepsi", 25, 2);
+        vendingMachine.addItem("B1", "Water", 10, 5);
 
-        new Inventory().refill(machine, new Item("Mint", 10), 1);
-        machine.select("Mint");
-        machine.insert(Coin.DIME);
-        System.out.println(machine.dispense());
+        System.out.println("\n--- Step 1: Select an item ---");
+        vendingMachine.selectItem("A1");
+
+        System.out.println("\n--- Step 2: Insert coins ---");
+        vendingMachine.insertCoin(Coin.DIME);
+        vendingMachine.insertCoin(Coin.DIME);
+        vendingMachine.insertCoin(Coin.NICKEL);
+
+        System.out.println("\n--- Step 3: Dispense item ---");
+        vendingMachine.dispense();
+
+        System.out.println("\n--- Step 4: Select another item ---");
+        vendingMachine.selectItem("B1");
+
+        System.out.println("\n--- Step 5: Insert more than needed ---");
+        vendingMachine.insertCoin(Coin.QUARTER);
+
+        System.out.println("\n--- Step 6: Dispense and return change ---");
+        vendingMachine.dispense();
     }
 }

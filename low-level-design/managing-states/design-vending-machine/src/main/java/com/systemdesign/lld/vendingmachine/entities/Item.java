@@ -1,9 +1,21 @@
-package com.systemdesign.lld.vendingmachine.entities;
+package com.systemdesign.lld.vendingmachine;
 
-public record Item(String name, int price) {
-    public Item {
-        if (name.isBlank() || price <= 0) {
-            throw new IllegalArgumentException();
-        }
+class Item {
+    private String code;
+    private String name;
+    private int price;
+
+    public Item(String code, String name, int price) {
+        this.code = code;
+        this.name = name;
+        this.price = price;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getPrice() {
+        return price;
     }
 }
