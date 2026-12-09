@@ -1,7 +1,7 @@
-package com.systemdesign.lld.atm.enums;
+package com.systemdesign.lld.atm;
 
-public enum ATMState {
+enum ATMState {
     IDLE,
-    AWAITING_PIN,
+    CARD_INSERTED,
     AUTHENTICATED
 }

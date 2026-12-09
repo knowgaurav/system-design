@@ -1,9 +1,8 @@
-package com.systemdesign.lld.atm.handlers;
+package com.systemdesign.lld.atm;
 
 import java.util.Map;
-import java.util.function.IntPredicate;
 
-@FunctionalInterface
-public interface CashHandler {
-    Map<Integer, Integer> withdraw(int amount, IntPredicate authorize);
+interface CashHandler {
+    void setNextHandler(CashHandler handler);
+    void dispense(int amount, Map<Denomination, Integer> result);
 }

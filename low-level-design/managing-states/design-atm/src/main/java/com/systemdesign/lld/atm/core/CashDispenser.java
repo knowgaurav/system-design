@@ -1,51 +1,66 @@
-package com.systemdesign.lld.atm.core;
+package com.systemdesign.lld.atm;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.function.IntPredicate;
 
-public final class CashDispenser {
-    private final Map<Integer, Integer> notes = new TreeMap<>(Comparator.reverseOrder());
+class CashDispenser {
+    private final Map<Denomination, DenominationHandler> denominationHandlers;
+    private CashHandler chainHead;
 
-    public synchronized void refill(int unit, int count) {
-        if (unit < 1 || count < 1) {
-            throw new IllegalArgumentException();
+    public CashDispenser() {
+        denominationHandlers = new LinkedHashMap<>();
+        for (Denomination d : Denomination.values()) {
+            denominationHandlers.put(d, new DenominationHandler(d, 0));
         }
-        notes.merge(unit, count, Math::addExact);
+        buildChain();
     }
 
-    public synchronized Map<Integer, Integer> dispense(int amount, IntPredicate debit) {
-        if (amount <= 0) {
-            throw new IllegalArgumentException();
+    private void buildChain() {
+        DenominationHandler[] handlers = denominationHandlers.values()
+            .toArray(new DenominationHandler[0]);
+
+        for (int i = 0; i < handlers.length - 1; i++) {
+            handlers[i].setNextHandler(handlers[i + 1]);
         }
-        Map<Integer, Integer> result = new TreeMap<>();
-        if (!allocate(new ArrayList<>(notes.keySet()), 0, amount, result) || !debit.test(amount)) {
-            throw new IllegalStateException("Cannot dispense");
-        }
-        result.forEach((n, c) -> notes.merge(n, -c, Integer::sum));
-        return Map.copyOf(result);
+        chainHead = handlers[0];
     }
 
-    private boolean allocate(
-            List<Integer> units, int index, int amount, Map<Integer, Integer> result) {
-        if (amount == 0) {
-            return true;
-        }
-        if (index == units.size()) {
+    public synchronized boolean canDispense(int amount) {
+        if (amount <= 0 || amount % 10 != 0) {
             return false;
         }
-        int unit = units.get(index);
-        for (int n = Math.min(notes.get(unit), amount / unit); n >= 0; n--) {
-            if (allocate(units, index + 1, amount - unit * n, result)) {
-                if (n > 0) {
-                    result.put(unit, n);
-                }
-                return true;
-            }
+
+        int remaining = amount;
+        for (DenominationHandler handler : denominationHandlers.values()) {
+            int billValue = handler.getDenomination().getValue();
+            int billsAvailable = handler.getCount();
+            int billsNeeded = remaining / billValue;
+            int billsToUse = Math.min(billsNeeded, billsAvailable);
+            remaining -= billsToUse * billValue;
         }
-        return false;
+        return remaining == 0;
+    }
+
+    public synchronized Map<Denomination, Integer> dispense(int amount) {
+        if (!canDispense(amount)) {
+            throw new ATMException("Cannot dispense $" + amount +
+                " with available denominations");
+        }
+        Map<Denomination, Integer> result = new LinkedHashMap<>();
+        chainHead.dispense(amount, result);
+        return result;
+    }
+
+    public synchronized void addCash(Denomination denomination, int count) {
+        denominationHandlers.get(denomination).addBills(count);
+    }
+
+    public synchronized int getTotalCash() {
+        int total = 0;
+        for (Map.Entry<Denomination, DenominationHandler> entry :
+                denominationHandlers.entrySet()) {
+            total += entry.getKey().getValue() * entry.getValue().getCount();
+        }
+        return total;
     }
 }

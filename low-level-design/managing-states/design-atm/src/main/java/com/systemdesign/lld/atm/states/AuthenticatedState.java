@@ -1,9 +1,36 @@
-package com.systemdesign.lld.atm.states;
+package com.systemdesign.lld.atm;
 
-import com.systemdesign.lld.atm.enums.ATMState;
+class AuthenticatedState implements ATMStateHandler {
+    @Override
+    public void insertCard(ATM atm, Card card) {
+        throw new ATMException("A card is already inserted");
+    }
 
-public final class AuthenticatedState implements ATMStateHandler {
-    public ATMState state() {
-        return ATMState.AUTHENTICATED;
+    @Override
+    public void authenticate(ATM atm, String pin) {
+        throw new ATMException("Already authenticated");
+    }
+
+    @Override
+    public void withdraw(ATM atm, double amount) {
+        atm.performWithdrawal(amount);
+    }
+
+    @Override
+    public void deposit(ATM atm, double amount) {
+        atm.performDeposit(amount);
+    }
+
+    @Override
+    public double checkBalance(ATM atm) {
+        return atm.performBalanceInquiry();
+    }
+
+    @Override
+    public void ejectCard(ATM atm) {
+        atm.setCurrentCard(null);
+        atm.setCurrentAccount(null);
+        atm.setState(ATMState.IDLE);
+        System.out.println("Card ejected successfully");
     }
 }

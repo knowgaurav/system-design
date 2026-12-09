@@ -1,9 +1,32 @@
-package com.systemdesign.lld.atm.models;
+package com.systemdesign.lld.atm;
 
-import com.systemdesign.lld.atm.extensions.AccountProvider;
+class Account {
+    private final String accountNumber;
+    private double balance;
 
-public interface Account extends AccountProvider.Account {
-    void submit(String reference, int amount);
+    public Account(String accountNumber, double initialBalance) {
+        this.accountNumber = accountNumber;
+        this.balance = initialBalance;
+    }
 
-    void clear(String reference);
+    public synchronized void debit(double amount) {
+        if (amount > balance) {
+            throw new ATMException(
+                "Insufficient funds. Account balance: $" + balance + ", requested: $" + amount
+            );
+        }
+        balance -= amount;
+    }
+
+    public synchronized void credit(double amount) {
+        balance += amount;
+    }
+
+    public synchronized double getBalance() {
+        return balance;
+    }
+
+    public String getAccountNumber() {
+        return accountNumber;
+    }
 }

@@ -1,17 +1,57 @@
-package com.systemdesign.lld.atm.handlers;
-
-import com.systemdesign.lld.atm.core.CashDispenser;
-import com.systemdesign.lld.atm.enums.Denomination;
+package com.systemdesign.lld.atm;
 
 import java.util.Map;
-import java.util.function.IntPredicate;
 
-public record DenominationHandler(CashDispenser dispenser) implements CashHandler {
-    public void load(Denomination unit, int count) {
-        dispenser.refill(unit.value, count);
+class DenominationHandler implements CashHandler {
+    private final Denomination denomination;
+    private int count;
+    private CashHandler nextHandler;
+
+    public DenominationHandler(Denomination denomination, int count) {
+        this.denomination = denomination;
+        this.count = count;
     }
 
-    public Map<Integer, Integer> withdraw(int amount, IntPredicate authorize) {
-        return dispenser.dispense(amount, authorize);
+    @Override
+    public void setNextHandler(CashHandler handler) {
+        this.nextHandler = handler;
+    }
+
+    @Override
+    public void dispense(int amount, Map<Denomination, Integer> result) {
+        if (amount > 0) {
+            int billValue = denomination.getValue();
+
+            int billsNeeded = amount / billValue;
+
+            int billsToDispense = Math.min(billsNeeded, count);
+
+            if (billsToDispense > 0) {
+                result.put(denomination, billsToDispense);
+                count -= billsToDispense;
+            }
+
+            int remaining = amount - (billsToDispense * billValue);
+
+            if (remaining > 0 && nextHandler != null) {
+                nextHandler.dispense(remaining, result);
+            }
+        }
+    }
+
+    public Denomination getDenomination() {
+        return denomination;
+    }
+
+    public int getCount() {
+        return count;
+    }
+
+    public void addBills(int count) {
+        this.count += count;
+    }
+
+    public void removeBills(int count) {
+        this.count -= count;
     }
 }

@@ -1,13 +1,10 @@
-package com.systemdesign.lld.atm.states;
+package com.systemdesign.lld.atm;
 
-import com.systemdesign.lld.atm.enums.ATMState;
-import com.systemdesign.lld.atm.enums.TransactionType;
-
-@FunctionalInterface
-public interface ATMStateHandler {
-    ATMState state();
-
-    default boolean permits(TransactionType operation) {
-        return state() == ATMState.AUTHENTICATED;
-    }
+interface ATMStateHandler {
+    void insertCard(ATM atm, Card card);
+    void authenticate(ATM atm, String pin);
+    void withdraw(ATM atm, double amount);
+    void deposit(ATM atm, double amount);
+    double checkBalance(ATM atm);
+    void ejectCard(ATM atm);
 }

@@ -1,153 +1,128 @@
-package com.systemdesign.lld.atm.core;
+package com.systemdesign.lld.atm;
 
-import com.systemdesign.lld.atm.enums.ATMState;
-import com.systemdesign.lld.atm.enums.TransactionType;
-import com.systemdesign.lld.atm.exceptions.ATMException;
-import com.systemdesign.lld.atm.extensions.AccountProvider;
-import com.systemdesign.lld.atm.extensions.WithdrawalPolicy;
-import com.systemdesign.lld.atm.handlers.CashHandler;
-import com.systemdesign.lld.atm.models.Card;
-import com.systemdesign.lld.atm.models.Transaction;
-import com.systemdesign.lld.atm.states.ATMStateHandler;
-import com.systemdesign.lld.atm.states.AuthenticatedState;
-import com.systemdesign.lld.atm.states.CardInsertedState;
-import com.systemdesign.lld.atm.states.IdleState;
-
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 
-/** One active session. The dispenser holds notes of one denomination. */
-public final class ATM {
-    private final AccountProvider bank;
-    private final int denomination;
-    private int notes;
-    private String card;
-    private AccountProvider.Account account;
-    private int attempts;
-    private WithdrawalPolicy policy = (amount, balance) -> true;
+class ATM {
+    private static volatile ATM instance;
+    private static final Object lock = new Object();
 
-    public synchronized void policy(WithdrawalPolicy policy) {
-        if (card != null) {
-            throw new IllegalStateException("Active session");
-        }
-        this.policy = Objects.requireNonNull(policy);
+    private ATMState currentState;
+    private final Map<ATMState, ATMStateHandler> stateHandlers;
+    private final BankService bankService;
+    private final CashDispenser cashDispenser;
+    private Card currentCard;
+    private Account currentAccount;
+
+    private ATM(BankService bankService, CashDispenser cashDispenser) {
+        this.bankService = bankService;
+        this.cashDispenser = cashDispenser;
+        this.currentState = ATMState.IDLE;
+
+        this.stateHandlers = new HashMap<>();
+        stateHandlers.put(ATMState.IDLE, new IdleState());
+        stateHandlers.put(ATMState.CARD_INSERTED, new CardInsertedState());
+        stateHandlers.put(ATMState.AUTHENTICATED, new AuthenticatedState());
     }
 
-    public ATM(AccountProvider bank, int denomination, int notes) {
-        if (denomination <= 0 || notes < 0) {
-            throw new IllegalArgumentException("Invalid cassette");
+    public static ATM getInstance(BankService bankService, CashDispenser cashDispenser) {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new ATM(bankService, cashDispenser);
+                }
+            }
         }
-        this.bank = Objects.requireNonNull(bank);
-        this.denomination = denomination;
-        this.notes = notes;
+        return instance;
     }
 
-    public synchronized void insert(String number) {
-        if (card != null) {
-            throw new IllegalStateException("Card already inserted");
-        }
-        if (number.isBlank()) {
-            throw new IllegalArgumentException("Missing card");
-        }
-        card = number;
+    public synchronized void insertCard(Card card) {
+        stateHandlers.get(currentState).insertCard(this, card);
     }
 
-    public synchronized boolean verify(String pin) {
-        if (state() != ATMState.AWAITING_PIN) {
-            throw new IllegalStateException("Insert a card first");
-        }
-        account = bank.authenticate(card, pin);
-        if (account == null && ++attempts == 3) {
-            eject();
-        }
-        return account != null;
+    public synchronized void authenticate(String pin) {
+        stateHandlers.get(currentState).authenticate(this, pin);
     }
 
-    private AccountProvider.Account session() {
-        if (account == null) {
-            throw new IllegalStateException("Authentication required");
+    public synchronized void withdraw(double amount) {
+        stateHandlers.get(currentState).withdraw(this, amount);
+    }
+
+    public synchronized void deposit(double amount) {
+        stateHandlers.get(currentState).deposit(this, amount);
+    }
+
+    public synchronized double checkBalance() {
+        return stateHandlers.get(currentState).checkBalance(this);
+    }
+
+    public synchronized void ejectCard() {
+        stateHandlers.get(currentState).ejectCard(this);
+    }
+
+    void performWithdrawal(double amount) {
+        int intAmount = (int) amount;
+        if (intAmount <= 0 || intAmount % 10 != 0) {
+            throw new ATMException("Amount must be a positive multiple of $10");
         }
-        return account;
-    }
 
-    public synchronized long balance() {
-        return session().balance();
-    }
-
-    public synchronized int withdraw(int amount) {
-        var current = session();
-        if (amount <= 0 || amount % denomination != 0) {
-            throw new IllegalArgumentException("Unsupported amount");
+        String accountNumber = currentAccount.getAccountNumber();
+        double balance = bankService.getBalance(accountNumber);
+        if (amount > balance) {
+            throw new ATMException(
+                "Insufficient funds. Account balance: $" + balance + ", requested: $" + amount
+            );
         }
-        int count = amount / denomination;
-        if (count > notes || !policy.permits(amount, current.balance()) || !current.debit(amount)) {
-            throw new IllegalStateException("Insufficient cash or funds");
+
+        if (!cashDispenser.canDispense(intAmount)) {
+            throw new ATMException("ATM cannot dispense $" + intAmount +
+                " with available denominations");
         }
-        notes -= count;
-        return count;
+
+        Map<Denomination, Integer> dispensed = cashDispenser.dispense(intAmount);
+        bankService.debit(accountNumber, amount);
+
+        System.out.println("Dispensing $" + intAmount + ": " + dispensed);
+        bankService.recordTransaction(TransactionType.WITHDRAWAL, amount, accountNumber);
     }
 
-    public synchronized void deposit(int count) {
-        var current = session();
-        if (count < 1) {
-            throw new IllegalArgumentException("Invalid note count");
+    void performDeposit(double amount) {
+        if (amount <= 0) {
+            throw new ATMException("Deposit amount must be positive");
         }
-        int total = Math.addExact(notes, count);
-        current.credit(Math.multiplyExact(count, denomination));
-        notes = total;
+        String accountNumber = currentAccount.getAccountNumber();
+        bankService.credit(accountNumber, amount);
+        System.out.println("Deposited $" + amount + " successfully");
+        bankService.recordTransaction(TransactionType.DEPOSIT, amount, accountNumber);
     }
 
-    public synchronized void eject() {
-        card = null;
-        account = null;
-        attempts = 0;
+    double performBalanceInquiry() {
+        String accountNumber = currentAccount.getAccountNumber();
+        bankService.recordTransaction(TransactionType.BALANCE_INQUIRY, 0, accountNumber);
+        return bankService.getBalance(accountNumber);
     }
 
-    public synchronized void depositCheck(String reference, int amount) {
-        if (!(session() instanceof BankService.Ledger ledger)) {
-            throw new IllegalStateException("Check processing unavailable");
-        }
-        ledger.submit(reference, amount);
+    void setState(ATMState state) {
+        this.currentState = state;
     }
 
-    public synchronized int fastCash(int amount) {
-        if (!Set.of(100, 200, 500).contains(amount)) {
-            throw new IllegalArgumentException("Unknown preset");
-        }
-        return withdraw(amount);
+    void setCurrentCard(Card card) {
+        this.currentCard = card;
     }
 
-    public synchronized ATMState state() {
-        if (card == null) {
-            return ATMState.IDLE;
-        }
-        return account == null ? ATMState.AWAITING_PIN : ATMState.AUTHENTICATED;
+    void setCurrentAccount(Account account) {
+        this.currentAccount = account;
     }
 
-    public synchronized Map<Integer, Integer> withdraw(int amount, CashDispenser cassette) {
-        AccountProvider.Account owner = session();
-        if (!policy.permits(amount, owner.balance())) {
-            throw new IllegalStateException();
-        }
-        return cassette.dispense(amount, owner::debit);
+    Card getCurrentCard() {
+        return currentCard;
     }
 
-    public synchronized ATMStateHandler handler() {
-        return switch (state()) {
-            case IDLE -> new IdleState();
-            case AWAITING_PIN -> new CardInsertedState();
-            case AUTHENTICATED -> new AuthenticatedState();
-        };
+    BankService getBankService() {
+        return bankService;
     }
 
-    public synchronized Transaction withdraw(Card owner, int amount, CashHandler cash) {
-        if (!owner.number().equals(card)
-                || !handler().permits(TransactionType.WITHDRAW)
-                || !policy.permits(amount, balance())) {
-            throw new ATMException("Not authorized");
-        }
-        cash.withdraw(amount, session()::debit);
-        return new Transaction(TransactionType.WITHDRAW, amount, balance());
+    ATMState getCurrentState() {
+        return currentState;
     }
 }

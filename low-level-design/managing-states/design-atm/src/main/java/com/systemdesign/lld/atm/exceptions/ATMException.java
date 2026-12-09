@@ -1,8 +1,6 @@
-package com.systemdesign.lld.atm.exceptions;
+package com.systemdesign.lld.atm;
 
-public final class ATMException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class ATMException extends RuntimeException {
     public ATMException(String message) {
         super(message);
     }

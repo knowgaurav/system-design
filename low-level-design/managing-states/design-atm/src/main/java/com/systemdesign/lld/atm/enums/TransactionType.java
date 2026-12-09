@@ -1,7 +1,7 @@
-package com.systemdesign.lld.atm.enums;
+package com.systemdesign.lld.atm;
 
-public enum TransactionType {
+enum TransactionType {
+    WITHDRAWAL,
     DEPOSIT,
-    WITHDRAW,
-    CHECK
+    BALANCE_INQUIRY
 }

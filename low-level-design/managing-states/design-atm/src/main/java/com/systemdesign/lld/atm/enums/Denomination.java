@@ -1,13 +1,18 @@
-package com.systemdesign.lld.atm.enums;
+package com.systemdesign.lld.atm;
 
-public enum Denomination {
-    TEN(10),
-    TWENTY(20),
+enum Denomination {
+    HUNDRED(100),
     FIFTY(50),
-    HUNDRED(100);
-    public final int value;
+    TWENTY(20),
+    TEN(10);
+
+    private final int value;
 
     Denomination(int value) {
         this.value = value;
+    }
+
+    public int getValue() {
+        return value;
     }
 }

@@ -1,87 +1,81 @@
-package com.systemdesign.lld.atm.core;
+package com.systemdesign.lld.atm;
 
-import com.systemdesign.lld.atm.extensions.AccountProvider;
-
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class BankService implements AccountProvider {
-    private final Map<String, Ledger> accounts = new HashMap<>();
-    private final Map<String, Integer> failures = new HashMap<>();
-    private final BiFunction<String, String, Boolean> verify;
+class BankService {
+    private final Map<String, Account> accounts;
+    private final Map<String, Card> cards;
+    private final Map<String, List<Transaction>> transactionHistory;
+    private int transactionCounter = 0;
 
-    public BankService(BiFunction<String, String, Boolean> verify) {
-        this.verify = verify;
+    public BankService() {
+        this.accounts = new ConcurrentHashMap<>();
+        this.cards = new ConcurrentHashMap<>();
+        this.transactionHistory = new ConcurrentHashMap<>();
     }
 
-    public synchronized Ledger open(String card, int funds) {
-        if (funds < 0 || accounts.containsKey(card)) {
-            throw new IllegalArgumentException("Invalid account");
-        }
-        Ledger ledger = new Ledger(funds);
-        accounts.put(card, ledger);
-        return ledger;
+    public void createAccount(String accountNumber, double initialBalance) {
+        accounts.put(accountNumber, new Account(accountNumber, initialBalance));
     }
 
-    public synchronized boolean blocked(String card) {
-        return failures.getOrDefault(card, 0) >= 3;
+    public void createCard(String cardNumber, String pin, String accountNumber) {
+        if (!accounts.containsKey(accountNumber)) {
+            throw new ATMException("Account " + accountNumber + " does not exist");
+        }
+        cards.put(cardNumber, new Card(cardNumber, pin, accountNumber));
     }
 
-    public synchronized Ledger authenticate(String card, String pin) {
-        if (blocked(card) || !accounts.containsKey(card)) {
-            return null;
+    public Account authenticate(String cardNumber, String pin) {
+        Card card = cards.get(cardNumber);
+        if (card == null) {
+            throw new ATMException("Card not recognized");
         }
-        if (!verify.apply(card, pin)) {
-            failures.merge(card, 1, Integer::sum);
-            return null;
+        if (!card.getPin().equals(pin)) {
+            throw new ATMException("Incorrect PIN");
         }
-        failures.remove(card);
-        return accounts.get(card);
+        Account account = accounts.get(card.getAccountNumber());
+        if (account == null) {
+            throw new ATMException("Account not found for card " + cardNumber);
+        }
+        return account;
     }
 
-    public static final class Ledger implements com.systemdesign.lld.atm.models.Account {
-        private long funds;
-        private final Map<String, Integer> checks = new HashMap<>();
-
-        private Ledger(int funds) {
-            this.funds = funds;
+    public double getBalance(String accountNumber) {
+        Account account = accounts.get(accountNumber);
+        if (account == null) {
+            throw new ATMException("Account " + accountNumber + " not found");
         }
+        return account.getBalance();
+    }
 
-        public synchronized long balance() {
-            return funds;
+    public void debit(String accountNumber, double amount) {
+        Account account = accounts.get(accountNumber);
+        if (account == null) {
+            throw new ATMException("Account " + accountNumber + " not found");
         }
+        account.debit(amount);
+    }
 
-        public synchronized boolean debit(int amount) {
-            if (amount <= 0 || amount > funds) {
-                return false;
-            }
-            funds -= amount;
-            return true;
+    public void credit(String accountNumber, double amount) {
+        Account account = accounts.get(accountNumber);
+        if (account == null) {
+            throw new ATMException("Account " + accountNumber + " not found");
         }
+        account.credit(amount);
+    }
 
-        public synchronized void credit(int amount) {
-            if (amount <= 0) {
-                throw new IllegalArgumentException();
-            }
-            funds = Math.addExact(funds, amount);
-        }
+    public synchronized Transaction recordTransaction(TransactionType type, double amount,
+            String accountNumber) {
+        String id = "TXN" + (++transactionCounter);
+        Transaction transaction = new Transaction(id, type, amount, accountNumber);
+        transactionHistory.computeIfAbsent(accountNumber, k -> new ArrayList<>()).add(transaction);
+        return transaction;
+    }
 
-        public synchronized void submit(String reference, int amount) {
-            if (reference.isBlank()
-                    || amount <= 0
-                    || checks.putIfAbsent(reference, amount) != null) {
-                throw new IllegalArgumentException("Invalid check");
-            }
-        }
-
-        public synchronized void clear(String reference) {
-            int amount = checks.getOrDefault(reference, 0);
-            if (amount == 0) {
-                throw new IllegalStateException("No pending check");
-            }
-            credit(amount);
-            checks.put(reference, 0);
-        }
+    public List<Transaction> getTransactionHistory(String accountNumber) {
+        return transactionHistory.getOrDefault(accountNumber, new ArrayList<>());
     }
 }
