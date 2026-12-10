@@ -1,8 +1,6 @@
-package com.systemdesign.lld.elevator.exceptions;
+package com.systemdesign.lld.elevator;
 
-public final class ElevatorException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class ElevatorException extends RuntimeException {
     public ElevatorException(String message) {
         super(message);
     }

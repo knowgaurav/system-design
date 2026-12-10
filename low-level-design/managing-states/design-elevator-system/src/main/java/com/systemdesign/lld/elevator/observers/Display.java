@@ -1,18 +1,32 @@
-package com.systemdesign.lld.elevator.observers;
+package com.systemdesign.lld.elevator;
 
-import com.systemdesign.lld.elevator.enums.Direction;
+class Display implements ElevatorObserver {
+    private final int elevatorId;
+    private int currentFloor;
+    private Direction currentDirection;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-public final class Display implements ElevatorObserver {
-    private final Map<Integer, Integer> floors = new ConcurrentHashMap<>();
-
-    public void show(int car, int floor, Direction direction) {
-        floors.put(car, floor);
+    public Display(int elevatorId) {
+        this.elevatorId = elevatorId;
+        this.currentFloor = 1;
+        this.currentDirection = Direction.IDLE;
     }
 
-    public int at(int car) {
-        return floors.getOrDefault(car, 0);
+    @Override
+    public void onElevatorStateChanged(int elevatorId, int floor, Direction direction) {
+
+        if (this.elevatorId == elevatorId) {
+            this.currentFloor = floor;
+            this.currentDirection = direction;
+            show();
+        }
+    }
+
+    public void show() {
+        System.out.println("Display [Elevator " + elevatorId + "]: Floor " +
+            currentFloor + " | Direction: " + currentDirection);
+    }
+
+    public int getElevatorId() {
+        return elevatorId;
     }
 }

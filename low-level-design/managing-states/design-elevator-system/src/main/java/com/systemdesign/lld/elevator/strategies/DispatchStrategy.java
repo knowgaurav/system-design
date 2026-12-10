@@ -1,9 +1,7 @@
-package com.systemdesign.lld.elevator.strategies;
+package com.systemdesign.lld.elevator;
 
-@FunctionalInterface
-public interface DispatchStrategy {
-    int cost(int current, int destination, boolean idle);
+import java.util.List;
 
-    DispatchStrategy NEAREST = (from, to, idle) -> Math.abs(from - to);
-    DispatchStrategy IDLE_FIRST = (from, to, idle) -> (idle ? 0 : 10000) + Math.abs(from - to);
+interface DispatchStrategy {
+    Elevator selectElevator(List<Elevator> elevators, int floor, Direction direction);
 }

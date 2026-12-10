@@ -1,7 +1,6 @@
-package com.systemdesign.lld.elevator.enums;
+package com.systemdesign.lld.elevator;
 
-public enum RequestType {
-    HALL,
-    CABIN,
-    PRIORITY
+enum RequestType {
+    INTERNAL,
+    EXTERNAL
 }

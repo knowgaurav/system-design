@@ -1,72 +1,156 @@
-package com.systemdesign.lld.elevator.models;
+package com.systemdesign.lld.elevator;
 
-import com.systemdesign.lld.elevator.enums.Direction;
-
+import java.util.Collections;
 import java.util.TreeSet;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Each tick either services a floor or travels one level towards a pending stop. */
-public final class Elevator {
-    private final int top;
-    private final TreeSet<Integer> stops = new TreeSet<>();
-    private int floor;
-    private Direction direction = Direction.IDLE;
+class Elevator {
+    private final int id;
+    private int currentFloor;
+    private Direction direction;
+    private ElevatorState state;
+    private final Door door;
+    private final Display display;
 
-    public Elevator(int top) {
-        if (top < 1) {
-            throw new IllegalArgumentException("Missing levels");
+    private final TreeSet<Integer> upRequests;
+
+    private final TreeSet<Integer> downRequests;
+
+    private final CopyOnWriteArrayList<ElevatorObserver> observers;
+    private final int totalFloors;
+
+    public Elevator(int id, int totalFloors) {
+        this.id = id;
+        this.currentFloor = 1;
+        this.direction = Direction.IDLE;
+        this.state = ElevatorState.IDLE;
+        this.door = new Door();
+        this.display = new Display(id);
+        this.upRequests = new TreeSet<>();
+
+        this.downRequests = new TreeSet<>(Collections.reverseOrder());
+        this.observers = new CopyOnWriteArrayList<>();
+        this.totalFloors = totalFloors;
+        addObserver(display);
+    }
+
+    public synchronized void addRequest(int floor, Direction direction) {
+        if (state == ElevatorState.OUT_OF_SERVICE) {
+            throw new ElevatorException("Elevator " + id + " is out of service");
         }
-        this.top = top;
+        if (floor < 1 || floor > totalFloors) {
+            throw new ElevatorException("Invalid floor: " + floor);
+        }
+        if (floor == currentFloor) {
+            return;
+        }
+
+        if (direction == Direction.UP || floor > currentFloor) {
+            upRequests.add(floor);
+        } else {
+            downRequests.add(floor);
+        }
+
+        System.out.println("Elevator " + id + " received request for floor " + floor);
     }
 
-    public synchronized int floor() {
-        return floor;
+    public synchronized int getNextStop() {
+        if (direction == Direction.UP) {
+
+            Integer next = upRequests.ceiling(currentFloor);
+            if (next != null) return next;
+
+            if (!downRequests.isEmpty()) return -1;
+        } else if (direction == Direction.DOWN) {
+
+            Integer next = downRequests.ceiling(currentFloor);
+            if (next != null) return next;
+
+            if (!upRequests.isEmpty()) return -1;
+        }
+        return -1;
     }
 
-    public synchronized Direction direction() {
+    public synchronized void moveToFloor(int floor) {
+        this.currentFloor = floor;
+        if (direction == Direction.UP) {
+            this.state = ElevatorState.MOVING_UP;
+        } else if (direction == Direction.DOWN) {
+            this.state = ElevatorState.MOVING_DOWN;
+        }
+        notifyObservers();
+    }
+
+    public void openDoor() {
+        door.open();
+        synchronized (this) {
+            state = ElevatorState.DOOR_OPEN;
+        }
+        System.out.println("Elevator " + id + " arrived at floor " +
+            currentFloor + ", opening door");
+    }
+
+    public void closeDoor() {
+        door.close();
+        System.out.println("Elevator " + id + " door closed");
+    }
+
+    public synchronized void removeCurrentFloorFromRequests() {
+        upRequests.remove(currentFloor);
+        downRequests.remove(currentFloor);
+    }
+
+    public void addObserver(ElevatorObserver observer) {
+        observers.add(observer);
+    }
+
+    public void notifyObservers() {
+        for (ElevatorObserver observer : observers) {
+            observer.onElevatorStateChanged(id, currentFloor, direction);
+        }
+    }
+
+    public synchronized boolean hasRequests() {
+        return !upRequests.isEmpty() || !downRequests.isEmpty();
+    }
+
+    public synchronized boolean hasUpRequests() {
+        return !upRequests.isEmpty();
+    }
+
+    public synchronized boolean hasDownRequests() {
+        return !downRequests.isEmpty();
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public synchronized int getCurrentFloor() {
+        return currentFloor;
+    }
+
+    public synchronized Direction getDirection() {
         return direction;
     }
 
-    public synchronized void request(int level) {
-        if (level < 0 || level > top) {
-            throw new IllegalArgumentException("Invalid floor");
-        }
-        stops.add(level);
+    public synchronized void setDirection(Direction direction) {
+        this.direction = direction;
     }
 
-    /** Returns true when doors open. */
-    public synchronized boolean tick() {
-        if (priority != null && floor != priority) {
-            direction = priority > floor ? Direction.UP : Direction.DOWN;
-            floor += priority > floor ? 1 : -1;
-            return false;
-        }
-        priority = null;
-        if (stops.remove(floor)) {
-            if (stops.isEmpty()) {
-                direction = Direction.IDLE;
-            }
-            return true;
-        }
-        if (stops.isEmpty()) {
-            return false;
-        }
-        if (stops.last() < floor) {
-            direction = Direction.DOWN;
-        } else if (stops.first() > floor || direction == Direction.IDLE) {
-            direction = Direction.UP;
-        }
-        floor += direction == Direction.UP ? 1 : -1;
-        return false;
+    public synchronized ElevatorState getState() {
+        return state;
     }
 
-    private Integer priority;
-
-    public synchronized boolean idle() {
-        return stops.isEmpty();
+    public synchronized void setState(ElevatorState state) {
+        this.state = state;
     }
 
-    public synchronized void prioritize(int level) {
-        request(level);
-        priority = level;
+    public int getTotalFloors() {
+        return totalFloors;
+    }
+
+    public Display getDisplay() {
+        return display;
     }
 }

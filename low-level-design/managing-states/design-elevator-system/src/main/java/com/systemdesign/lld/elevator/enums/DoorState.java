@@ -1,6 +1,5 @@
-package com.systemdesign.lld.elevator.enums;
+package com.systemdesign.lld.elevator;
 
-public enum DoorState {
-    OPEN,
-    CLOSED
+enum DoorState {
+    OPEN, CLOSED
 }

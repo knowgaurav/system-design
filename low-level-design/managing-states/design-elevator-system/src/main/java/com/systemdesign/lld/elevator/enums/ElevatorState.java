@@ -1,7 +1,9 @@
-package com.systemdesign.lld.elevator.enums;
+package com.systemdesign.lld.elevator;
 
-public enum ElevatorState {
-    MOVING,
+enum ElevatorState {
     IDLE,
-    MAINTENANCE
+    MOVING_UP,
+    MOVING_DOWN,
+    DOOR_OPEN,
+    OUT_OF_SERVICE
 }
