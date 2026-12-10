@@ -4,7 +4,7 @@
 
 `ElevatorController` chooses a car for a request. `Elevator` maintains ordered stops for each direction, and `Display` receives updates through `ElevatorObserver`.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-elevator-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Start with ten floors and three cars. A hall request includes direction and need
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -199,7 +199,7 @@ design-elevator-system/
     │   │   ├── NearestElevatorStrategy.java  # DispatchStrategy · selectElevator()
     │   │   └── ZoneBasedStrategy.java        # DispatchStrategy · selectElevator()
     │   ├── ElevatorController.java           # Runnable · run(), stop()
-    │   ├── ElevatorDemo.java                 # Run the course scenarios
+    │   ├── ElevatorDemo.java                 # Run the demo scenarios
     │   └── ElevatorSystem.java               # requestElevator(), shutdown()
     └── test/java/com/systemdesign/lld/elevator/
         └── ElevatorSystemTest.java           # Door state transitions
@@ -224,9 +224,7 @@ design-elevator-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-elevator-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-elevator-system#5-run-and-test)
-
-From this folder, run the local check for **door state transitions** and then the course demo with JDK 25.
+From this folder, run the local check for **door state transitions** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -299,8 +297,6 @@ Elevator system stopped.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-elevator-system#6-concurrency-and-thread-safety)
-
 Door operations and elevator methods use instance monitors. Dispatch must account for a moving car while it accepts new stops. Avoid holding a system-wide lock through a trip.
 
 <details>
@@ -350,9 +346,7 @@ public synchronized int getCurrentFloor() {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-elevator-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Express and Zoned Elevators</summary>
