@@ -4,7 +4,7 @@
 
 `TrafficLight` manages a single signal. `IntersectionController` coordinates the permitted directions across lights. `CentralMonitor` observes changes across intersections.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-traffic-control-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The two intersections can start their cycles independently. Follow the messages 
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -195,7 +195,7 @@ design-traffic-control-system/
     │   ├── IntersectionController.java        # Runnable · start(), stop()
     │   ├── TrafficControlSystem.java          # addIntersection(), startSystem()
     │   ├── TrafficLight.java                  # startGreen(), transition()
-    │   └── TrafficSystemDemo.java             # Run the course scenarios
+    │   └── TrafficSystemDemo.java             # Run the demo scenarios
     └── test/java/com/systemdesign/lld/traffic/
         └── TrafficControllerTest.java         # Light cycle from red back to red
 ```
@@ -218,11 +218,9 @@ design-traffic-control-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-traffic-control-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-traffic-control-system#5-run-and-test)
+The file `states/intersection/YellowState.java` declares `IntersectionState`. The actual `YellowState` is under `states/light/`.
 
-The course file `states/intersection/YellowState.java` declares `IntersectionState`. The actual `YellowState` is under `states/light/`.
-
-From this folder, run the local check for **light cycle from red back to red** and then the course demo with JDK 25.
+From this folder, run the local check for **light cycle from red back to red** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -362,8 +360,6 @@ All intersections stopped. System shut down.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-traffic-control-system#6-concurrency-and-thread-safety)
-
 Each intersection has a controller. The volatile running flag makes a stop request visible to its worker. The controller must coordinate opposing lights so both directions never become green together.
 
 <details>
@@ -424,9 +420,7 @@ class TrafficLight {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-traffic-control-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Emergency Vehicle Preemption</summary>
