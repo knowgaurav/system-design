@@ -4,7 +4,7 @@
 
 `CoffeeFactory` creates a base `Coffee`. A `CoffeeDecorator` adds ingredients and price. `CoffeeVendingMachine` coordinates payment, inventory and dispensing through its current state.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-coffee-vending-machine#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Trace the caramel latte through the normal latte preparation and the syrup step.
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -210,7 +210,7 @@ design-coffee-vending-machine/
     │   │   ├── Espresso.java               # Coffee · addCondiments()
     │   │   └── Latte.java                  # Coffee · addCondiments()
     │   ├── CoffeeVendingMachine.java       # selectCoffee(), insertMoney()
-    │   └── CoffeeVendingMachineDemo.java   # Run the course scenarios
+    │   └── CoffeeVendingMachineDemo.java   # Run the demo scenarios
     └── test/java/com/systemdesign/lld/coffee/
         └── CoffeeMachineTest.java          # Espresso recipe and price
 ```
@@ -235,9 +235,7 @@ design-coffee-vending-machine/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-coffee-vending-machine#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-coffee-vending-machine#5-run-and-test)
-
-From this folder, run the local check for **espresso recipe and price** and then the course demo with JDK 25.
+From this folder, run the local check for **espresso recipe and price** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -336,8 +334,6 @@ Please select and pay first.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-coffee-vending-machine#6-concurrency-and-thread-safety)
-
 `Inventory.deductIngredients` is synchronized. Check all ingredients before deducting any of them. Two simultaneous orders may both need the final serving of milk.
 
 <details>
@@ -366,9 +362,7 @@ public synchronized void cancel() { state.cancel(this); }
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-coffee-vending-machine#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Cashless and Card Payment</summary>
