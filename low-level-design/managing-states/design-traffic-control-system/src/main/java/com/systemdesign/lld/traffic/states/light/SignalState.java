@@ -1,9 +1,5 @@
-package com.systemdesign.lld.traffic.states.light;
+package com.systemdesign.lld.traffic;
 
-import com.systemdesign.lld.traffic.enums.LightColor;
-
-public interface SignalState {
-    LightColor color();
-
-    SignalState next();
+interface SignalState {
+    void handle(TrafficLight context);
 }

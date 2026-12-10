@@ -1,7 +1,7 @@
-package com.systemdesign.lld.traffic.enums;
+package com.systemdesign.lld.traffic;
 
-public enum LightColor {
-    RED,
+enum LightColor {
+    GREEN,
     YELLOW,
-    GREEN
+    RED
 }

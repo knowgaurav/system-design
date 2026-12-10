@@ -1,6 +1,8 @@
-package com.systemdesign.lld.traffic.enums;
+package com.systemdesign.lld.traffic;
 
-public enum Direction {
-    NORTH_SOUTH,
-    EAST_WEST
+enum Direction {
+    NORTH,
+    SOUTH,
+    EAST,
+    WEST
 }

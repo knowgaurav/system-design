@@ -1,72 +1,87 @@
 package com.systemdesign.lld.traffic;
 
-import com.systemdesign.lld.traffic.enums.LightColor;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-/** A two-axis intersection with a clearance interval after each yellow light. */
-public final class IntersectionController {
-    private final int green, yellow, clearance;
-    private boolean northSouth = true;
-    private LightColor phase = LightColor.GREEN;
-    private int remaining;
+class IntersectionController implements Runnable {
+    private final int id;
+    private final Map<Direction, TrafficLight> trafficLights;
+    private IntersectionState currentState;
+    private final long greenDuration;
+    private final long yellowDuration;
+    private volatile boolean running = true;
 
-    public IntersectionController(int green, int yellow, int clearance) {
-        if (Math.min(green, Math.min(yellow, clearance)) < 1) {
-            throw new IllegalArgumentException("Durations must be positive");
-        }
-        this.green = green;
-        this.yellow = yellow;
-        this.clearance = clearance;
-        remaining = green;
+    private IntersectionController(int id, Map<Direction, TrafficLight> trafficLights, long greenDuration, long yellowDuration) {
+        this.id = id;
+        this.trafficLights = trafficLights;
+        this.greenDuration = greenDuration;
+        this.yellowDuration = yellowDuration;
+
+        this.currentState = new NorthSouthGreenState();
     }
 
-    public synchronized LightColor northSouth() {
-        return northSouth ? phase : LightColor.RED;
+    public int getId() { return id; }
+    public long getGreenDuration() { return greenDuration; }
+    public long getYellowDuration() { return yellowDuration; }
+    public TrafficLight getLight(Direction direction) { return trafficLights.get(direction); }
+
+    public void setState(IntersectionState state) {
+        this.currentState = state;
     }
 
-    public synchronized LightColor eastWest() {
-        return northSouth ? LightColor.RED : phase;
+    public void start() {
+        new Thread(this).start();
     }
 
-    public synchronized int remaining() {
-        return remaining;
+    public void stop() {
+        this.running = false;
     }
 
-    public synchronized void tick() {
-        if (--remaining > 0) {
-            return;
-        }
-        switch (phase) {
-            case GREEN -> {
-                phase = LightColor.YELLOW;
-                remaining = yellow;
+    @Override
+    public void run() {
+        while (running) {
+            try {
+                currentState.handle(this);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("Intersection " + id + " was interrupted.");
+                running = false;
             }
-            case YELLOW -> {
-                phase = LightColor.RED;
-                remaining = clearance;
+        }
+    }
+
+    public static class Builder {
+        private final int id;
+        private long greenDuration = 5000;
+        private long yellowDuration = 2000;
+        private final List<TrafficObserver> observers = new ArrayList<>();
+
+        public Builder(int id) {
+            this.id = id;
+        }
+
+        public Builder withDurations(long green, long yellow) {
+            this.greenDuration = green;
+            this.yellowDuration = yellow;
+            return this;
+        }
+
+        public Builder addObserver(TrafficObserver observer) {
+            this.observers.add(observer);
+            return this;
+        }
+
+        public IntersectionController build() {
+            Map<Direction, TrafficLight> lights = new HashMap<>();
+            for (Direction dir : Direction.values()) {
+                TrafficLight light = new TrafficLight(id, dir);
+
+                observers.forEach(light::addObserver);
+                lights.put(dir, light);
             }
-            case RED -> {
-                northSouth = !northSouth;
-                phase = LightColor.GREEN;
-                remaining = green;
-            }
+            return new IntersectionController(id, lights, greenDuration, yellowDuration);
         }
-    }
-
-    public synchronized void endGreen() {
-        if (phase == LightColor.GREEN) {
-            remaining = 1;
-        }
-    }
-
-    public synchronized void startGreen(boolean axis, int ticks) {
-        if (phase != LightColor.GREEN || ticks < 1) {
-            throw new IllegalStateException();
-        }
-        northSouth = axis;
-        remaining = ticks;
-    }
-
-    public synchronized boolean axis() {
-        return northSouth;
     }
 }

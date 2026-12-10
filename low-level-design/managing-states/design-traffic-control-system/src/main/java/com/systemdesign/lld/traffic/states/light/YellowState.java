@@ -1,13 +1,10 @@
-package com.systemdesign.lld.traffic.states.light;
+package com.systemdesign.lld.traffic;
 
-import com.systemdesign.lld.traffic.enums.LightColor;
+class YellowState implements SignalState {
+    @Override
+    public void handle(TrafficLight context) {
+        context.setColor(LightColor.YELLOW);
 
-public final class YellowState implements SignalState {
-    public LightColor color() {
-        return LightColor.YELLOW;
-    }
-
-    public SignalState next() {
-        return new RedState();
+        context.setNextState(new RedState());
     }
 }

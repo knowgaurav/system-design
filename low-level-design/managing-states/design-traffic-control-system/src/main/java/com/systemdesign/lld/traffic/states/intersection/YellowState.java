@@ -1,13 +1,5 @@
-package com.systemdesign.lld.traffic.states.intersection;
+package com.systemdesign.lld.traffic;
 
-public record YellowState(int ticks) {
-    public YellowState {
-        if (ticks < 1) {
-            throw new IllegalArgumentException();
-        }
-    }
-
-    public boolean complete(int elapsed) {
-        return elapsed >= ticks;
-    }
+interface IntersectionState {
+    void handle(IntersectionController context) throws InterruptedException;
 }

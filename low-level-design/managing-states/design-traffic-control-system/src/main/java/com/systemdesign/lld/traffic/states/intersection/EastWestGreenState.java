@@ -1,9 +1,25 @@
-package com.systemdesign.lld.traffic.states.intersection;
+package com.systemdesign.lld.traffic;
 
-import com.systemdesign.lld.traffic.IntersectionController;
+class EastWestGreenState implements IntersectionState {
+    @Override
+    public void handle(IntersectionController context) throws InterruptedException {
+        System.out.printf("\n--- INTERSECTION %d: Cycle -> East-West GREEN ---\n", context.getId());
 
-public record EastWestGreenState(int duration) {
-    public void activate(IntersectionController c) {
-        c.startGreen(false, duration);
+        context.getLight(Direction.EAST).startGreen();
+        context.getLight(Direction.WEST).startGreen();
+        context.getLight(Direction.NORTH).setColor(LightColor.RED);
+        context.getLight(Direction.SOUTH).setColor(LightColor.RED);
+
+        Thread.sleep(context.getGreenDuration());
+
+        context.getLight(Direction.EAST).transition();
+        context.getLight(Direction.WEST).transition();
+
+        Thread.sleep(context.getYellowDuration());
+
+        context.getLight(Direction.EAST).transition();
+        context.getLight(Direction.WEST).transition();
+
+        context.setState(new NorthSouthGreenState());
     }
 }
