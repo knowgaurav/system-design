@@ -1,7 +1,7 @@
-package com.systemdesign.lld.coffee.enums;
+package com.systemdesign.lld.coffee;
 
-public enum CoffeeType {
-    LATTE,
+enum CoffeeType {
     ESPRESSO,
-    CAPPUCCINO
+    LATTE,
+    CAPPUCCINO;
 }

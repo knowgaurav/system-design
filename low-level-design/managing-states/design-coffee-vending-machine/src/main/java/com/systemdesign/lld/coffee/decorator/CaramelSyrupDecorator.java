@@ -1,16 +1,39 @@
-package com.systemdesign.lld.coffee.decorator;
+package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.extensions.Recipe;
-import com.systemdesign.lld.coffee.templatemethod.Coffee;
-
+import java.util.HashMap;
 import java.util.Map;
 
-public final class CaramelSyrupDecorator extends CoffeeDecorator {
-    public CaramelSyrupDecorator(Coffee base) {
-        super(base);
+class CaramelSyrupDecorator extends CoffeeDecorator {
+    private static final int COST = 30;
+    private static final Map<Ingredient, Integer> RECIPE_ADDITION = Map.of(Ingredient.CARAMEL_SYRUP, 10);
+
+    public CaramelSyrupDecorator(Coffee coffee) {
+        super(coffee);
     }
 
-    protected Recipe addition() {
-        return new Recipe("Caramel", 20, Map.of("caramel", 1));
+    @Override
+    public String getCoffeeType() {
+        return decoratedCoffee.getCoffeeType() + ", Caramel Syrup";
+    }
+
+    @Override
+    public int getPrice() {
+        return decoratedCoffee.getPrice() + COST;
+    }
+
+    @Override
+    public Map<Ingredient, Integer> getRecipe() {
+        Map<Ingredient, Integer> newRecipe = new HashMap<>(decoratedCoffee.getRecipe());
+        RECIPE_ADDITION.forEach((ingredient, qty) ->
+                newRecipe.merge(ingredient, qty, Integer::sum));
+        return newRecipe;
+    }
+
+    @Override
+    public void prepare() {
+
+        super.prepare();
+
+        System.out.println("- Drizzling Caramel Syrup on top.");
     }
 }

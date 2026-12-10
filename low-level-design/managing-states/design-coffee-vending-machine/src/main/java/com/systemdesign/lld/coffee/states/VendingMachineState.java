@@ -1,7 +1,8 @@
-package com.systemdesign.lld.coffee.states;
+package com.systemdesign.lld.coffee;
 
-public interface VendingMachineState {
-    String name();
-
-    boolean allows(VendingMachineState next);
+interface VendingMachineState {
+    void selectCoffee(CoffeeVendingMachine machine, Coffee coffee);
+    void insertMoney(CoffeeVendingMachine machine, int amount);
+    void dispenseCoffee(CoffeeVendingMachine machine);
+    void cancel(CoffeeVendingMachine machine);
 }

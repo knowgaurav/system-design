@@ -1,120 +1,61 @@
 package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.extensions.Drink;
-import com.systemdesign.lld.coffee.extensions.MachineState;
-import com.systemdesign.lld.coffee.extensions.Pricing;
-import com.systemdesign.lld.coffee.extensions.Recipe;
-import com.systemdesign.lld.coffee.states.PaidState;
-import com.systemdesign.lld.coffee.states.ReadyState;
-import com.systemdesign.lld.coffee.states.SelectingState;
-import com.systemdesign.lld.coffee.states.VendingMachineState;
-
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
-import java.util.function.IntPredicate;
 
-/** Choose a named recipe, verify payment and consume all required ingredients in one operation. */
-public final class CoffeeVendingMachine {
-    private final Map<String, Integer> stock = new HashMap<>();
-    private final Map<String, Recipe> menu = new HashMap<>();
+class CoffeeVendingMachine {
+    private static final CoffeeVendingMachine INSTANCE = new CoffeeVendingMachine();
+    private VendingMachineState state;
+    private Coffee selectedCoffee;
+    private int moneyInserted;
 
-    public synchronized void add(Recipe recipe) {
-        menu.put(recipe.name(), recipe);
+    private CoffeeVendingMachine() {
+        this.state = new ReadyState();
+        this.moneyInserted = 0;
     }
 
-    public synchronized void refill(String ingredient, int units) {
-        if (units <= 0) {
-            throw new IllegalArgumentException("Invalid refill");
-        }
-        stock.merge(ingredient, units, Math::addExact);
+    public static CoffeeVendingMachine getInstance() {
+        return INSTANCE;
     }
 
-    public synchronized int remaining(String ingredient) {
-        return stock.getOrDefault(ingredient, 0);
-    }
+    public void selectCoffee(CoffeeType type, List<ToppingType> toppings) {
 
-    /** Check every ingredient before touching stock. Returns change in cents. */
-    public synchronized int brew(String name, int paid) {
-        return prepare(menu.get(name), paid, null);
-    }
+        Coffee coffee = CoffeeFactory.createCoffee(type);
 
-    private int prepare(Recipe recipe, int paid, IntPredicate authorize) {
-        transition(new SelectingState());
-        try {
-            if (state == MachineState.MAINTENANCE) {
-                throw new IllegalStateException("Maintenance");
+        for (ToppingType topping : toppings) {
+            switch (topping) {
+                case EXTRA_SUGAR:
+                    coffee = new ExtraSugarDecorator(coffee);
+                    break;
+                case CARAMEL_SYRUP:
+                    coffee = new CaramelSyrupDecorator(coffee);
+                    break;
             }
-            if (recipe == null || paid < recipe.price()) {
-                throw new IllegalArgumentException("Unknown drink or insufficient payment");
-            }
-            recipe.ingredients()
-                    .forEach(
-                            (ingredient, units) -> {
-                                if (remaining(ingredient) < units) {
-                                    throw new IllegalStateException("Missing " + ingredient);
-                                }
-                            });
-            if (authorize != null && !authorize.test(recipe.price())) {
-                throw new IllegalStateException("Payment declined");
-            }
-            transition(new PaidState());
-            recipe.ingredients()
-                    .forEach((ingredient, units) -> stock.merge(ingredient, -units, Integer::sum));
-            return paid - recipe.price();
-        } finally {
-            transition(new ReadyState());
         }
+
+        this.state.selectCoffee(this, coffee);
     }
 
-    private final Map<String, Integer> thresholds = new TreeMap<>();
-    private MachineState state = MachineState.READY;
-    private Pricing pricing = Pricing.STANDARD;
+    public void insertMoney(int amount) { state.insertMoney(this, amount); }
+    public void dispenseCoffee() { state.dispenseCoffee(this); }
+    public void cancel() { state.cancel(this); }
 
-    public synchronized void pricing(Pricing pricing) {
-        this.pricing = Objects.requireNonNull(pricing);
+    public void refill(Ingredient ingredient, int quantity) { Inventory.getInstance().addStock(ingredient, quantity); }
+    public void printInventory() { Inventory.getInstance().printInventory(); }
+    public void resetMachine() {
+        reset();
+        this.state = new ReadyState();
+        System.out.println("Machine has been reset.");
     }
 
-    public synchronized void maintenance(boolean enabled) {
-        state = enabled ? MachineState.MAINTENANCE : MachineState.READY;
-    }
+    public void setState(VendingMachineState state) { this.state = state; }
+    public VendingMachineState getState() { return state; }
+    public void setSelectedCoffee(Coffee selectedCoffee) { this.selectedCoffee = selectedCoffee; }
+    public Coffee getSelectedCoffee() { return selectedCoffee; }
+    public void setMoneyInserted(int moneyInserted) { this.moneyInserted = moneyInserted; }
+    public int getMoneyInserted() { return moneyInserted; }
 
-    public synchronized void monitor(String ingredient, int threshold) {
-        if (threshold < 0) {
-            throw new IllegalArgumentException();
-        }
-        thresholds.put(ingredient, threshold);
-    }
-
-    public synchronized List<String> alerts() {
-        return thresholds.keySet().stream().filter(i -> remaining(i) <= thresholds.get(i)).toList();
-    }
-
-    public synchronized int payByCard(String name, List<Recipe> extras, IntPredicate authorize) {
-        var order = menu.get(name);
-        if (order == null) {
-            throw new IllegalArgumentException("Unknown drink");
-        }
-        for (Recipe topping : extras) {
-            order = Drink.add(order, topping);
-        }
-        order = new Recipe(order.name(), pricing.price(order), order.ingredients());
-        prepare(order, order.price(), Objects.requireNonNull(authorize));
-        return order.price();
-    }
-
-    private VendingMachineState phase = new ReadyState();
-
-    private void transition(VendingMachineState next) {
-        if (!phase.allows(next)) {
-            throw new IllegalStateException("Machine busy");
-        }
-        phase = next;
-    }
-
-    public synchronized VendingMachineState phase() {
-        return phase;
+    public void reset() {
+        this.selectedCoffee = null;
+        this.moneyInserted = 0;
     }
 }

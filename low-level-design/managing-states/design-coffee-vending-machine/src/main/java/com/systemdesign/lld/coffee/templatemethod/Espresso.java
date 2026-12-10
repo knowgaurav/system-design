@@ -1,10 +1,22 @@
-package com.systemdesign.lld.coffee.templatemethod;
+package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.extensions.Recipe;
-import com.systemdesign.lld.coffee.factory.CoffeeFactory;
+import java.util.Map;
 
-public final class Espresso extends Coffee {
-    public Recipe recipe() {
-        return CoffeeFactory.espresso();
+class Espresso extends Coffee {
+    public Espresso() {
+        this.coffeeType = "Espresso";
+    }
+
+    @Override
+    protected void addCondiments() {   }
+
+    @Override
+    public int getPrice() {
+        return 150;
+    }
+
+    @Override
+    public Map<Ingredient, Integer> getRecipe() {
+        return Map.of(Ingredient.COFFEE_BEANS, 7, Ingredient.WATER, 30);
     }
 }

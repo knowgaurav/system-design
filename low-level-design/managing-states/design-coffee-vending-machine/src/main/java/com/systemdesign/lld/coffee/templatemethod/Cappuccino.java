@@ -1,13 +1,24 @@
-package com.systemdesign.lld.coffee.templatemethod;
-
-import com.systemdesign.lld.coffee.extensions.Drink;
-import com.systemdesign.lld.coffee.extensions.Recipe;
-import com.systemdesign.lld.coffee.factory.CoffeeFactory;
+package com.systemdesign.lld.coffee;
 
 import java.util.Map;
 
-public final class Cappuccino extends Coffee {
-    public Recipe recipe() {
-        return Drink.add(CoffeeFactory.espresso(), new Recipe("Foam", 50, Map.of("milk", 60)));
+class Cappuccino extends Coffee {
+    public Cappuccino() {
+        this.coffeeType = "Cappuccino";
+    }
+
+    @Override
+    protected void addCondiments() {
+        System.out.println("- Adding steamed milk and foam.");
+    }
+
+    @Override
+    public int getPrice() {
+        return 250;
+    }
+
+    @Override
+    public Map<Ingredient, Integer> getRecipe() {
+        return Map.of(Ingredient.COFFEE_BEANS, 7, Ingredient.WATER, 30, Ingredient.MILK, 100);
     }
 }

@@ -1,11 +1,29 @@
-package com.systemdesign.lld.coffee.states;
+package com.systemdesign.lld.coffee;
 
-public final class SelectingState implements VendingMachineState {
-    public String name() {
-        return "Selecting";
+class SelectingState implements VendingMachineState {
+    @Override
+    public void selectCoffee(CoffeeVendingMachine m, Coffee c) {
+        System.out.println("Already selected. Please pay or cancel.");
     }
 
-    public boolean allows(VendingMachineState next) {
-        return next instanceof PaidState || next instanceof ReadyState;
+    @Override
+    public void insertMoney(CoffeeVendingMachine machine, int amount) {
+        machine.setMoneyInserted(machine.getMoneyInserted() + amount);
+        System.out.println("Inserted " + amount + ". Total: " + machine.getMoneyInserted());
+        if (machine.getMoneyInserted() >= machine.getSelectedCoffee().getPrice()) {
+            machine.setState(new PaidState());
+        }
+    }
+
+    @Override
+    public void dispenseCoffee(CoffeeVendingMachine m) {
+        System.out.println("Please insert enough money first.");
+    }
+
+    @Override
+    public void cancel(CoffeeVendingMachine machine) {
+        System.out.println("Transaction cancelled. Refunding " + machine.getMoneyInserted());
+        machine.reset();
+        machine.setState(new ReadyState());
     }
 }

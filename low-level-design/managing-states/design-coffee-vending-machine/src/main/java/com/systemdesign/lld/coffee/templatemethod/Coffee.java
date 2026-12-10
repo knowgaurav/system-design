@@ -1,16 +1,29 @@
-package com.systemdesign.lld.coffee.templatemethod;
+package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.CoffeeVendingMachine;
-import com.systemdesign.lld.coffee.extensions.Recipe;
+import java.util.Map;
 
-public abstract class Coffee {
-    public abstract Recipe recipe();
+abstract class Coffee {
+    protected String coffeeType = "Unknown Coffee";
 
-    public final int prepare(CoffeeVendingMachine machine, int cash) {
-        Recipe drink = recipe();
-        synchronized (machine) {
-            machine.add(drink);
-            return machine.brew(drink.name(), cash);
-        }
+    public String getCoffeeType() {
+        return coffeeType;
     }
+
+    public void prepare() {
+        System.out.println("\nPreparing your " + this.getCoffeeType() + "...");
+        grindBeans();
+        brew();
+        addCondiments();
+        pourIntoCup();
+        System.out.println(this.getCoffeeType() + " is ready!");
+    }
+
+    private void grindBeans() { System.out.println("- Grinding fresh coffee beans."); }
+    private void brew() { System.out.println("- Brewing coffee with hot water."); }
+    private void pourIntoCup() { System.out.println("- Pouring into a cup."); }
+
+    protected abstract void addCondiments();
+
+    public abstract int getPrice();
+    public abstract Map<Ingredient, Integer> getRecipe();
 }

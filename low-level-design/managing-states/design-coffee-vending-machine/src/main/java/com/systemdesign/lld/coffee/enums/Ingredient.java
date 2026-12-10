@@ -1,9 +1,9 @@
-package com.systemdesign.lld.coffee.enums;
+package com.systemdesign.lld.coffee;
 
-public enum Ingredient {
-    BEANS,
-    WATER,
+enum Ingredient {
+    COFFEE_BEANS,
     MILK,
     SUGAR,
-    CARAMEL
+    WATER,
+    CARAMEL_SYRUP
 }

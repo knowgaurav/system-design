@@ -1,6 +1,6 @@
-package com.systemdesign.lld.coffee.enums;
+package com.systemdesign.lld.coffee;
 
-public enum ToppingType {
+enum ToppingType {
     EXTRA_SUGAR,
-    CARAMEL
+    CARAMEL_SYRUP
 }

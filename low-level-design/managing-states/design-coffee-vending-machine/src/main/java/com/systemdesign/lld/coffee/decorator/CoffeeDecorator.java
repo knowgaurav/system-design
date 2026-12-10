@@ -1,19 +1,36 @@
-package com.systemdesign.lld.coffee.decorator;
+package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.extensions.Drink;
-import com.systemdesign.lld.coffee.extensions.Recipe;
-import com.systemdesign.lld.coffee.templatemethod.Coffee;
+import java.util.Map;
 
-public abstract class CoffeeDecorator extends Coffee {
-    private final Coffee base;
+abstract class CoffeeDecorator extends Coffee {
+    protected Coffee decoratedCoffee;
 
-    protected CoffeeDecorator(Coffee base) {
-        this.base = base;
+    public CoffeeDecorator(Coffee coffee) {
+        this.decoratedCoffee = coffee;
     }
 
-    protected abstract Recipe addition();
+    @Override
+    public String getCoffeeType() {
+        return decoratedCoffee.getCoffeeType();
+    }
 
-    public final Recipe recipe() {
-        return Drink.add(base.recipe(), addition());
+    @Override
+    public int getPrice() {
+        return decoratedCoffee.getPrice();
+    }
+
+    @Override
+    public Map<Ingredient, Integer> getRecipe() {
+        return decoratedCoffee.getRecipe();
+    }
+
+    @Override
+    protected void addCondiments() {
+
+    }
+
+    @Override
+    public void prepare() {
+        decoratedCoffee.prepare();
     }
 }

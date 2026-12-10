@@ -1,20 +1,42 @@
-package com.systemdesign.lld.coffee.singleton;
+package com.systemdesign.lld.coffee;
 
-import com.systemdesign.lld.coffee.CoffeeVendingMachine;
-import com.systemdesign.lld.coffee.enums.Ingredient;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-import java.util.Locale;
-
-public final class Inventory {
+class Inventory {
     private static final Inventory INSTANCE = new Inventory();
+    private final Map<Ingredient, Integer> stock = new ConcurrentHashMap<>();
 
-    private Inventory() {}
+    private Inventory() {
 
-    public static Inventory instance() {
+    }
+
+    public static Inventory getInstance() {
         return INSTANCE;
     }
 
-    public void supply(CoffeeVendingMachine machine, Ingredient item, int units) {
-        machine.refill(item.name().toLowerCase(Locale.ROOT), units);
+    public void addStock(Ingredient ingredient, int quantity) {
+        stock.put(ingredient, stock.getOrDefault(ingredient, 0) + quantity);
+    }
+
+    public boolean hasIngredients(Map<Ingredient, Integer> recipe) {
+        return recipe.entrySet().stream()
+                .allMatch(entry -> stock.getOrDefault(entry.getKey(), 0) >= entry.getValue());
+    }
+
+    public synchronized void deductIngredients(Map<Ingredient, Integer> recipe) {
+        if (!hasIngredients(recipe)) {
+            System.err.println("Not enough ingredients to make coffee.");
+            return;
+        }
+        recipe.forEach((ingredient, quantity) ->
+                stock.put(ingredient, stock.get(ingredient) - quantity));
+    }
+
+    public void printInventory() {
+        System.out.println("--- Current Inventory ---");
+        stock.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
+                .forEach(e -> System.out.println(e.getKey() + ": " + e.getValue()));
+        System.out.println("-------------------------");
     }
 }
