@@ -4,7 +4,7 @@
 
 `ParkingLot` chooses a `ParkingSpot` through `SpotAllocationStrategy` and creates a `ParkingTicket`. `FeeStrategy` calculates the exit charge independently of the parking decision.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-parking-lot#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -12,7 +12,7 @@
 
 ## Interview Revision
 
-> **Source note**  The 17 supporting types use package visibility, as in the editor. The inline listing marks them public.
+> **Note**  The 17 supporting types use package visibility.
 
 **Walkthrough**  Two cars reach different gates with one suitable spot left. Both can see a vacancy, but only one may claim it and receive a ticket.
 
@@ -33,7 +33,7 @@ Releasing the medium spot on floor one does not help a truck. After the last lar
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -169,7 +169,7 @@ design-parking-lot/
     │   │   ├── SpotAllocationStrategy.java   # Choose a compatible spot
     │   │   └── VehicleBasedFeeStrategy.java  # FeeStrategy · calculateFee()
     │   ├── ParkingLot.java                   # initialize(), parkVehicle()
-    │   └── ParkingLotDemo.java               # Run the course scenarios
+    │   └── ParkingLotDemo.java               # Run the demo scenarios
     └── test/java/com/systemdesign/lld/parkinglot/
         └── ParkingLotTest.java               # Spot sizing and release
 ```
@@ -192,9 +192,7 @@ design-parking-lot/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-parking-lot#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-parking-lot#5-run-and-test)
-
-From this folder, run the local check for **spot sizing and release** and then the course demo with JDK 25.
+From this folder, run the local check for **spot sizing and release** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -248,8 +246,6 @@ Caught expected error: No available spot for vehicle size: LARGE
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-parking-lot#6-concurrency-and-thread-safety)
-
 A candidate spot can become occupied during allocation. `ParkingSpot` guards the claim and release. Keep ticket creation consistent with the successful claim.
 
 <details>
@@ -297,9 +293,7 @@ public class ParkingSpot {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-parking-lot#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>EV Charging Spots</summary>
