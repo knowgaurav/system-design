@@ -1,18 +1,12 @@
-package com.systemdesign.lld.taskmanagement.strategy;
+package com.systemdesign.lld.taskmanagement;
 
-import com.systemdesign.lld.taskmanagement.entities.Task;
-import com.systemdesign.lld.taskmanagement.enums.TaskPriority;
+import java.util.Comparator;
+import java.util.List;
 
-import java.util.Map;
+class SortByPriority implements TaskSortStrategy {
+    @Override
+    public void sort(List<Task> tasks) {
 
-public record SortByPriority(Map<Integer, TaskPriority> priorities) implements TaskSortStrategy {
-    public SortByPriority {
-        priorities = Map.copyOf(priorities);
-    }
-
-    public int compare(Task a, Task b) {
-        return priorities
-                .getOrDefault(b.id(), TaskPriority.NORMAL)
-                .compareTo(priorities.getOrDefault(a.id(), TaskPriority.NORMAL));
+        tasks.sort(Comparator.comparing(Task::getPriority).reversed());
     }
 }

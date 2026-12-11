@@ -1,8 +1,8 @@
-package com.systemdesign.lld.taskmanagement.enums;
+package com.systemdesign.lld.taskmanagement;
 
-public enum TaskStatus {
+enum TaskStatus {
     TODO,
     IN_PROGRESS,
-    BLOCKED,
-    DONE
+    DONE,
+    BLOCKED
 }

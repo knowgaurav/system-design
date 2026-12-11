@@ -1,9 +1,30 @@
-package com.systemdesign.lld.taskmanagement.entities;
+package com.systemdesign.lld.taskmanagement;
 
-public record Comment(String author, String text) {
-    public Comment {
-        if (author.isBlank() || text.isBlank()) {
-            throw new IllegalArgumentException();
-        }
+import java.util.Date;
+import java.util.UUID;
+
+class Comment {
+    private final String id;
+    private final String content;
+    private final User author;
+    private final Date timestamp;
+
+    public Comment(String content, User author) {
+        this.id = UUID.randomUUID().toString();
+        this.content = content;
+        this.author = author;
+        this.timestamp = new Date();
+    }
+
+    public User getAuthor() {
+        return author;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public Date getTimestamp() {
+        return timestamp;
     }
 }

@@ -1,8 +1,8 @@
-package com.systemdesign.lld.taskmanagement.enums;
+package com.systemdesign.lld.taskmanagement;
 
-public enum TaskPriority {
+enum TaskPriority {
     LOW,
-    NORMAL,
+    MEDIUM,
     HIGH,
-    URGENT
+    CRITICAL
 }

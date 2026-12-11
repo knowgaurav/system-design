@@ -1,11 +1,26 @@
-package com.systemdesign.lld.taskmanagement.states;
+package com.systemdesign.lld.taskmanagement;
 
-public final class InProgressState implements TaskState {
-    public String name() {
-        return "InProgress";
+class InProgressState implements TaskState {
+    @Override
+    public void startProgress(Task task) {
+        System.out.println("Task is already in progress.");
     }
-
-    public boolean allows(TaskState next) {
-        return next instanceof BlockedState || next instanceof DoneState;
+    @Override
+    public void completeTask(Task task) {
+        if (!task.canComplete()) {
+            System.out.println("Cannot complete: subtasks are not all done.");
+            return;
+        }
+        task.setState(new DoneState());
     }
+    @Override
+    public void blockTask(Task task) {
+        task.setState(new BlockedState());
+    }
+    @Override
+    public void reopenTask(Task task) {
+        task.setState(new TodoState());
+    }
+    @Override
+    public TaskStatus getStatus() { return TaskStatus.IN_PROGRESS; }
 }

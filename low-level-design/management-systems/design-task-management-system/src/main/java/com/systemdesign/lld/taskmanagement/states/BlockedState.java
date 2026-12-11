@@ -1,11 +1,22 @@
-package com.systemdesign.lld.taskmanagement.states;
+package com.systemdesign.lld.taskmanagement;
 
-public final class BlockedState implements TaskState {
-    public String name() {
-        return "Blocked";
+class BlockedState implements TaskState {
+    @Override
+    public void startProgress(Task task) {
+        task.setState(new InProgressState());
     }
-
-    public boolean allows(TaskState next) {
-        return next instanceof TodoState || next instanceof InProgressState;
+    @Override
+    public void completeTask(Task task) {
+        System.out.println("Cannot complete a blocked task. Unblock it first.");
     }
+    @Override
+    public void blockTask(Task task) {
+        System.out.println("Task is already blocked.");
+    }
+    @Override
+    public void reopenTask(Task task) {
+        task.setState(new TodoState());
+    }
+    @Override
+    public TaskStatus getStatus() { return TaskStatus.BLOCKED; }
 }

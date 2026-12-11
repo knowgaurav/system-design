@@ -1,85 +1,85 @@
 package com.systemdesign.lld.taskmanagement;
 
-import com.systemdesign.lld.taskmanagement.entities.ActivityLog;
-import com.systemdesign.lld.taskmanagement.entities.Task;
-import com.systemdesign.lld.taskmanagement.entities.User;
-import com.systemdesign.lld.taskmanagement.enums.TaskStatus;
-import com.systemdesign.lld.taskmanagement.extensions.Workflow;
-
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
-/** Create and reassign tasks, advance them through the workflow and list pending work by owner. */
-public final class TaskManagementSystem {
-    private final Map<Integer, Task> tasks = new HashMap<>();
-    private int sequence;
+class TaskManagementSystem {
+    private final Map<String, User> users;
+    private final Map<String, Task> tasks;
+    private final Map<String, TaskList> taskLists;
 
-    public synchronized Task create(String title, String owner, LocalDate due) {
-        if (title.isBlank() || owner.isBlank()) {
-            throw new IllegalArgumentException("Missing details");
-        }
-        return save(
-                new Task(++sequence, title, owner, Objects.requireNonNull(due), TaskStatus.TODO));
+    public TaskManagementSystem() {
+        users = new ConcurrentHashMap<>();
+        tasks = new ConcurrentHashMap<>();
+        taskLists = new ConcurrentHashMap<>();
     }
 
-    private Task save(Task task) {
-        var old = tasks.put(task.id(), task);
-        events.add(new ActivityLog(old, task, Instant.now()));
+    public User createUser(String name, String email) {
+        User user = new User(name, email);
+        users.put(user.getId(), user);
+        return user;
+    }
+
+    public TaskList createTaskList(String listName) {
+        TaskList taskList = new TaskList(listName);
+        taskLists.put(taskList.getId(), taskList);
+        return taskList;
+    }
+
+    public Task createTask(String title, String description, LocalDate dueDate,
+                           TaskPriority priority, String createdByUserId) {
+        User createdBy = users.get(createdByUserId);
+        if (createdBy == null)
+            throw new IllegalArgumentException("User not found.");
+
+        Task task = new Task.TaskBuilder(title)
+                .description(description)
+                .dueDate(dueDate)
+                .priority(priority)
+                .createdBy(createdBy)
+                .build();
+
+        tasks.put(task.getId(), task);
         return task;
     }
 
-    private Task open(int id) {
-        Task task = tasks.get(id);
-        if (task == null) {
-            throw new IllegalArgumentException("Unknown task");
+    public List<Task> listTasksByUser(String userId) {
+        User user = users.get(userId);
+        if (user == null) {
+            return new ArrayList<>();
         }
-        if (task.status() == TaskStatus.DONE) {
-            throw new IllegalStateException("Closed task");
-        }
-        return task;
-    }
-
-    public synchronized Task assign(int id, String owner) {
-        if (owner.isBlank()) {
-            throw new IllegalArgumentException("Missing owner");
-        }
-        Task task = open(id);
-        return save(new Task(id, task.title(), owner, task.due(), task.status()));
-    }
-
-    public synchronized Task advance(int id) {
-        Task task = open(id);
-        return transition(id, Workflow.next(task.status()));
-    }
-
-    public synchronized Task transition(int id, TaskStatus next) {
-        var task = open(id);
-        if (!Workflow.state(task.status()).allows(Workflow.state(next))) {
-            throw new IllegalStateException("Invalid transition");
-        }
-        return save(new Task(id, task.title(), task.owner(), task.due(), next));
-    }
-
-    public synchronized List<Task> pending(String owner) {
         return tasks.values().stream()
-                .filter(t -> t.owner().equals(owner) && t.status() != TaskStatus.DONE)
-                .sorted(Comparator.comparing(Task::due).thenComparingInt(Task::id))
+                .filter(task -> user.equals(task.getAssignee()))
+                .sorted(Comparator.comparing(Task::getTitle))
                 .toList();
     }
 
-    private final List<ActivityLog> events = new ArrayList<>();
-
-    public synchronized List<ActivityLog> history() {
-        return List.copyOf(events);
+    public List<Task> listTasksByStatus(TaskStatus status) {
+        return tasks.values().stream()
+                .filter(task -> task.getStatus() == status)
+                .sorted(Comparator.comparing(Task::getTitle))
+                .collect(Collectors.toList());
     }
 
-    public synchronized Task assign(int id, User user) {
-        return assign(id, user.name());
+    public void deleteTask(String taskId) {
+        tasks.remove(taskId);
+    }
+
+    public List<Task> searchTasks(String keyword, TaskSortStrategy sortingStrategy) {
+        List<Task> matchingTasks = new ArrayList<>();
+        for (Task task : tasks.values()) {
+            String kw = keyword.toLowerCase();
+            if (task.getTitle().toLowerCase().contains(kw)
+                    || task.getDescription().toLowerCase().contains(kw)) {
+                matchingTasks.add(task);
+            }
+        }
+        sortingStrategy.sort(matchingTasks);
+        return matchingTasks;
     }
 }

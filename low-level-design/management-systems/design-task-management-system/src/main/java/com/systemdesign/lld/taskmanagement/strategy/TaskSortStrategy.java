@@ -1,7 +1,7 @@
-package com.systemdesign.lld.taskmanagement.strategy;
+package com.systemdesign.lld.taskmanagement;
 
-import com.systemdesign.lld.taskmanagement.entities.Task;
+import java.util.List;
 
-import java.util.Comparator;
-
-public interface TaskSortStrategy extends Comparator<Task> {}
+interface TaskSortStrategy {
+    void sort(List<Task> tasks);
+}

@@ -1,9 +1,12 @@
-package com.systemdesign.lld.taskmanagement.strategy;
+package com.systemdesign.lld.taskmanagement;
 
-import com.systemdesign.lld.taskmanagement.entities.Task;
+import java.util.Comparator;
+import java.util.List;
 
-public final class SortByDueDate implements TaskSortStrategy {
-    public int compare(Task a, Task b) {
-        return a.due().compareTo(b.due());
+class SortByDueDate implements TaskSortStrategy {
+    @Override
+    public void sort(List<Task> tasks) {
+        tasks.sort(Comparator.comparing(Task::getDueDate,
+                Comparator.nullsLast(Comparator.naturalOrder())));
     }
 }

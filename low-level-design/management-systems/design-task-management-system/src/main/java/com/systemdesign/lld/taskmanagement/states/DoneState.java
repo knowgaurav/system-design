@@ -1,11 +1,22 @@
-package com.systemdesign.lld.taskmanagement.states;
+package com.systemdesign.lld.taskmanagement;
 
-public final class DoneState implements TaskState {
-    public String name() {
-        return "Done";
+class DoneState implements TaskState {
+    @Override
+    public void startProgress(Task task) {
+        System.out.println("Cannot start a completed task. Reopen it first.");
     }
-
-    public boolean allows(TaskState next) {
-        return false;
+    @Override
+    public void completeTask(Task task) {
+        System.out.println("Task is already done.");
     }
+    @Override
+    public void blockTask(Task task) {
+        System.out.println("Cannot block a completed task.");
+    }
+    @Override
+    public void reopenTask(Task task) {
+        task.setState(new TodoState());
+    }
+    @Override
+    public TaskStatus getStatus() { return TaskStatus.DONE; }
 }
