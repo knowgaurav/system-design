@@ -1,9 +1,14 @@
-package com.systemdesign.lld.parkinglot.strategies;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
+class FlatRateFeeStrategy implements FeeStrategy {
+    private final double flatRate;
 
-public record FlatRateFeeStrategy(int rate) implements FeeStrategy {
-    public long fee(VehicleSize size, long hours) {
-        return rate;
+    public FlatRateFeeStrategy(double flatRate) {
+        this.flatRate = flatRate;
+    }
+
+    @Override
+    public double calculateFee(ParkingTicket ticket) {
+        return flatRate;
     }
 }

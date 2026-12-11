@@ -1,7 +1,7 @@
-package com.systemdesign.lld.parkinglot.enums;
+package com.systemdesign.lld.parkinglot;
 
-public enum VehicleSize {
-    MOTORCYCLE,
-    CAR,
-    TRUCK
+enum VehicleSize {
+    SMALL,
+    MEDIUM,
+    LARGE
 }

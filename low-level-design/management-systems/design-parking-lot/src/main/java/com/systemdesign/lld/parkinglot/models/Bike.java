@@ -1,9 +1,7 @@
-package com.systemdesign.lld.parkinglot.models;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
-
-public record Bike(String plate) implements Vehicle {
-    public VehicleSize size() {
-        return VehicleSize.MOTORCYCLE;
+class Bike extends Vehicle {
+    public Bike(String licensePlate) {
+        super(licensePlate, VehicleSize.SMALL);
     }
 }

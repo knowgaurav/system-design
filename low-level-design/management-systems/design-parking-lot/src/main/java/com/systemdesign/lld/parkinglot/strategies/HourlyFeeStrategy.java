@@ -1,9 +1,14 @@
-package com.systemdesign.lld.parkinglot.strategies;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
+class HourlyFeeStrategy implements FeeStrategy {
+    private final double ratePerHour;
 
-public record HourlyFeeStrategy(int rate) implements FeeStrategy {
-    public long fee(VehicleSize size, long hours) {
-        return Math.multiplyExact(rate, hours);
+    public HourlyFeeStrategy(double ratePerHour) {
+        this.ratePerHour = ratePerHour;
+    }
+
+    @Override
+    public double calculateFee(ParkingTicket ticket) {
+        return ticket.getDurationInHours() * ratePerHour;
     }
 }

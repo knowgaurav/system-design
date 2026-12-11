@@ -1,9 +1,7 @@
-package com.systemdesign.lld.parkinglot.models;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
-
-public record Car(String plate) implements Vehicle {
-    public VehicleSize size() {
-        return VehicleSize.CAR;
+class Car extends Vehicle {
+    public Car(String licensePlate) {
+        super(licensePlate, VehicleSize.MEDIUM);
     }
 }

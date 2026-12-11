@@ -1,9 +1,45 @@
-package com.systemdesign.lld.parkinglot.models;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
+class ParkingSpot {
+    private final String spotId;
+    private final VehicleSize size;
+    private Vehicle parkedVehicle;
 
-public record ParkingSpot(String id, VehicleSize size) {
-    public boolean fits(Vehicle v) {
-        return size.compareTo(v.size()) >= 0;
+    public ParkingSpot(String spotId, VehicleSize size) {
+        this.spotId = spotId;
+        this.size = size;
+        this.parkedVehicle = null;
     }
+
+    public boolean isAvailable() {
+        return parkedVehicle == null;
+    }
+
+    public boolean canFitVehicle(VehicleSize vehicleSize) {
+        return vehicleSize.ordinal() <= this.size.ordinal();
+    }
+
+    public synchronized void parkVehicle(Vehicle vehicle) {
+        if (!isAvailable()) {
+            throw new ParkingException("Spot " + spotId + " is already occupied");
+        }
+        if (!canFitVehicle(vehicle.getSize())) {
+            throw new ParkingException("Vehicle size " + vehicle.getSize() +
+                " cannot fit in spot size " + size);
+        }
+        this.parkedVehicle = vehicle;
+    }
+
+    public synchronized Vehicle unparkVehicle() {
+        if (isAvailable()) {
+            throw new ParkingException("Spot " + spotId + " is already empty");
+        }
+        Vehicle vehicle = this.parkedVehicle;
+        this.parkedVehicle = null;
+        return vehicle;
+    }
+
+    public String getSpotId() { return spotId; }
+    public VehicleSize getSize() { return size; }
+    public Vehicle getParkedVehicle() { return parkedVehicle; }
 }

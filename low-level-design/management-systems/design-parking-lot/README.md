@@ -1,153 +1,352 @@
 # Design Parking Lot
 
-> **Track** Low-Level Design · **Stack** Java 25 · **Key concepts** Best fit, ticket lifecycle
+> **Track** Low-Level Design · **Stack** Java 25 · **Key Concepts** `Spot allocation`, `Fee Strategy`, `Ticket lifecycle`
 
-Assign the smallest free spot that fits a vehicle and bill each started hour when its ticket is returned.
+`ParkingLot` chooses a `ParkingSpot` through `SpotAllocationStrategy` and creates a `ParkingTicket`. `FeeStrategy` calculates the exit charge independently of the parking decision.
 
-← [Back to Low-Level Design](../../README.md)
+← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-parking-lot#3-3-full-class-diagram)
+
+[Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
+
+---
+
+## Interview Revision
+
+> **Source note**  The 17 supporting types use package visibility, as in the editor. The inline listing marks them public.
+
+**Walkthrough**  Two cars reach different gates with one suitable spot left. Both can see a vacancy, but only one may claim it and receive a ticket.
+
+**Trace the demo** · [ParkingLotDemo](./src/main/java/com/systemdesign/lld/parkinglot/ParkingLotDemo.java)
+
+Releasing the medium spot on floor one does not help a truck. After the last large spot on floor two is taken, another large vehicle receives an allocation error.
+
+### Interview Questions & Trade-offs
+
+| Question | What to explain |
+|---|---|
+| **Why are two strategies useful?** | `NearestFirstStrategy` selects a compatible spot. `HourlyFeeStrategy` or `FlatRateFeeStrategy` then computes the price without changing that choice. |
+| **Where does vehicle size matter?** | Compare the size required by `Vehicle` with the available `ParkingSpot` before assignment. A nearby undersized spot is never a valid result. |
+| **What prevents two exits on one ticket?** | Validate the active ticket, compute its charge and release its spot in one guarded operation. A repeat request must not free a newly assigned spot. |
+| **What belongs on an EV parking bill?** | Keep parking duration and metered energy separate. Record the applicable surge rate so the final charge can be explained at exit. |
+
+---
 
 ## Design Overview
+
+The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
     direction TB
-    class ParkingLotDemo {
-        +main()
+    class VehicleSize {
+        <<enumeration>>
+        SMALL
+        MEDIUM
+        LARGE
     }
-    class ParkingLot {
-        +addSpot()
-        +park()
-        +leave()
+
+    class Vehicle {
+        <<abstract>>
+        -String licensePlate
+        -VehicleSize size
     }
-    class ParkingGarage {
-        +add()
-        +free()
-        +enter()
-        +exit()
-    }
+
+    class Bike
+
+    class Car
+
+    class Truck
+
     class ParkingSpot {
-        +fits()
+        -String spotId
+        -VehicleSize size
+        -Vehicle parkedVehicle
+        +isAvailable() boolean
+        +parkVehicle(Vehicle)
+        +unparkVehicle() Vehicle
     }
-    class BestFitStrategy {
-        +choose()
-    }
-    class VehicleSize
-    class Tariff
+
     class ParkingFloor {
-        +register()
+        -int floorNumber
+        -List~ParkingSpot~ spots
+        +findAvailableSpot(VehicleSize) ParkingSpot
     }
-    ParkingLotDemo ..> ParkingLot
-    ParkingLotDemo ..> ParkingGarage
-    ParkingLotDemo ..> ParkingSpot
-    ParkingLotDemo ..> BestFitStrategy
-    ParkingLotDemo ..> VehicleSize
-    ParkingLotDemo ..> Tariff
-    ParkingLotDemo ..> ParkingFloor
-    ParkingLot ..> ParkingSpot
-    ParkingLot ..> VehicleSize
-    ParkingGarage ..> ParkingLot
-    ParkingGarage ..> VehicleSize
-    ParkingGarage ..> Tariff
-    ParkingSpot ..> VehicleSize
-    BestFitStrategy ..> ParkingSpot
-    ParkingFloor ..> ParkingLot
-    ParkingFloor ..> ParkingSpot
+
+    class ParkingTicket {
+        -String ticketId
+        -Vehicle vehicle
+        -ParkingSpot spot
+        -LocalDateTime entryTime
+        -LocalDateTime exitTime
+    }
+
+    class FeeStrategy {
+        <<interface>>
+        +calculateFee(ParkingTicket) double
+    }
+
+    class HourlyFeeStrategy {
+        -double ratePerHour
+        +calculateFee(ParkingTicket) double
+    }
+
+    class FlatRateFeeStrategy {
+        -double flatRate
+        +calculateFee(ParkingTicket) double
+    }
+
+    class SpotAllocationStrategy {
+        <<interface>>
+        +findSpot(List~ParkingFloor~, VehicleSize) ParkingSpot
+    }
+
+    class NearestFirstStrategy {
+        +findSpot(List~ParkingFloor~, VehicleSize) ParkingSpot
+    }
+
+    class ParkingLot {
+        -ParkingLot instance
+        -List~ParkingFloor~ floors
+        -FeeStrategy feeStrategy
+        -SpotAllocationStrategy allocationStrategy
+        +getInstance() ParkingLot
+        +parkVehicle(Vehicle) ParkingTicket
+        +unparkVehicle(String) double
+    }
+
+    Vehicle <|-- Bike
+    Vehicle <|-- Car
+    Vehicle <|-- Truck
+    Vehicle --> VehicleSize
+    ParkingSpot --> VehicleSize
+    ParkingSpot --> Vehicle
+    ParkingFloor *-- ParkingSpot
+    ParkingTicket --> Vehicle
+    ParkingTicket --> ParkingSpot
+    FeeStrategy <|.. HourlyFeeStrategy
+    FeeStrategy <|.. FlatRateFeeStrategy
+    SpotAllocationStrategy <|.. NearestFirstStrategy
+    ParkingLot *-- ParkingFloor
+    ParkingLot --> FeeStrategy
+    ParkingLot --> SpotAllocationStrategy
+    ParkingLot --> ParkingTicket
 ```
 
-### Rules and scope
+## Complexity Analysis
 
-Spot IDs can include floor numbers. A plate can hold one active ticket. The minimum charge is one hour, and even a fraction of the next hour rounds up.
+| Operation | Time | Extra space | Assumptions |
+|---|---|---|---|
+| Find a spot | $O(S)$ | $O(1)$ | Scan up to S spots in allocation order. |
+| Calculate a flat fee | $O(1)$ | $O(1)$ | One policy invocation for a known ticket. |
 
-## Complexity and Trade-offs
-
-A synchronized O(S) scan over S spots makes allocation deterministic. Separate free sets by size would speed allocation while adding bookkeeping on exit.
-
-## Extensions
-
-EV-only bays, metered energy and occupancy-based surge pricing.
-
-Rates are locked at entry. A scan chooses the smallest eligible bay. Charging uses whole metered units and is added once at exit.
-
-## Concurrency and Thread Safety
-
-A garage monitor covers availability, fee quotation and ticket closure. Each exit consumes the active ticket exactly once.
-
-## Test Coverage
-
-- **Behavior**  [`allocationAndBilling`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java), [`raceForLastSpace`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java), [`exactHour`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java), [`evOnly`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java), [`surge`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java), [`policySelection`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java)
-- **Concurrency**  [`singleExit`](./src/main/java/com/systemdesign/lld/parkinglot/concurrency/ConcurrencyDemo.java)
+---
 
 ## Project Layout
 
-**Entry points**
+```text
+design-parking-lot/
+├── README.md
+└── src/
+    ├── main/java/com/systemdesign/lld/parkinglot/
+    │   ├── enums/
+    │   │   └── VehicleSize.java              # SMALL, MEDIUM, LARGE
+    │   ├── exceptions/
+    │   │   └── ParkingException.java         # Allocation and ticket errors
+    │   ├── models/
+    │   │   ├── Bike.java                     # Specializes Vehicle
+    │   │   ├── Car.java                      # Specializes Vehicle
+    │   │   ├── ParkingFloor.java             # initializeSpots(), findAvailableSpot()
+    │   │   ├── ParkingSpot.java              # canFitVehicle(), parkVehicle()
+    │   │   ├── ParkingTicket.java            # ticketId, vehicle, spot, entryTime
+    │   │   ├── Truck.java                    # Specializes Vehicle
+    │   │   └── Vehicle.java                  # licensePlate, size
+    │   ├── strategies/
+    │   │   ├── BestFitStrategy.java          # SpotAllocationStrategy · findSpot()
+    │   │   ├── FeeStrategy.java              # calculateFee()
+    │   │   ├── FlatRateFeeStrategy.java      # FeeStrategy · calculateFee()
+    │   │   ├── HourlyFeeStrategy.java        # FeeStrategy · calculateFee()
+    │   │   ├── NearestFirstStrategy.java     # SpotAllocationStrategy · findSpot()
+    │   │   ├── SpotAllocationStrategy.java   # Choose a compatible spot
+    │   │   └── VehicleBasedFeeStrategy.java  # FeeStrategy · calculateFee()
+    │   ├── ParkingLot.java                   # initialize(), parkVehicle()
+    │   └── ParkingLotDemo.java               # Run the course scenarios
+    └── test/java/com/systemdesign/lld/parkinglot/
+        └── ParkingLotTest.java               # Spot sizing and release
+```
 
-- [`ParkingLot.java`](./src/main/java/com/systemdesign/lld/parkinglot/ParkingLot.java)
-- [`ParkingLotDemo.java`](./src/main/java/com/systemdesign/lld/parkinglot/ParkingLotDemo.java)
+<details>
+<summary>Browse source files</summary>
 
-**concurrency**
+| Folder | Source files |
+|---|---|
+| `enums` | [VehicleSize.java](./src/main/java/com/systemdesign/lld/parkinglot/enums/VehicleSize.java) |
+| `exceptions` | [ParkingException.java](./src/main/java/com/systemdesign/lld/parkinglot/exceptions/ParkingException.java) |
+| `models` | [Bike.java](./src/main/java/com/systemdesign/lld/parkinglot/models/Bike.java) · [Car.java](./src/main/java/com/systemdesign/lld/parkinglot/models/Car.java) · [ParkingFloor.java](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingFloor.java) · [ParkingSpot.java](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingSpot.java) · [ParkingTicket.java](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingTicket.java) · [Truck.java](./src/main/java/com/systemdesign/lld/parkinglot/models/Truck.java) · [Vehicle.java](./src/main/java/com/systemdesign/lld/parkinglot/models/Vehicle.java) |
+| `strategies` | [BestFitStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/BestFitStrategy.java) · [FeeStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/FeeStrategy.java) · [FlatRateFeeStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/FlatRateFeeStrategy.java) · [HourlyFeeStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/HourlyFeeStrategy.java) · [NearestFirstStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/NearestFirstStrategy.java) · [SpotAllocationStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/SpotAllocationStrategy.java) · [VehicleBasedFeeStrategy.java](./src/main/java/com/systemdesign/lld/parkinglot/strategies/VehicleBasedFeeStrategy.java) |
+| Main | [ParkingLot.java](./src/main/java/com/systemdesign/lld/parkinglot/ParkingLot.java) · [ParkingLotDemo.java](./src/main/java/com/systemdesign/lld/parkinglot/ParkingLotDemo.java) |
+| Local test | [ParkingLotTest.java](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java) |
 
-- [`ConcurrencyDemo.java`](./src/main/java/com/systemdesign/lld/parkinglot/concurrency/ConcurrencyDemo.java)
+</details>
 
-**enums**
-
-- [`VehicleSize.java`](./src/main/java/com/systemdesign/lld/parkinglot/enums/VehicleSize.java)
-
-**exceptions**
-
-- [`ParkingException.java`](./src/main/java/com/systemdesign/lld/parkinglot/exceptions/ParkingException.java)
-
-**extensions**
-
-- [`ParkingGarage.java`](./src/main/java/com/systemdesign/lld/parkinglot/extensions/ParkingGarage.java)
-- [`Tariff.java`](./src/main/java/com/systemdesign/lld/parkinglot/extensions/Tariff.java)
-
-**models**
-
-- [`Bike.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/Bike.java)
-- [`Car.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/Car.java)
-- [`ParkingFloor.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingFloor.java)
-- [`ParkingSpot.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingSpot.java)
-- [`ParkingTicket.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/ParkingTicket.java)
-- [`Truck.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/Truck.java)
-- [`Vehicle.java`](./src/main/java/com/systemdesign/lld/parkinglot/models/Vehicle.java)
-
-**strategies**
-
-- [`BestFitStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/BestFitStrategy.java)
-- [`FeeStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/FeeStrategy.java)
-- [`FlatRateFeeStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/FlatRateFeeStrategy.java)
-- [`HourlyFeeStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/HourlyFeeStrategy.java)
-- [`NearestFirstStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/NearestFirstStrategy.java)
-- [`SpotAllocationStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/SpotAllocationStrategy.java)
-- [`VehicleBasedFeeStrategy.java`](./src/main/java/com/systemdesign/lld/parkinglot/strategies/VehicleBasedFeeStrategy.java)
-
-**tests**
-
-- [`ParkingLotTest.java`](./src/test/java/com/systemdesign/lld/parkinglot/ParkingLotTest.java)
+---
 
 ## Quickstart
 
-From the project directory, run these commands with JDK 25.
+[Code Implementation](https://algomaster.io/learn/low-level-design/design-parking-lot#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-parking-lot#5-run-and-test)
+
+From this folder, run the local check for **spot sizing and release** and then the course demo with JDK 25.
 
 ```bash
-javac -Xlint:all -Werror -d out $(find src -name '*.java')
-java -cp out com.systemdesign.lld.parkinglot.ParkingLotTest
-java -cp out com.systemdesign.lld.parkinglot.ParkingLotDemo
-java -cp out com.systemdesign.lld.parkinglot.concurrency.ConcurrencyDemo
+classes="$(mktemp -d)"
+find src -name '*.java' -print > "$classes/sources"
+javac -encoding UTF-8 -d "$classes" @"$classes/sources"
+java -ea -cp "$classes" com.systemdesign.lld.parkinglot.ParkingLotTest
+java -cp "$classes" com.systemdesign.lld.parkinglot.ParkingLotDemo
 ```
 
-### Verified Output
+<details>
+<summary>Sample output from one run</summary>
 
 ```text
-  [PASS] allocationAndBilling
-  [PASS] raceForLastSpace
-  [PASS] exactHour
-  [PASS] evOnly
-  [PASS] surge
-  [PASS] singleExit
-  [PASS] policySelection
-Results: 7 passed, 0 failed
-First hour plus four charging units = 160
-ParkingTicket[id=1, plate=C, spot=1-A, entered=1970-01-01T00:00:00Z]
-Verified singleExit
+Passed — Spot sizing and release
+
+===== PARKING AVAILABILITY =====
+Floor 1: SMALL=2, MEDIUM=2, LARGE=1
+Floor 2: SMALL=1, MEDIUM=1, LARGE=1
+================================
+
+========== SCENARIO 1: Park Vehicles (Nearest First) ==========
+Parked Bike[KA-01-1111] at spot F1-S001. Ticket: b220f0ef
+Parked Car[KA-02-2222] at spot F1-M001. Ticket: 21b0df0c
+Parked Truck[KA-03-3333] at spot F1-L001. Ticket: 9c01fdd4
+
+===== PARKING AVAILABILITY =====
+Floor 1: SMALL=1, MEDIUM=1, LARGE=0
+Floor 2: SMALL=1, MEDIUM=1, LARGE=1
+================================
+
+========== SCENARIO 2: Park With Best Fit ==========
+Parked Car[KA-04-4444] at spot F1-M002. Ticket: e128bcb7
+
+========== SCENARIO 3: Unpark Vehicles ==========
+Unparked Bike[KA-01-1111] from spot F1-S001. Fee: $10.00
+Unparked Car[KA-02-2222] from spot F1-M001. Fee: $10.00
+
+===== PARKING AVAILABILITY =====
+Floor 1: SMALL=2, MEDIUM=1, LARGE=0
+Floor 2: SMALL=1, MEDIUM=1, LARGE=1
+================================
+
+========== SCENARIO 4: No Spot Available ==========
+Parked Truck[KA-05-5555] at spot F2-L001. Ticket: 8d508b13
+Caught expected error: No available spot for vehicle size: LARGE
 ```
+
+</details>
+
+---
+
+## Concurrency and Thread Safety
+
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-parking-lot#6-concurrency-and-thread-safety)
+
+A candidate spot can become occupied during allocation. `ParkingSpot` guards the claim and release. Keep ticket creation consistent with the successful claim.
+
+<details>
+<summary>Concurrency snippets · read in context</summary>
+
+```java
+public synchronized void parkVehicle(Vehicle vehicle) {
+    if (!isAvailable()) {
+        throw new ParkingException("Spot " + spotId + " is already occupied");
+    }
+
+    this.parkedVehicle = vehicle;
+}
+```
+
+```java
+public double unparkVehicle(String ticketId) {
+
+    ParkingTicket ticket = activeTickets.remove(ticketId);
+    if (ticket == null) {
+        throw new ParkingException("Invalid ticket: " + ticketId);
+    }
+    ticket.setExitTime(java.time.LocalDateTime.now());
+    double fee = feeStrategy.calculateFee(ticket);
+    ticket.getSpot().unparkVehicle();
+    return fee;
+}
+```
+
+```java
+public class ParkingSpot {
+
+    private volatile Vehicle parkedVehicle;
+
+    public boolean isAvailable() {
+        return parkedVehicle == null;
+    }
+
+}
+```
+
+</details>
+
+---
+
+## Extensions
+
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-parking-lot#7-extensions)
+
+These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+
+<details>
+<summary>EV Charging Spots</summary>
+
+```java
+public class EvPreferringStrategy implements SpotAllocationStrategy {
+    @Override
+    public ParkingSpot findSpot(List<ParkingFloor> floors, VehicleSize size) {
+
+        for (ParkingFloor floor : floors) {
+            for (ParkingSpot spot : floor.getSpots()) {
+                if (spot.isAvailable() && spot.canFitVehicle(size) && spot.hasCharger()) {
+                    return spot;
+                }
+            }
+        }
+
+        for (ParkingFloor floor : floors) {
+            ParkingSpot spot = floor.findAvailableSpot(size);
+            if (spot != null) return spot;
+        }
+        return null;
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Dynamic Surge Pricing</summary>
+
+```java
+public class SurgeFeeStrategy implements FeeStrategy {
+    private final FeeStrategy base;
+    private final Supplier<Double> occupancyRatio;
+
+    public SurgeFeeStrategy(FeeStrategy base, Supplier<Double> occupancyRatio) {
+        this.base = base;
+        this.occupancyRatio = occupancyRatio;
+    }
+
+    @Override
+    public double calculateFee(ParkingTicket ticket) {
+        double multiplier = occupancyRatio.get() > 0.8 ? 1.5 : 1.0;
+        return base.calculateFee(ticket) * multiplier;
+    }
+}
+```
+
+</details>

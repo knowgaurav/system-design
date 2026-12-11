@@ -1,9 +1,27 @@
-package com.systemdesign.lld.parkinglot.models;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
+abstract class Vehicle {
+    private final String licensePlate;
+    private final VehicleSize size;
 
-public interface Vehicle {
-    String plate();
+    protected Vehicle(String licensePlate, VehicleSize size) {
+        if (licensePlate == null || licensePlate.trim().isEmpty()) {
+            throw new IllegalArgumentException("License plate cannot be null or empty");
+        }
+        this.licensePlate = licensePlate;
+        this.size = size;
+    }
 
-    VehicleSize size();
+    public String getLicensePlate() {
+        return licensePlate;
+    }
+
+    public VehicleSize getSize() {
+        return size;
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + "[" + licensePlate + "]";
+    }
 }

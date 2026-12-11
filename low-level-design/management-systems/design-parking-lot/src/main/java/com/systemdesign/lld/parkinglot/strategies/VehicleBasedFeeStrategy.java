@@ -1,15 +1,18 @@
-package com.systemdesign.lld.parkinglot.strategies;
-
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
+package com.systemdesign.lld.parkinglot;
 
 import java.util.Map;
 
-public record VehicleBasedFeeStrategy(Map<VehicleSize, Integer> rates) implements FeeStrategy {
-    public VehicleBasedFeeStrategy {
-        rates = Map.copyOf(rates);
+class VehicleBasedFeeStrategy implements FeeStrategy {
+    private final Map<VehicleSize, Double> ratesPerHour;
+
+    public VehicleBasedFeeStrategy(Map<VehicleSize, Double> ratesPerHour) {
+        this.ratesPerHour = ratesPerHour;
     }
 
-    public long fee(VehicleSize size, long hours) {
-        return Math.multiplyExact(rates.get(size), hours);
+    @Override
+    public double calculateFee(ParkingTicket ticket) {
+        VehicleSize size = ticket.getVehicle().getSize();
+        double rate = ratesPerHour.getOrDefault(size, 0.0);
+        return ticket.getDurationInHours() * rate;
     }
 }

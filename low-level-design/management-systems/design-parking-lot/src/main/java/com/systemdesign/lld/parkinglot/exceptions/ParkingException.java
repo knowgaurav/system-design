@@ -1,8 +1,6 @@
-package com.systemdesign.lld.parkinglot.exceptions;
+package com.systemdesign.lld.parkinglot;
 
-public final class ParkingException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class ParkingException extends RuntimeException {
     public ParkingException(String message) {
         super(message);
     }

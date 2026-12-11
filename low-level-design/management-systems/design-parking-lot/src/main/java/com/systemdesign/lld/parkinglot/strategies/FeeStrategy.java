@@ -1,8 +1,5 @@
-package com.systemdesign.lld.parkinglot.strategies;
+package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
-
-@FunctionalInterface
-public interface FeeStrategy {
-    long fee(VehicleSize size, long hours);
+interface FeeStrategy {
+    double calculateFee(ParkingTicket ticket);
 }

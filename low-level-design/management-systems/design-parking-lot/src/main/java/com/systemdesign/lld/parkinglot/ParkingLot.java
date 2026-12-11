@@ -1,99 +1,126 @@
 package com.systemdesign.lld.parkinglot;
 
-import com.systemdesign.lld.parkinglot.enums.VehicleSize;
-import com.systemdesign.lld.parkinglot.exceptions.ParkingException;
-import com.systemdesign.lld.parkinglot.models.ParkingSpot;
-import com.systemdesign.lld.parkinglot.models.ParkingTicket;
-import com.systemdesign.lld.parkinglot.models.Vehicle;
-import com.systemdesign.lld.parkinglot.strategies.SpotAllocationStrategy;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.Predicate;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Allocates the smallest available bay that fits, breaking ties by spot id. */
-public final class ParkingLot {
-    private final Map<String, VehicleSize> spaces = new TreeMap<>();
-    private final Map<String, ParkingTicket> active = new HashMap<>();
-    private final Set<String> occupied = new HashSet<>();
-    private final int hourlyRate;
-    private long sequence;
+class ParkingLot {
+    private static volatile ParkingLot instance;
+    private static final Object lock = new Object();
 
-    public ParkingLot(int hourlyRate) {
-        if (hourlyRate < 0) {
-            throw new IllegalArgumentException("Invalid rate");
-        }
-        this.hourlyRate = hourlyRate;
+    private List<ParkingFloor> floors;
+    private final Map<String, ParkingTicket> activeTickets;
+    private FeeStrategy feeStrategy;
+    private SpotAllocationStrategy allocationStrategy;
+
+    private ParkingLot() {
+        this.activeTickets = new ConcurrentHashMap<>();
     }
 
-    public synchronized void addSpot(String id, VehicleSize size) {
-        if (id.isBlank() || spaces.putIfAbsent(id, Objects.requireNonNull(size)) != null) {
-            throw new IllegalArgumentException("Invalid spot");
+    public static ParkingLot getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new ParkingLot();
+                }
+            }
         }
+        return instance;
     }
 
-    public synchronized ParkingTicket park(String plate, VehicleSize size, Instant now) {
-        return park(plate, size, now, id -> true);
+    public void initialize(List<ParkingFloor> floors,
+                          FeeStrategy feeStrategy,
+                          SpotAllocationStrategy allocationStrategy) {
+        this.floors = floors;
+        this.feeStrategy = feeStrategy;
+        this.allocationStrategy = allocationStrategy;
     }
 
-    public synchronized ParkingTicket park(
-            String plate, VehicleSize size, Instant now, Predicate<String> allowed) {
-        if (plate.isBlank() || active.containsKey(plate)) {
-            throw new IllegalArgumentException("Invalid plate");
+    public ParkingTicket parkVehicle(Vehicle vehicle) {
+        ParkingSpot spot;
+
+        while (true) {
+
+            spot = allocationStrategy.findSpot(floors, vehicle.getSize());
+
+            if (spot == null) {
+                throw new ParkingException("No available spot for vehicle size: " +
+                    vehicle.getSize());
+            }
+
+            try {
+                spot.parkVehicle(vehicle);
+                break;
+            } catch (ParkingException e) {
+
+            }
         }
-        String spot =
-                spaces.entrySet().stream()
-                        .filter(
-                                e ->
-                                        allowed.test(e.getKey())
-                                                && !occupied.contains(e.getKey())
-                                                && e.getValue().compareTo(size) >= 0)
-                        .min(Map.Entry.comparingByValue())
-                        .orElseThrow(() -> new IllegalStateException("Full"))
-                        .getKey();
-        ParkingTicket ticket =
-                new ParkingTicket(++sequence, plate, spot, Objects.requireNonNull(now));
-        occupied.add(spot);
-        active.put(plate, ticket);
+
+        String ticketId = UUID.randomUUID().toString().substring(0, 8);
+        ParkingTicket ticket = new ParkingTicket(ticketId, vehicle, spot);
+        activeTickets.put(ticketId, ticket);
+
+        System.out.println("Parked " + vehicle + " at spot " + spot.getSpotId() +
+            ". Ticket: " + ticketId);
+
         return ticket;
     }
 
-    public synchronized long leave(ParkingTicket ticket, Instant now) {
-        return leave(ticket, now, hourlyRate, 0);
-    }
+    public double unparkVehicle(String ticketId) {
 
-    public synchronized long leave(ParkingTicket ticket, Instant now, int rate, long extra) {
-        if (rate < 0 || extra < 0) {
-            throw new IllegalArgumentException();
+        ParkingTicket ticket = activeTickets.remove(ticketId);
+
+        if (ticket == null) {
+            throw new ParkingException("Invalid ticket: " + ticketId);
         }
-        if (!ticket.equals(active.get(ticket.plate())) || now.isBefore(ticket.entered())) {
-            throw new IllegalArgumentException("Invalid exit");
-        }
-        Duration elapsed = Duration.between(ticket.entered(), now);
-        long hours = elapsed.toHours();
-        if (elapsed.compareTo(Duration.ofHours(hours)) > 0) {
-            hours++;
-        }
-        long fee = Math.addExact(extra, Math.multiplyExact(Math.max(1, hours), rate));
-        occupied.remove(ticket.spot());
-        active.remove(ticket.plate());
+
+        ticket.setExitTime(java.time.LocalDateTime.now());
+        double fee = feeStrategy.calculateFee(ticket);
+
+        ticket.getSpot().unparkVehicle();
+
+        System.out.printf("Unparked %s from spot %s. Fee: $%.2f%n",
+            ticket.getVehicle(), ticket.getSpot().getSpotId(), fee);
+
         return fee;
     }
 
-    public synchronized ParkingTicket park(
-            Vehicle vehicle, Instant now, SpotAllocationStrategy policy) {
-        var free =
-                spaces.entrySet().stream()
-                        .filter(e -> !occupied.contains(e.getKey()))
-                        .map(e -> new ParkingSpot(e.getKey(), e.getValue()))
-                        .toList();
-        var spot = policy.choose(free, vehicle).orElseThrow(() -> new ParkingException("No spot"));
-        return park(vehicle.plate(), vehicle.size(), now, spot.id()::equals);
+    public void displayAvailability() {
+        System.out.println("\n===== PARKING AVAILABILITY =====");
+        for (ParkingFloor floor : floors) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Floor ").append(floor.getFloorNumber()).append(": ");
+
+            for (VehicleSize size : VehicleSize.values()) {
+                int count = 0;
+                for (ParkingSpot spot : floor.getSpots()) {
+                    if (spot.isAvailable() && spot.getSize() == size) {
+                        count++;
+                    }
+                }
+                sb.append(size).append("=").append(count);
+                if (size.ordinal() < VehicleSize.values().length - 1) {
+                    sb.append(", ");
+                }
+            }
+            System.out.println(sb);
+        }
+        System.out.println("================================\n");
+    }
+
+    public void setFeeStrategy(FeeStrategy feeStrategy) {
+        this.feeStrategy = feeStrategy;
+    }
+
+    public void setAllocationStrategy(SpotAllocationStrategy allocationStrategy) {
+        this.allocationStrategy = allocationStrategy;
+    }
+
+    public static void resetInstance() {
+        synchronized (lock) {
+            instance = null;
+        }
     }
 }
