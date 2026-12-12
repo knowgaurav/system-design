@@ -4,7 +4,7 @@
 
 `LibraryItem` describes a catalog entry. `BookCopy` gives a particular copy its own identity and `ItemState`. `TransactionService` records who borrowed it and when it is due.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-library-management-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Checking out one copy of *The Hobbit* drops availability from two to one. Return
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -225,7 +225,7 @@ design-library-management-system/
     │   │   ├── SearchByAuthorStrategy.java  # SearchStrategy · search()
     │   │   ├── SearchByTitleStrategy.java   # SearchStrategy · search()
     │   │   └── SearchStrategy.java          # search()
-    │   ├── LibraryManagementDemo.java       # Run the course scenarios
+    │   ├── LibraryManagementDemo.java       # Run the demo scenarios
     │   └── LibraryManagementSystem.java     # addItem(), addMember()
     └── test/java/com/systemdesign/lld/library/
         └── LibraryTest.java                 # Copy availability during a loan
@@ -251,9 +251,7 @@ design-library-management-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-library-management-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-library-management-system#5-run-and-test)
-
-From this folder, run the local check for **copy availability during a loan** and then the course demo with JDK 25.
+From this folder, run the local check for **copy availability during a loan** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -343,8 +341,6 @@ ID: B002, Title: Dune, Author/Publisher: Frank Herbert, Available: 0
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-library-management-system#6-concurrency-and-thread-safety)
-
 Two members can request the same copy. Recheck its state before committing a loan. A return and a queued hold must agree about who has the next claim.
 
 <details>
@@ -389,9 +385,7 @@ class BookCopy {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-library-management-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Overdue Fines</summary>
