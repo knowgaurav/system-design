@@ -4,7 +4,7 @@
 
 `RestaurantManagementSystemFacade` coordinates seating, orders and billing. Each `OrderItem` progresses independently. `BillDecorator` layers tax and service charges over the base amount.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-restaurant-management-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Order items drive kitchen updates. At billing, the 8% tax and service charge pro
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -234,7 +234,7 @@ design-restaurant-management-system/
     │   │   ├── PreparingState.java                # OrderItemState · next()
     │   │   ├── ReadyForPickupState.java           # OrderItemState · next()
     │   │   └── ServedState.java                   # OrderItemState · next()
-    │   ├── RestaurantManagementSystemDemo.java    # Run the course scenarios
+    │   ├── RestaurantManagementSystemDemo.java    # Run the demo scenarios
     │   └── RestaurantManagementSystemFacade.java  # addTable(), addWaiter()
     └── test/java/com/systemdesign/lld/restaurant/
         └── RestaurantTest.java                    # Table occupancy and capacity
@@ -259,9 +259,7 @@ design-restaurant-management-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-restaurant-management-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-restaurant-management-system#5-run-and-test)
-
-From this folder, run the local check for **table occupancy and capacity** and then the course demo with JDK 25.
+From this folder, run the local check for **table occupancy and capacity** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -313,8 +311,6 @@ Total: $23.90
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-restaurant-management-system#6-concurrency-and-thread-safety)
-
 Atomic counters assign identifiers. Reserving a table and updating an order require separate coordination. Avoid charging for an item while another thread cancels it.
 
 <details>
@@ -356,9 +352,7 @@ class Order {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-restaurant-management-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Table Reservations and Pre-Booking</summary>
