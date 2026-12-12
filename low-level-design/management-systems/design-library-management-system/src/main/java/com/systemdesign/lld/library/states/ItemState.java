@@ -1,7 +1,7 @@
-package com.systemdesign.lld.library.states;
+package com.systemdesign.lld.library;
 
-public interface ItemState {
-    String name();
-
-    boolean allows(ItemState next);
+interface ItemState {
+    void checkout(BookCopy copy, Member member);
+    void returnItem(BookCopy copy);
+    void placeHold(BookCopy copy, Member member);
 }

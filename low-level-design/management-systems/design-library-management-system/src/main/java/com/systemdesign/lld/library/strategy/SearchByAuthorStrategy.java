@@ -1,11 +1,13 @@
-package com.systemdesign.lld.library.strategy;
+package com.systemdesign.lld.library;
 
-import com.systemdesign.lld.library.entities.BookCopy;
+import java.util.List;
+import java.util.stream.Collectors;
 
-import java.util.Locale;
-
-public final class SearchByAuthorStrategy implements SearchStrategy {
-    public boolean matches(BookCopy book, String term) {
-        return book.author().toLowerCase(Locale.ROOT).contains(term.toLowerCase(Locale.ROOT));
+class SearchByAuthorStrategy implements SearchStrategy {
+    @Override
+    public List<LibraryItem> search(String query, List<LibraryItem> items) {
+        return items.stream()
+                .filter(item -> item.getAuthorOrPublisher().toLowerCase().contains(query.toLowerCase()))
+                .collect(Collectors.toList());
     }
 }

@@ -1,9 +1,13 @@
-package com.systemdesign.lld.library.entities;
+package com.systemdesign.lld.library;
 
-import com.systemdesign.lld.library.enums.ItemType;
+class Book extends LibraryItem {
+    private final String author;
 
-public record Book(String title, String author) implements LibraryItem {
-    public ItemType type() {
-        return ItemType.BOOK;
+    public Book(String id, String title, String author) {
+        super(id, title);
+        this.author = author;
     }
+
+    @Override
+    public String getAuthorOrPublisher() { return author; }
 }

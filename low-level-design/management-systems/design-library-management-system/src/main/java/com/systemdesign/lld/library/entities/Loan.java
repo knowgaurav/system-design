@@ -1,5 +1,19 @@
-package com.systemdesign.lld.library.entities;
+package com.systemdesign.lld.library;
 
 import java.time.LocalDate;
 
-public record Loan(BookCopy copy, String member, LocalDate borrowed, LocalDate due) {}
+class Loan {
+    private final BookCopy copy;
+    private final Member member;
+    private final LocalDate checkoutDate;
+
+    public Loan(BookCopy copy, Member member) {
+        this.copy = copy;
+        this.member = member;
+        this.checkoutDate = LocalDate.now();
+    }
+
+    public BookCopy getCopy() { return copy; }
+    public Member getMember() { return member; }
+    public LocalDate getCheckoutDate() { return checkoutDate; }
+}

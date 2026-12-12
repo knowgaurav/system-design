@@ -1,107 +1,78 @@
 package com.systemdesign.lld.library;
 
-import com.systemdesign.lld.library.entities.BookCopy;
-import com.systemdesign.lld.library.entities.Loan;
-import com.systemdesign.lld.library.extensions.FinePolicy;
-import com.systemdesign.lld.library.services.TransactionService;
-import com.systemdesign.lld.library.states.AvailableState;
-import com.systemdesign.lld.library.states.CheckedOutState;
-import com.systemdesign.lld.library.states.ItemState;
-import com.systemdesign.lld.library.states.OnHoldState;
-import com.systemdesign.lld.library.strategy.SearchStrategy;
-
-import java.time.LocalDate;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-public final class LibraryManagementSystem {
-    private final TransactionService catalog;
-    private final FinePolicy fines;
-    private final int days;
-    private final Map<String, Deque<String>> queues = new HashMap<>();
-    private final Map<String, Set<String>> authors = new HashMap<>();
-    private final Map<String, Integer> licenses = new HashMap<>();
-    private final Map<String, Map<String, LocalDate>> digital = new HashMap<>();
+class LibraryManagementSystem {
+    private static final LibraryManagementSystem INSTANCE = new LibraryManagementSystem();
+    private final Map<String, LibraryItem> catalog = new HashMap<>();
+    private final Map<String, Member> members = new HashMap<>();
+    private final Map<String, BookCopy> copies = new HashMap<>();
 
-    public LibraryManagementSystem(int days, int limit, FinePolicy fines) {
-        catalog = new TransactionService(days, limit);
-        this.days = days;
-        this.fines = fines;
-    }
+    private LibraryManagementSystem() {}
+    public static LibraryManagementSystem getInstance() { return INSTANCE; }
 
-    public synchronized void add(BookCopy book) {
-        catalog.add(book);
-    }
-
-    public synchronized void hold(String code, String member) {
-        if (member.isBlank()) {
-            throw new IllegalArgumentException();
+    public List<BookCopy> addItem(ItemType type, String id, String title, String author, int numCopies) {
+        List<BookCopy> bookCopies = new ArrayList<>();
+        LibraryItem item = ItemFactory.createItem(type, id, title, author);
+        catalog.put(id, item);
+        for (int i = 0; i < numCopies; i++) {
+            String copyId = id + "-c" + (i + 1);
+            BookCopy copy = new BookCopy(copyId, item);
+            copies.put(copyId, copy);
+            bookCopies.add(copy);
         }
-        var q = queues.computeIfAbsent(code, k -> new ArrayDeque<>());
-        if (!q.contains(member)) {
-            q.add(member);
+        System.out.println("Added " + numCopies + " copies of '" + title + "'");
+        return bookCopies;
+    }
+
+    public Member addMember(String id, String name) {
+        Member member = new Member(id, name);
+        members.put(id, member);
+        return member;
+    }
+
+    public void checkout(String memberId, String copyId) {
+        Member member = members.get(memberId);
+        BookCopy copy = copies.get(copyId);
+        if (member != null && copy != null) {
+            copy.checkout(member);
+        } else {
+            System.out.println("Error: Invalid member or copy ID.");
         }
     }
 
-    public synchronized Loan borrow(String code, String member, LocalDate date) {
-        var queue = queues.get(code);
-        if (queue != null && !queue.isEmpty() && !queue.element().equals(member)) {
-            throw new IllegalStateException("Reserved");
+    public void returnItem(String copyId) {
+        BookCopy copy = copies.get(copyId);
+        if (copy != null) {
+            copy.returnItem();
+        } else {
+            System.out.println("Error: Invalid copy ID.");
         }
-        Loan loan = catalog.borrow(code, member, date);
-        if (queue != null) {
-            queue.poll();
+    }
+
+    public void placeHold(String memberId, String itemId) {
+        Member member = members.get(memberId);
+        LibraryItem item = catalog.get(itemId);
+        if (member != null && item != null) {
+
+            item.getCopies().stream()
+                    .filter(c -> !c.isAvailable())
+                    .findFirst()
+                    .ifPresent(copy -> copy.placeHold(member));
         }
-        authors.computeIfAbsent(member, k -> new HashSet<>()).add(loan.copy().author());
-        return loan;
     }
 
-    public synchronized long checkIn(String code, LocalDate date) {
-        return fines.charge(catalog.checkIn(code, date));
+    public List<LibraryItem> search(String query, SearchStrategy strategy) {
+        return strategy.search(query, new ArrayList<>(catalog.values()));
     }
 
-    public synchronized List<BookCopy> recommend(String member) {
-        return catalog.available("").stream()
-                .filter(b -> authors.getOrDefault(member, Set.of()).contains(b.author()))
-                .filter(
-                        b ->
-                                !queues.containsKey(b.barcode())
-                                        || queues.get(b.barcode()).isEmpty()
-                                        || member.equals(queues.get(b.barcode()).peek()))
-                .toList();
-    }
-
-    public synchronized void license(String title, int count) {
-        if (count < 1) {
-            throw new IllegalArgumentException();
-        }
-        licenses.put(title, count);
-    }
-
-    public synchronized LocalDate download(String title, String member, LocalDate now) {
-        var loans = digital.computeIfAbsent(title, k -> new HashMap<>());
-        loans.values().removeIf(d -> !d.isAfter(now));
-        if (!loans.containsKey(member) && loans.size() >= licenses.getOrDefault(title, 0)) {
-            throw new IllegalStateException("License limit");
-        }
-        return loans.computeIfAbsent(member, k -> now.plusDays(days));
-    }
-
-    public synchronized List<BookCopy> search(SearchStrategy by, String query) {
-        return catalog.available("").stream().filter(b -> by.matches(b, query)).toList();
-    }
-
-    public synchronized ItemState state(String code) {
-        if (catalog.available("").stream().noneMatch(b -> b.barcode().equals(code))) {
-            return new CheckedOutState();
-        }
-        return queues.containsKey(code) && !queues.get(code).isEmpty()
-                ? new OnHoldState()
-                : new AvailableState();
+    public void printCatalog() {
+        System.out.println("\n--- Library Catalog ---");
+        catalog.values().forEach(item -> System.out.printf("ID: %s, Title: %s, Author/Publisher: %s, Available: %d\n",
+                item.getId(), item.getTitle(), item.getAuthorOrPublisher(), item.getAvailableCopyCount()));
+        System.out.println("-----------------------\n");
     }
 }

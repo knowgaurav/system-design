@@ -1,8 +1,7 @@
-package com.systemdesign.lld.library.strategy;
+package com.systemdesign.lld.library;
 
-import com.systemdesign.lld.library.entities.BookCopy;
+import java.util.List;
 
-@FunctionalInterface
-public interface SearchStrategy {
-    boolean matches(BookCopy book, String term);
+interface SearchStrategy {
+    List<LibraryItem> search(String query, List<LibraryItem> items);
 }

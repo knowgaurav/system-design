@@ -1,11 +1,13 @@
-package com.systemdesign.lld.library.entities;
+package com.systemdesign.lld.library;
 
-import com.systemdesign.lld.library.enums.ItemType;
+class Magazine extends LibraryItem {
+    private final String publisher;
 
-import java.time.YearMonth;
-
-public record Magazine(String title, String author, YearMonth issue) implements LibraryItem {
-    public ItemType type() {
-        return ItemType.MAGAZINE;
+    public Magazine(String id, String title, String publisher) {
+        super(id, title);
+        this.publisher = publisher;
     }
+
+    @Override
+    public String getAuthorOrPublisher() { return publisher; }
 }

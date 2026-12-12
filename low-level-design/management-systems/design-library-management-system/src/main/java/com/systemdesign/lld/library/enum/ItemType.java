@@ -1,6 +1,6 @@
-package com.systemdesign.lld.library.enums;
+package com.systemdesign.lld.library;
 
-public enum ItemType {
+enum ItemType {
     BOOK,
     MAGAZINE
 }
