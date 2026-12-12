@@ -1,13 +1,20 @@
-package com.systemdesign.lld.restaurant.decorators;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.models.BillComponent;
+class TaxDecorator extends BillDecorator {
+    private final double taxRate;
 
-public final class TaxDecorator extends BillDecorator {
-    public TaxDecorator(BillComponent bill) {
-        super(bill);
+    public TaxDecorator(BillComponent component, double taxRate) {
+        super(component);
+        this.taxRate = taxRate;
     }
 
-    protected int percent() {
-        return 5;
+    @Override
+    public double calculateTotal() {
+        return super.calculateTotal() * (1 + taxRate);
+    }
+
+    @Override
+    public String getDescription() {
+        return super.getDescription() + ", Tax @" + (taxRate * 100) + "%";
     }
 }

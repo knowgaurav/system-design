@@ -1,41 +1,40 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.extensions.Dish;
-import com.systemdesign.lld.restaurant.observer.OrderObserver;
-import com.systemdesign.lld.restaurant.states.OrderItemState;
-import com.systemdesign.lld.restaurant.states.OrderedState;
-
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
-public final class OrderItem {
-    private final Dish dish;
-    private OrderItemState state = new OrderedState();
-    private final List<OrderObserver> observers = new CopyOnWriteArrayList<>();
+class OrderItem {
+    private final MenuItem menuItem;
+    private final Order order;
+    private final int quantity;
+    private OrderItemState state;
+    private final List<OrderObserver> observers = new ArrayList<>();
 
-    public OrderItem(Dish dish) {
-        this.dish = dish;
+    public OrderItem(MenuItem menuItem, Order order, int quantity) {
+        this.menuItem = menuItem;
+        this.order = order;
+        this.quantity = quantity;
+        this.state = new OrderedState();
     }
 
-    public Dish dish() {
-        return dish;
+    public void nextState() {
+        state.next(this);
     }
 
-    public synchronized OrderItemState state() {
-        return state;
+    public void setState(OrderItemState state) {
+        this.state = state;
+        System.out.println("Item '" + menuItem.getName() + "' state changed to: " + state.getStatus());
     }
 
-    public void observe(OrderObserver observer) {
+    public void addObserver(OrderObserver observer) {
         observers.add(observer);
     }
 
-    public void advance(OrderItemState next) {
-        synchronized (this) {
-            if (!state.allows(next)) {
-                throw new IllegalStateException();
-            }
-            state = next;
-        }
-        observers.forEach(o -> o.changed(this));
+    public void notifyObservers() {
+        new ArrayList<>(observers).forEach(observer -> observer.update(this));
     }
+
+    public MenuItem getMenuItem() { return menuItem; }
+    public Order getOrder() { return order; }
+    public int getQuantity() { return quantity; }
 }

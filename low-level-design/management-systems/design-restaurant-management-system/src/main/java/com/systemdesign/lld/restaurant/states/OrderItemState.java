@@ -1,7 +1,6 @@
-package com.systemdesign.lld.restaurant.states;
+package com.systemdesign.lld.restaurant;
 
-public interface OrderItemState {
-    String name();
-
-    boolean allows(OrderItemState next);
+interface OrderItemState {
+    void next(OrderItem item);
+    String getStatus();
 }

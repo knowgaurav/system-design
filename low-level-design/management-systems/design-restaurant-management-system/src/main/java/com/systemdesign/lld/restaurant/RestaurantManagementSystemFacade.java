@@ -1,108 +1,132 @@
 package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.extensions.Discount;
-import com.systemdesign.lld.restaurant.extensions.Dish;
-import com.systemdesign.lld.restaurant.models.Restaurant;
-
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.IntStream;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public final class RestaurantManagementSystemFacade {
-    public record Booking(int table, Instant from, Instant until, String guest) {}
+class RestaurantManagementSystemFacade {
 
-    private final Map<Integer, Integer> tables;
-    private final List<Booking> calendar = new ArrayList<>();
-    private final Map<String, Integer> stock = new HashMap<>();
-    private final Map<Dish, Map<String, Integer>> recipes = new HashMap<>();
-    private final Restaurant kitchen;
-    private final Discount discount;
+    private static final RestaurantManagementSystemFacade INSTANCE = new RestaurantManagementSystemFacade();
+    private final Restaurant restaurant = Restaurant.getInstance();
+    private final AtomicInteger orderIdCounter;
+    private final Map<Integer, Order> orders;
 
-    public RestaurantManagementSystemFacade(Map<Integer, Integer> tables, Discount discount) {
-        this.tables = Map.copyOf(tables);
-        kitchen = new Restaurant(tables);
-        this.discount = discount;
+    private RestaurantManagementSystemFacade() {
+        this.orderIdCounter = new AtomicInteger(1);
+        this.orders = new HashMap<>();
     }
 
-    public synchronized Booking book(String name, int guests, Instant from, Instant until) {
-        if (guests < 1 || !from.isBefore(until)) {
-            throw new IllegalArgumentException();
+    public static RestaurantManagementSystemFacade getInstance() {
+        return INSTANCE;
+    }
+
+    public Table addTable(int id, int capacity) {
+        Table table = new Table(id, capacity);
+        restaurant.addTable(table);
+        return table;
+    }
+
+    public Waiter addWaiter(String id, String name) {
+        Waiter waiter = new Waiter(id, name);
+        restaurant.addWaiter(waiter);
+        return waiter;
+    }
+
+    public Chef addChef(String id, String name) {
+        Chef chef = new Chef(id, name);
+        restaurant.addChef(chef);
+        return chef;
+    }
+
+    public MenuItem addMenuItem(String id, String name, double price) {
+        MenuItem item = new MenuItem(id, name, price);
+        restaurant.getMenu().addItem(item);
+        return item;
+    }
+
+    public Order takeOrder(int tableId, String waiterId, List<String> menuItemIds) {
+        Waiter waiter = restaurant.getWaiter(waiterId);
+        if (waiter == null) {
+            throw new IllegalArgumentException("Invalid waiter ID.");
         }
-        int id =
-                tables.keySet().stream()
-                        .filter(
-                                t ->
-                                        tables.get(t) >= guests
-                                                && calendar.stream()
-                                                        .noneMatch(
-                                                                b ->
-                                                                        b.table == t
-                                                                                && from.isBefore(
-                                                                                        b.until)
-                                                                                && b.from.isBefore(
-                                                                                        until)))
-                        .min(Comparator.<Integer>comparingInt(tables::get).thenComparingInt(t -> t))
-                        .orElseThrow(() -> new IllegalStateException("No table"));
-        var b = new Booking(id, from, until, name);
-        calendar.add(b);
-        return b;
-    }
-
-    private final Set<Booking> seated = new HashSet<>();
-
-    public synchronized void arrive(Booking b, Instant now) {
-        if (!calendar.contains(b)
-                || now.isBefore(b.from)
-                || !now.isBefore(b.until)
-                || seated.contains(b)) {
-            throw new IllegalStateException();
+        Table table = restaurant.getTable(tableId);
+        if (table == null) {
+            throw new IllegalArgumentException("Invalid table ID.");
         }
-        kitchen.seatAt(b.table);
-        seated.add(b);
-    }
 
-    public synchronized void menu(Dish dish, Map<String, Integer> needs) {
-        if (needs.values().stream().anyMatch(n -> n <= 0)) {
-            throw new IllegalArgumentException();
+        if (table.getStatus() != TableStatus.AVAILABLE) {
+            throw new IllegalStateException("Table " + tableId + " is not available.");
         }
-        recipes.put(dish, Map.copyOf(needs));
-    }
+        table.setStatus(TableStatus.OCCUPIED);
+        System.out.println("Table " + tableId + " is now OCCUPIED.");
 
-    public synchronized void supply(String item, int n) {
-        if (n < 1) {
-            throw new IllegalArgumentException();
+        Chef chef = restaurant.getChefs().stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("No chefs available."));
+
+        Order order = new Order(orderIdCounter.getAndIncrement(), tableId);
+
+        List<String> distinctIds = new ArrayList<>();
+        Map<String, Integer> counts = new HashMap<>();
+        for (String itemId : menuItemIds) {
+            if (!counts.containsKey(itemId)) {
+                distinctIds.add(itemId);
+            }
+            counts.merge(itemId, 1, Integer::sum);
         }
-        stock.merge(item, n, Math::addExact);
-    }
+        for (String itemId : distinctIds) {
+            MenuItem menuItem = restaurant.getMenu().getItem(itemId);
+            OrderItem orderItem = new OrderItem(menuItem, order, counts.get(itemId));
 
-    public synchronized void order(int table, Dish dish) {
-        var needs = recipes.get(dish);
-        if (needs == null
-                || needs.entrySet().stream()
-                        .anyMatch(e -> stock.getOrDefault(e.getKey(), 0) < e.getValue())) {
-            throw new IllegalStateException("Unavailable");
+            orderItem.addObserver(waiter);
+            order.addItem(orderItem);
         }
-        kitchen.order(table, dish);
-        needs.forEach((key, n) -> stock.merge(key, -n, Integer::sum));
+        orders.put(order.getOrderId(), order);
+
+        chef.prepareOrder(order);
+
+        return order;
     }
 
-    public synchronized Dish serve(int table) {
-        return kitchen.serve(table);
-    }
-
-    public synchronized List<Long> split(int table, int points, int people) {
-        if (people < 1) {
-            throw new IllegalArgumentException();
+    public void markItemsAsReady(int orderId) {
+        Order order = orders.get(orderId);
+        if (order == null) {
+            throw new IllegalArgumentException("Invalid order ID.");
         }
-        long total = discount.total(kitchen.checkout(table).total(), points);
-        return IntStream.range(0, people)
-                .mapToObj(i -> total / people + (i < total % people ? 1 : 0))
-                .toList();
+        System.out.println("\nChef has finished preparing order " + order.getOrderId());
+
+        order.getOrderItems().forEach(OrderItem::nextState);
+    }
+
+    public void serveOrder(String waiterId, int orderId) {
+        Order order = orders.get(orderId);
+        if (order == null) {
+            throw new IllegalArgumentException("Invalid order ID.");
+        }
+        Waiter waiter = restaurant.getWaiter(waiterId);
+        if (waiter == null) {
+            throw new IllegalArgumentException("Invalid waiter ID.");
+        }
+        waiter.serveOrder(order);
+    }
+
+    public Bill generateBill(int orderId, double taxRate, double serviceCharge) {
+        Order order = orders.get(orderId);
+        if (order == null) {
+            throw new IllegalArgumentException("Invalid order ID.");
+        }
+
+        BillComponent billComponent = new BaseBill(order);
+        billComponent = new TaxDecorator(billComponent, taxRate);
+        billComponent = new ServiceChargeDecorator(billComponent, serviceCharge);
+
+        Table table = restaurant.getTable(order.getTableId());
+        if (table != null) {
+            table.setStatus(TableStatus.AVAILABLE);
+            System.out.println("Table " + order.getTableId() + " is now AVAILABLE.");
+        }
+
+        return new Bill(billComponent);
     }
 }

@@ -1,15 +1,20 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.extensions.Dish;
+import java.util.HashMap;
+import java.util.Map;
 
-import java.util.List;
+class Menu {
+    private final Map<String, MenuItem> items = new HashMap<>();
 
-public record Menu(List<MenuItem> items) {
-    public Menu {
-        items = List.copyOf(items);
+    public void addItem(MenuItem item) {
+        items.put(item.getId(), item);
     }
 
-    public List<Dish> category(String name) {
-        return items.stream().filter(i -> i.category().equals(name)).map(MenuItem::dish).toList();
+    public MenuItem getItem(String id) {
+        MenuItem item = items.get(id);
+        if (item == null) {
+            throw new IllegalArgumentException("Menu item with ID " + id + " not found.");
+        }
+        return item;
     }
 }

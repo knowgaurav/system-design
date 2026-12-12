@@ -1,6 +1,6 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-@FunctionalInterface
-public interface BillComponent {
-    long total();
+interface BillComponent {
+    double calculateTotal();
+    String getDescription();
 }

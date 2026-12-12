@@ -1,11 +1,11 @@
-package com.systemdesign.lld.restaurant.states;
+package com.systemdesign.lld.restaurant;
 
-public final class ReadyForPickupState implements OrderItemState {
-    public String name() {
-        return "ReadyForPickup";
+class ReadyForPickupState implements OrderItemState {
+    @Override
+    public void next(OrderItem item) {
+        item.setState(new ServedState());
     }
 
-    public boolean allows(OrderItemState next) {
-        return next instanceof ServedState;
-    }
+    @Override
+    public String getStatus() { return "READY_FOR_PICKUP"; }
 }

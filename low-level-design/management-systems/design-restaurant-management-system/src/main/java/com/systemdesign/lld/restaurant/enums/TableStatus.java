@@ -1,7 +1,7 @@
-package com.systemdesign.lld.restaurant.enums;
+package com.systemdesign.lld.restaurant;
 
-public enum TableStatus {
-    FREE,
-    RESERVED,
-    OCCUPIED
+enum TableStatus {
+    AVAILABLE,
+    OCCUPIED,
+    RESERVED
 }

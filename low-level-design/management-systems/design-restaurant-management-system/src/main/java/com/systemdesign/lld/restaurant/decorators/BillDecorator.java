@@ -1,18 +1,19 @@
-package com.systemdesign.lld.restaurant.decorators;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.models.BillComponent;
+abstract class BillDecorator implements BillComponent {
+    protected BillComponent wrapped;
 
-public abstract class BillDecorator implements BillComponent {
-    private final BillComponent base;
-
-    protected BillDecorator(BillComponent bill) {
-        base = bill;
+    public BillDecorator(BillComponent component) {
+        this.wrapped = component;
     }
 
-    protected abstract int percent();
+    @Override
+    public double calculateTotal() {
+        return wrapped.calculateTotal();
+    }
 
-    public long total() {
-        long subtotal = base.total();
-        return Math.addExact(subtotal, Math.multiplyExact(subtotal, percent()) / 100);
+    @Override
+    public String getDescription() {
+        return wrapped.getDescription();
     }
 }

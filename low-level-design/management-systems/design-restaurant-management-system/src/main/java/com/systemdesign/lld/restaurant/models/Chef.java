@@ -1,14 +1,13 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.states.PreparingState;
-import com.systemdesign.lld.restaurant.states.ReadyForPickupState;
-
-public record Chef(String name) implements Staff {
-    public void prepare(OrderItem item) {
-        item.advance(new PreparingState());
+class Chef extends Staff {
+    public Chef(String id, String name) {
+        super(id, name);
     }
 
-    public void ready(OrderItem item) {
-        item.advance(new ReadyForPickupState());
+    public void prepareOrder(Order order) {
+        System.out.println("Chef " + name + " received order " + order.getOrderId() + " and is starting preparation.");
+
+        order.getOrderItems().forEach(OrderItem::nextState);
     }
 }

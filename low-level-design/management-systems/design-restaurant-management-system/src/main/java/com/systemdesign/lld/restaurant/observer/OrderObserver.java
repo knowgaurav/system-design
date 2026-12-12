@@ -1,8 +1,5 @@
-package com.systemdesign.lld.restaurant.observer;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.models.OrderItem;
-
-@FunctionalInterface
-public interface OrderObserver {
-    void changed(OrderItem item);
+interface OrderObserver {
+    void update(OrderItem item);
 }

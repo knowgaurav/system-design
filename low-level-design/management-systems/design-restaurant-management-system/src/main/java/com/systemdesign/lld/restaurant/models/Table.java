@@ -1,9 +1,18 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.enums.TableStatus;
+class Table {
+    private final int id;
+    private final int capacity;
+    private TableStatus status;
 
-public record Table(int number, int capacity, TableStatus status) {
-    public boolean fits(int guests) {
-        return status == TableStatus.FREE && capacity >= guests;
+    public Table(int id, int capacity) {
+        this.id = id;
+        this.capacity = capacity;
+        this.status = TableStatus.AVAILABLE;
     }
+
+    public int getId() { return id; }
+    public int getCapacity() { return capacity; }
+    public TableStatus getStatus() { return status; }
+    public void setStatus(TableStatus status) { this.status = status; }
 }

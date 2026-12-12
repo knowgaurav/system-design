@@ -1,13 +1,20 @@
-package com.systemdesign.lld.restaurant.decorators;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.models.BillComponent;
+class ServiceChargeDecorator extends BillDecorator {
+    private final double serviceCharge;
 
-public final class ServiceChargeDecorator extends BillDecorator {
-    public ServiceChargeDecorator(BillComponent bill) {
-        super(bill);
+    public ServiceChargeDecorator(BillComponent component, double charge) {
+        super(component);
+        this.serviceCharge = charge;
     }
 
-    protected int percent() {
-        return 10;
+    @Override
+    public double calculateTotal() {
+        return super.calculateTotal() + serviceCharge;
+    }
+
+    @Override
+    public String getDescription() {
+        return super.getDescription() + ", Service Charge";
     }
 }

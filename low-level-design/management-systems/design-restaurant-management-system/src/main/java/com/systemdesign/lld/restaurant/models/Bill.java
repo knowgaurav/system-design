@@ -1,15 +1,16 @@
-package com.systemdesign.lld.restaurant.models;
+package com.systemdesign.lld.restaurant;
 
-import com.systemdesign.lld.restaurant.extensions.Dish;
+class Bill {
+    private final BillComponent component;
 
-import java.util.List;
-
-public record Bill(int table, List<Dish> dishes) {
-    public Bill {
-        dishes = List.copyOf(dishes);
+    public Bill(BillComponent component) {
+        this.component = component;
     }
 
-    public long total() {
-        return dishes.stream().mapToLong(Dish::price).sum();
+    public void printBill() {
+        System.out.println("\n--- BILL ---");
+        System.out.printf("Description: %s\n", component.getDescription());
+        System.out.printf("Total: $%.2f\n", component.calculateTotal());
+        System.out.println("------------");
     }
 }

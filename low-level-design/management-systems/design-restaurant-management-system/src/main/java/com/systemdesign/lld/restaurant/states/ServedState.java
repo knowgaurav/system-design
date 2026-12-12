@@ -1,11 +1,11 @@
-package com.systemdesign.lld.restaurant.states;
+package com.systemdesign.lld.restaurant;
 
-public final class ServedState implements OrderItemState {
-    public String name() {
-        return "Served";
+class ServedState implements OrderItemState {
+    @Override
+    public void next(OrderItem item) {
+        System.out.println("Item '" + item.getMenuItem().getName() + "' is already served. This is the final state.");
     }
 
-    public boolean allows(OrderItemState next) {
-        return false;
-    }
+    @Override
+    public String getStatus() { return "SERVED"; }
 }
