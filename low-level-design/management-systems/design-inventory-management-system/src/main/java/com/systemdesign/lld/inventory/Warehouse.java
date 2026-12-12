@@ -1,61 +1,124 @@
 package com.systemdesign.lld.inventory;
 
-import com.systemdesign.lld.inventory.extensions.Reservation;
-
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Available stock excludes open reservations. Fulfillment consumes a hold once. */
-public final class Warehouse {
-    private final Map<String, Integer> onHand = new HashMap<>();
-    private final Map<String, Integer> held = new HashMap<>();
-    private final Map<Long, Reservation> holds = new HashMap<>();
-    private long sequence;
+class Warehouse {
+    private final String id;
+    private final String name;
+    private final ConcurrentHashMap<String, Integer> inventory;
+    private final ConcurrentHashMap<String, Product> products;
+    private final CopyOnWriteArrayList<StockMovement> movements;
+    private volatile RestockStrategy restockStrategy;
 
-    public synchronized void receive(String sku, int units) {
-        if (sku.isBlank() || units <= 0) {
-            throw new IllegalArgumentException("Invalid delivery");
+    public Warehouse(String id, String name) {
+        this.id = id;
+        this.name = name;
+        this.inventory = new ConcurrentHashMap<>();
+        this.products = new ConcurrentHashMap<>();
+        this.movements = new CopyOnWriteArrayList<>();
+    }
+
+    public void setRestockStrategy(RestockStrategy strategy) {
+        this.restockStrategy = strategy;
+    }
+
+    public RestockStrategy getRestockStrategy() {
+        return restockStrategy;
+    }
+
+    public synchronized void addProduct(Product product) {
+        if (products.containsKey(product.getId())) {
+            throw new InventoryException(
+                "Product " + product.getName() + " already exists in " + name);
         }
-        onHand.merge(sku, units, Math::addExact);
+        products.put(product.getId(), product);
+        inventory.put(product.getId(), 0);
     }
 
-    public synchronized int available(String sku) {
-        return onHand.getOrDefault(sku, 0) - held.getOrDefault(sku, 0);
-    }
-
-    public synchronized Reservation reserve(String sku, int units) {
-        if (units < 1) {
-            throw new IllegalArgumentException("Invalid quantity");
+    public synchronized StockMovement addStock(String productId, int quantity) {
+        validateProductExists(productId);
+        if (quantity <= 0) {
+            throw new InventoryException("Quantity must be positive");
         }
-        if (units > available(sku)) {
-            throw new IllegalStateException("Insufficient stock");
+
+        inventory.merge(productId, quantity, Integer::sum);
+
+        StockMovement movement = new StockMovement(
+            products.get(productId), MovementType.ADDITION,
+            quantity, null, name);
+        movements.add(movement);
+        return movement;
+    }
+
+    public synchronized StockMovement removeStock(String productId, int quantity) {
+        validateProductExists(productId);
+        if (quantity <= 0) {
+            throw new InventoryException("Quantity must be positive");
         }
-        var hold = new Reservation(++sequence, sku, units);
-        holds.put(hold.id(), hold);
-        held.merge(sku, units, Integer::sum);
-        return hold;
-    }
 
-    public synchronized void cancel(long id) {
-        release(id);
-    }
-
-    public synchronized void ship(long id) {
-        var hold = release(id);
-        onHand.merge(hold.sku(), -hold.units(), Integer::sum);
-    }
-
-    private Reservation release(long id) {
-        var hold = holds.remove(id);
-        if (hold == null) {
-            throw new IllegalArgumentException("Unknown reservation");
+        int currentStock = inventory.getOrDefault(productId, 0);
+        if (currentStock < quantity) {
+            throw new InventoryException(
+                "Insufficient stock for " + products.get(productId).getName() +
+                " in " + name + ". Available: " + currentStock +
+                ", Requested: " + quantity);
         }
-        held.merge(hold.sku(), -hold.units(), Integer::sum);
-        return hold;
+
+        inventory.put(productId, currentStock - quantity);
+
+        StockMovement movement = new StockMovement(
+            products.get(productId), MovementType.REMOVAL,
+            quantity, name, null);
+        movements.add(movement);
+        return movement;
     }
 
-    public synchronized List<String> lowStock(int threshold) {
-        return onHand.keySet().stream().filter(s -> available(s) <= threshold).sorted().toList();
+    public synchronized void decreaseForTransfer(String productId, int quantity) {
+        validateProductExists(productId);
+        if (quantity <= 0) {
+            throw new InventoryException("Quantity must be positive");
+        }
+        int currentStock = inventory.getOrDefault(productId, 0);
+        if (currentStock < quantity) {
+            throw new InventoryException(
+                "Insufficient stock for " + products.get(productId).getName() +
+                " in " + name + ". Available: " + currentStock +
+                ", Requested: " + quantity);
+        }
+        inventory.put(productId, currentStock - quantity);
+    }
+
+    public synchronized void increaseForTransfer(String productId, int quantity) {
+        validateProductExists(productId);
+        inventory.merge(productId, quantity, Integer::sum);
+    }
+
+    public synchronized void recordMovement(StockMovement movement) {
+        movements.add(movement);
+    }
+
+    public int getStock(String productId) {
+        return inventory.getOrDefault(productId, 0);
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+
+    public Product getProduct(String productId) {
+        return products.get(productId);
+    }
+
+    public List<StockMovement> getMovements() {
+        return Collections.unmodifiableList(movements);
+    }
+
+    private void validateProductExists(String productId) {
+        if (!products.containsKey(productId)) {
+            throw new InventoryException(
+                "Product " + productId + " not found in warehouse " + name);
+        }
     }
 }

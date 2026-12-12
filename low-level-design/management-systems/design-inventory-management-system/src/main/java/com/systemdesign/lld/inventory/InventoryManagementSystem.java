@@ -1,105 +1,123 @@
 package com.systemdesign.lld.inventory;
 
-import com.systemdesign.lld.inventory.extensions.Sourcing;
-import com.systemdesign.lld.inventory.models.StockMovement;
-import com.systemdesign.lld.inventory.observers.InventoryObserver;
-import com.systemdesign.lld.inventory.strategies.ThresholdRestockStrategy;
-
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Queue;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-public final class InventoryManagementSystem {
+class InventoryManagementSystem {
 
-    private final Map<String, Warehouse> sites = new TreeMap<>();
-    private final List<StockMovement> log = new ArrayList<>();
-    private final Set<StockMovement> orders = new LinkedHashSet<>();
-    private final int min, batch;
-    private final Sourcing strategy;
+    private static volatile InventoryManagementSystem instance;
+    private static final Object lock = new Object();
 
-    public InventoryManagementSystem(int minimum, int batch, Sourcing strategy) {
-        if (minimum < 0 || batch < 1) {
-            throw new IllegalArgumentException();
-        }
-        min = minimum;
-        this.batch = batch;
-        this.strategy = strategy;
+    private final ConcurrentHashMap<String, Warehouse> warehouses;
+    private final CopyOnWriteArrayList<InventoryObserver> observers;
+
+    private InventoryManagementSystem() {
+        this.warehouses = new ConcurrentHashMap<>();
+        this.observers = new CopyOnWriteArrayList<>();
     }
 
-    public synchronized int count(String site, String sku) {
-        return sites.containsKey(site) ? sites.get(site).available(sku) : 0;
-    }
-
-    public synchronized void receive(String site, String sku, int n) {
-        sites.computeIfAbsent(site, k -> new Warehouse()).receive(sku, n);
-        orders.remove(new StockMovement(site, sku, batch, "supplier"));
-        log.add(new StockMovement(site, sku, n, "receipt"));
-    }
-
-    public synchronized void remove(String site, String sku, int n) {
-        if (n <= 0 || count(site, sku) < n) {
-            throw new IllegalStateException("Stock unavailable");
-        }
-        var inv = sites.get(site);
-        inv.ship(inv.reserve(sku, n).id());
-        log.add(new StockMovement(site, sku, -n, "issue"));
-        if (new ThresholdRestockStrategy(min).needed(count(site, sku))) {
-            var order = new StockMovement(site, sku, batch, "supplier");
-            if (orders.add(order)) {
-                notifications.add(order);
+    public static InventoryManagementSystem getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new InventoryManagementSystem();
+                }
             }
         }
+        return instance;
     }
 
-    public synchronized String transfer(String target, String sku, int n) {
-        if (target.isBlank() || n < 1) {
-            throw new IllegalArgumentException();
+    public void addWarehouse(Warehouse warehouse) {
+        warehouses.put(warehouse.getId(), warehouse);
+    }
+
+    public void addStock(String warehouseId, String productId, int quantity) {
+        Warehouse warehouse = getWarehouseOrThrow(warehouseId);
+        StockMovement movement = warehouse.addStock(productId, quantity);
+
+        int newQuantity = warehouse.getStock(productId);
+        notifyStockUpdated(warehouseId, productId, newQuantity);
+        notifyStockMovement(movement);
+        checkRestock(warehouse, productId, newQuantity);
+    }
+
+    public void removeStock(String warehouseId, String productId, int quantity) {
+        Warehouse warehouse = getWarehouseOrThrow(warehouseId);
+        StockMovement movement = warehouse.removeStock(productId, quantity);
+
+        int newQuantity = warehouse.getStock(productId);
+        notifyStockUpdated(warehouseId, productId, newQuantity);
+        notifyStockMovement(movement);
+        checkRestock(warehouse, productId, newQuantity);
+    }
+
+    public synchronized void transferStock(String fromWarehouseId, String toWarehouseId,
+                                           String productId, int quantity) {
+        Warehouse from = getWarehouseOrThrow(fromWarehouseId);
+        Warehouse to = getWarehouseOrThrow(toWarehouseId);
+
+        from.decreaseForTransfer(productId, quantity);
+        try {
+            to.increaseForTransfer(productId, quantity);
+        } catch (RuntimeException e) {
+
+            from.increaseForTransfer(productId, quantity);
+            throw e;
         }
-        Math.addExact(count(target, sku), n);
-        String source =
-                sites.keySet().stream()
-                        .filter(s -> !s.equals(target) && count(s, sku) >= n)
-                        .min(Comparator.comparingInt(s -> strategy.cost(s, count(s, sku))))
-                        .orElseThrow(() -> new IllegalStateException("No source"));
-        remove(source, sku, n);
-        receive(target, sku, n);
-        log.add(new StockMovement(source, sku, 0, "transfer to " + target));
-        return source;
+
+        Product product = from.getProduct(productId);
+        StockMovement transfer = new StockMovement(
+            product, MovementType.TRANSFER,
+            quantity, from.getName(), to.getName());
+        from.recordMovement(transfer);
+        to.recordMovement(transfer);
+
+        notifyStockUpdated(fromWarehouseId, productId, from.getStock(productId));
+        notifyStockUpdated(toWarehouseId, productId, to.getStock(productId));
+        notifyStockMovement(transfer);
+        checkRestock(from, productId, from.getStock(productId));
     }
 
-    public synchronized List<StockMovement> history(String sku) {
-        return log.stream().filter(e -> e.sku().equals(sku)).toList();
+    public void addObserver(InventoryObserver observer) {
+        observers.add(observer);
     }
 
-    public synchronized List<StockMovement> reorders() {
-        return List.copyOf(orders);
+    public Warehouse getWarehouse(String warehouseId) {
+        return warehouses.get(warehouseId);
     }
 
-    private final List<InventoryObserver> observers = new CopyOnWriteArrayList<>();
-
-    public void observe(InventoryObserver listener) {
-        observers.add(listener);
-    }
-
-    private final Queue<StockMovement> notifications = new ArrayDeque<>();
-
-    public void notifySuppliers() {
-        List<StockMovement> due;
-        synchronized (this) {
-            due = List.copyOf(notifications);
-            notifications.clear();
+    private Warehouse getWarehouseOrThrow(String warehouseId) {
+        Warehouse warehouse = warehouses.get(warehouseId);
+        if (warehouse == null) {
+            throw new InventoryException("Warehouse not found: " + warehouseId);
         }
-        for (var order : due) {
-            for (var listener : observers) {
-                listener.reorder(order);
-            }
+        return warehouse;
+    }
+
+    private void notifyStockUpdated(String warehouseId, String productId, int newQuantity) {
+        for (InventoryObserver observer : observers) {
+            observer.onStockUpdated(warehouseId, productId, newQuantity);
+        }
+    }
+
+    private void notifyStockMovement(StockMovement movement) {
+        for (InventoryObserver observer : observers) {
+            observer.onStockMovement(movement);
+        }
+    }
+
+    private void checkRestock(Warehouse warehouse, String productId, int currentQuantity) {
+        RestockStrategy strategy = warehouse.getRestockStrategy();
+        if (strategy != null && strategy.shouldRestock(productId, currentQuantity)) {
+            int restockQty = strategy.getRestockQuantity(productId);
+            System.out.println("[RESTOCK SUGGESTION] " + productId + " in " +
+                warehouse.getId() + " needs restocking. Order quantity: " + restockQty);
+        }
+    }
+
+    public static void resetInstance() {
+        synchronized (lock) {
+            instance = null;
         }
     }
 }

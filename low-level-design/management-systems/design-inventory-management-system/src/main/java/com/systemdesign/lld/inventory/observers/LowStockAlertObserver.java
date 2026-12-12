@@ -1,19 +1,25 @@
-package com.systemdesign.lld.inventory.observers;
+package com.systemdesign.lld.inventory;
 
-import com.systemdesign.lld.inventory.models.StockMovement;
+class LowStockAlertObserver implements InventoryObserver {
+    private final int threshold;
 
-import java.util.Optional;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
-
-public final class LowStockAlertObserver implements InventoryObserver {
-    private final Queue<StockMovement> events = new ConcurrentLinkedQueue<>();
-
-    public void reorder(StockMovement request) {
-        events.add(request);
+    public LowStockAlertObserver(int threshold) {
+        this.threshold = threshold;
     }
 
-    public Optional<StockMovement> next() {
-        return Optional.ofNullable(events.poll());
+    @Override
+    public void onStockUpdated(String warehouseId, String productId, int newQuantity) {
+        if (newQuantity < threshold) {
+            System.out.println("[LOW STOCK ALERT] " + productId + " in warehouse " +
+                warehouseId + ": only " + newQuantity + " units remaining");
+        }
+    }
+
+    @Override
+    public void onStockMovement(StockMovement movement) {
+        System.out.println("[MOVEMENT] " + movement.getType() + ": " +
+            movement.getQuantity() + "x " + movement.getProduct().getName() +
+            " at " + (movement.getDestinationWarehouse() != null ?
+                movement.getDestinationWarehouse() : movement.getSourceWarehouse()));
     }
 }

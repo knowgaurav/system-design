@@ -1,8 +1,7 @@
-package com.systemdesign.lld.inventory.enums;
+package com.systemdesign.lld.inventory;
 
-public enum MovementType {
-    RECEIPT,
-    ISSUE,
-    TRANSFER,
-    REORDER
+enum MovementType {
+    ADDITION,
+    REMOVAL,
+    TRANSFER
 }

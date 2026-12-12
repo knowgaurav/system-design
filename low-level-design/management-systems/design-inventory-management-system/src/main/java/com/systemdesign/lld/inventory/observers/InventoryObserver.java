@@ -1,8 +1,6 @@
-package com.systemdesign.lld.inventory.observers;
+package com.systemdesign.lld.inventory;
 
-import com.systemdesign.lld.inventory.models.StockMovement;
-
-@FunctionalInterface
-public interface InventoryObserver {
-    void reorder(StockMovement order);
+interface InventoryObserver {
+    void onStockUpdated(String warehouseId, String productId, int newQuantity);
+    void onStockMovement(StockMovement movement);
 }

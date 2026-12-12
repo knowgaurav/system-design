@@ -1,6 +1,6 @@
-package com.systemdesign.lld.inventory.strategies;
+package com.systemdesign.lld.inventory;
 
-@FunctionalInterface
-public interface RestockStrategy {
-    boolean needed(int available);
+interface RestockStrategy {
+    boolean shouldRestock(String productId, int currentQuantity);
+    int getRestockQuantity(String productId);
 }

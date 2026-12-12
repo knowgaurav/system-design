@@ -1,8 +1,8 @@
-package com.systemdesign.lld.inventory.enums;
+package com.systemdesign.lld.inventory;
 
-public enum Category {
-    FOOD,
-    APPAREL,
+enum Category {
     ELECTRONICS,
-    OTHER
+    CLOTHING,
+    FOOD,
+    FURNITURE
 }

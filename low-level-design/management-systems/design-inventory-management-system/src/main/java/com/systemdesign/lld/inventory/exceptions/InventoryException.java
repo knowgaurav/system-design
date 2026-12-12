@@ -1,8 +1,6 @@
-package com.systemdesign.lld.inventory.exceptions;
+package com.systemdesign.lld.inventory;
 
-public final class InventoryException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InventoryException extends RuntimeException {
     public InventoryException(String message) {
         super(message);
     }
