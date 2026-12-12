@@ -4,7 +4,7 @@
 
 `Warehouse` stores quantities by product ID and records each `StockMovement`. `InventoryManagementSystem` coordinates transfers between warehouses. `RestockStrategy` decides when stock warrants replenishment.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-inventory-management-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Removing 45 of 50 laptops triggers a low-stock alert. Moving 20 units from the s
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -168,7 +168,7 @@ design-inventory-management-system/
     │   ├── strategies/
     │   │   ├── RestockStrategy.java           # shouldRestock()
     │   │   └── ThresholdRestockStrategy.java  # RestockStrategy · shouldRestock()
-    │   ├── InventoryDemo.java                 # Run the course scenarios
+    │   ├── InventoryDemo.java                 # Run the demo scenarios
     │   ├── InventoryManagementSystem.java     # addWarehouse(), addStock()
     │   └── Warehouse.java                     # addProduct(), addStock()
     └── test/java/com/systemdesign/lld/inventory/
@@ -194,9 +194,7 @@ design-inventory-management-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-inventory-management-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-inventory-management-system#5-run-and-test)
-
-From this folder, run the local check for **stock removal and overdraft rejection** and then the course demo with JDK 25.
+From this folder, run the local check for **stock removal and overdraft rejection** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -250,8 +248,6 @@ Error: Insufficient stock for Laptop in East Warehouse. Available: 10, Requested
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-inventory-management-system#6-concurrency-and-thread-safety)
-
 A warehouse serializes stock changes. The available quantity and movement record must describe the same transaction. A transfer also touches the destination warehouse.
 
 <details>
@@ -302,9 +298,7 @@ public synchronized void transferStock(String fromWarehouseId, String toWarehous
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-inventory-management-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Automatic Supplier Reorder</summary>
