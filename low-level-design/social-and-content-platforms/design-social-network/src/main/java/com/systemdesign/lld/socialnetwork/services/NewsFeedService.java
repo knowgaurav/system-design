@@ -1,12 +1,19 @@
-package com.systemdesign.lld.socialnetwork.services;
+package com.systemdesign.lld.socialnetwork;
 
-import com.systemdesign.lld.socialnetwork.entities.Post;
-
-import java.util.Comparator;
 import java.util.List;
 
-public final class NewsFeedService {
-    public List<Post> rank(List<Post> posts, Comparator<Post> order, int limit) {
-        return posts.stream().sorted(order).limit(limit).toList();
+class NewsFeedService {
+    private NewsFeedGenerationStrategy strategy;
+
+    public NewsFeedService() {
+        this.strategy = new ChronologicalStrategy();
+    }
+
+    public void setStrategy(NewsFeedGenerationStrategy strategy) {
+        this.strategy = strategy;
+    }
+
+    public List<Post> getNewsFeed(User user) {
+        return strategy.generateFeed(user);
     }
 }

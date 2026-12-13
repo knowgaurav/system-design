@@ -1,3 +1,7 @@
-package com.systemdesign.lld.socialnetwork.entities;
+package com.systemdesign.lld.socialnetwork;
 
-public record Post(long id, String author, String text, int likes) implements CommentableEntity {}
+class Post extends CommentableEntity {
+    public Post(User author, String content) {
+        super(author, content);
+    }
+}

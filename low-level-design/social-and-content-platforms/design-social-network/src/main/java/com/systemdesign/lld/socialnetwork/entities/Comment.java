@@ -1,3 +1,13 @@
-package com.systemdesign.lld.socialnetwork.entities;
+package com.systemdesign.lld.socialnetwork;
 
-public record Comment(String author, String text) implements CommentableEntity {}
+import java.util.List;
+
+class Comment extends CommentableEntity {
+    public Comment(User author, String content) {
+        super(author, content);
+    }
+
+    public List<Comment> getReplies() {
+        return getComments();
+    }
+}

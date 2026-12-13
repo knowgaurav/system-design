@@ -1,18 +1,23 @@
-package com.systemdesign.lld.socialnetwork.observer;
+package com.systemdesign.lld.socialnetwork;
 
-import com.systemdesign.lld.socialnetwork.entities.Post;
-
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public final class UserNotifier implements PostObserver {
-    private final Consumer<Post> sink;
-
-    public UserNotifier(Consumer<Post> sink) {
-        this.sink = Objects.requireNonNull(sink);
+class UserNotifier implements PostObserver {
+    @Override
+    public void onPostCreated(Post post) {
+        User author = post.getAuthor();
+        for (User friend: author.getFriends()) {
+            System.out.println("Notification for " + friend.getName() + ": " + author.getName() + " created a new post: " + post.getContent());
+        }
     }
 
-    public void onEvent(Post event) {
-        sink.accept(event);
+    @Override
+    public void onLike(Post post, User user) {
+        User author = post.getAuthor();
+        System.out.println("Notification for " + author.getName() + ": " + user.getName() + " liked your post");
+    }
+
+    @Override
+    public void onComment(Post post, Comment comment) {
+        User author = post.getAuthor();
+        System.out.println("Notification for " + author.getName() + ": " + comment.getAuthor().getName() + " commented on your post");
     }
 }

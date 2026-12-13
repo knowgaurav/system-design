@@ -1,8 +1,7 @@
-package com.systemdesign.lld.socialnetwork.observer;
+package com.systemdesign.lld.socialnetwork;
 
-import com.systemdesign.lld.socialnetwork.entities.Post;
-
-@FunctionalInterface
-public interface PostObserver {
-    void onEvent(Post event);
+interface PostObserver {
+    void onPostCreated(Post post);
+    void onLike(Post post, User user);
+    void onComment(Post post, Comment comment);
 }

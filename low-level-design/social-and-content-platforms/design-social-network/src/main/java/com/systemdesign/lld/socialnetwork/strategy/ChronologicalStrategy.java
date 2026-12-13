@@ -1,9 +1,21 @@
-package com.systemdesign.lld.socialnetwork.strategy;
+package com.systemdesign.lld.socialnetwork;
 
-import com.systemdesign.lld.socialnetwork.entities.Post;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
-public final class ChronologicalStrategy implements NewsFeedGenerationStrategy {
-    public int compare(Post a, Post b) {
-        return Long.compare(b.id(), a.id());
+class ChronologicalStrategy implements NewsFeedGenerationStrategy {
+    @Override
+    public List<Post> generateFeed(User user) {
+        Set<User> friends = user.getFriends();
+        List<Post> feed = new ArrayList<>();
+
+        for (User friend: friends) {
+            feed.addAll(friend.getPosts());
+        }
+
+        feed.sort((p1, p2) -> p2.getTimestamp().compareTo(p1.getTimestamp()));
+
+        return feed;
     }
 }

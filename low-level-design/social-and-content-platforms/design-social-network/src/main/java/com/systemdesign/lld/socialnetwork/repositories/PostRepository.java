@@ -1,20 +1,21 @@
-package com.systemdesign.lld.socialnetwork.repositories;
+package com.systemdesign.lld.socialnetwork;
 
-import com.systemdesign.lld.socialnetwork.entities.Comment;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class PostRepository {
-    private final Map<Long, List<Comment>> comments = new HashMap<>();
+class PostRepository {
+    private static final PostRepository INSTANCE = new PostRepository();
+    private final Map<String, Post> posts = new ConcurrentHashMap<>();
 
-    public synchronized void append(long id, Comment c) {
-        comments.computeIfAbsent(id, k -> new ArrayList<>()).add(c);
+    private PostRepository() {}
+
+    public static PostRepository getInstance() { return INSTANCE; }
+
+    public void save(Post post) {
+        posts.put(post.getId(), post);
     }
 
-    public synchronized List<Comment> read(long id) {
-        return List.copyOf(comments.getOrDefault(id, List.of()));
+    public Post findById(String id) {
+        return posts.get(id);
     }
 }
