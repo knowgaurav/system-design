@@ -4,7 +4,7 @@
 
 `SocialNetworkFacade` coordinates users, posts and feeds. `CommentableEntity` gives posts and comments common interaction rules. `NewsFeedGenerationStrategy` determines how visible posts are ordered.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-social-network#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Alice and Charlie each connect to Bob. A post by Bob reaches both friends. A pos
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -194,7 +194,7 @@ design-social-network/
     │   ├── strategy/
     │   │   ├── ChronologicalStrategy.java       # NewsFeedGenerationStrategy · generateFeed()
     │   │   └── NewsFeedGenerationStrategy.java  # generateFeed()
-    │   ├── SocialNetworkDemo.java               # Run the course scenarios
+    │   ├── SocialNetworkDemo.java               # Run the demo scenarios
     │   └── SocialNetworkFacade.java             # createUser(), addFriend()
     └── test/java/com/systemdesign/lld/socialnetwork/
         └── SocialNetworkTest.java               # Friend posts in the feed
@@ -219,9 +219,7 @@ design-social-network/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-social-network#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-social-network#5-run-and-test)
-
-From this folder, run the local check for **friend posts in the feed** and then the course demo with JDK 25.
+From this folder, run the local check for **friend posts in the feed** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -282,8 +280,6 @@ Notification for Alice: Charlie liked your post
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-social-network#6-concurrency-and-thread-safety)
-
 Concurrent maps protect repository entries. Accepting a friend request updates both profiles. A reader can observe a one-sided friendship if those updates are split.
 
 <details>
@@ -335,9 +331,7 @@ public synchronized List<Post> getPosts() {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-social-network#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Groups and Pages</summary>
