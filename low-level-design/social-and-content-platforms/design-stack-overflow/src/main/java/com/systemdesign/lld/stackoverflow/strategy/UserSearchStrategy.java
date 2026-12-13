@@ -1,9 +1,19 @@
-package com.systemdesign.lld.stackoverflow.strategy;
+package com.systemdesign.lld.stackoverflow;
 
-import com.systemdesign.lld.stackoverflow.entities.Question;
+import java.util.List;
+import java.util.stream.Collectors;
 
-public final class UserSearchStrategy implements SearchStrategy {
-    public boolean matches(Question q, String text) {
-        return q.author.equals(text);
+class UserSearchStrategy implements SearchStrategy {
+    private final User user;
+
+    public UserSearchStrategy(User user) {
+        this.user = user;
+    }
+
+    @Override
+    public List<Question> filter(List<Question> questions) {
+        return questions.stream()
+                .filter(q -> q.getAuthor().getId().equals(user.getId()))
+                .collect(Collectors.toList());
     }
 }

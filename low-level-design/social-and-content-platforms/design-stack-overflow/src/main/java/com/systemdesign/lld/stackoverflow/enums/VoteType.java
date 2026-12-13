@@ -1,7 +1,6 @@
-package com.systemdesign.lld.stackoverflow.enums;
+package com.systemdesign.lld.stackoverflow;
 
-public enum VoteType {
-    UP,
-    DOWN,
-    REMOVE
+enum VoteType {
+    UPVOTE,
+    DOWNVOTE
 }

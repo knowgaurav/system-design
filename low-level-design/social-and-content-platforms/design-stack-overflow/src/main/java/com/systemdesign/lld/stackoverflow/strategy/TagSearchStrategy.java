@@ -1,9 +1,20 @@
-package com.systemdesign.lld.stackoverflow.strategy;
+package com.systemdesign.lld.stackoverflow;
 
-import com.systemdesign.lld.stackoverflow.entities.Question;
+import java.util.List;
+import java.util.stream.Collectors;
 
-public final class TagSearchStrategy implements SearchStrategy {
-    public boolean matches(Question q, String text) {
-        return q.tags.contains(text);
+class TagSearchStrategy implements SearchStrategy {
+    private final Tag tag;
+
+    public TagSearchStrategy(Tag tag) {
+        this.tag = tag;
+    }
+
+    @Override
+    public List<Question> filter(List<Question> questions) {
+        return questions.stream()
+                .filter(q -> q.getTags().stream()
+                        .anyMatch(t -> t.getName().equalsIgnoreCase(tag.getName())))
+                .collect(Collectors.toList());
     }
 }

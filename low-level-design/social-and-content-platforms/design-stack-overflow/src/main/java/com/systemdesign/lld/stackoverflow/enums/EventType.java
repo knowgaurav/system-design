@@ -1,6 +1,9 @@
-package com.systemdesign.lld.stackoverflow.enums;
+package com.systemdesign.lld.stackoverflow;
 
-public enum EventType {
-    VOTE,
-    ACCEPT
+enum EventType {
+    UPVOTE_QUESTION,
+    DOWNVOTE_QUESTION,
+    UPVOTE_ANSWER,
+    DOWNVOTE_ANSWER,
+    ACCEPT_ANSWER
 }

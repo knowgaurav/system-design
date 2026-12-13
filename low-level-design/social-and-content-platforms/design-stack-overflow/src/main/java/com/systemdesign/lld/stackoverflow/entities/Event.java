@@ -1,5 +1,24 @@
-package com.systemdesign.lld.stackoverflow.entities;
+package com.systemdesign.lld.stackoverflow;
 
-import com.systemdesign.lld.stackoverflow.enums.EventType;
+class Event {
+    private final EventType type;
+    private final User actor;
+    private final Post targetPost;
+    private final boolean reversal;
 
-public record Event(String user, EventType type, int delta) {}
+    public Event(EventType type, User actor, Post targetPost) {
+        this(type, actor, targetPost, false);
+    }
+
+    public Event(EventType type, User actor, Post targetPost, boolean reversal) {
+        this.type = type;
+        this.actor = actor;
+        this.targetPost = targetPost;
+        this.reversal = reversal;
+    }
+
+    public EventType getType() { return type; }
+    public User getActor() { return actor; }
+    public Post getTargetPost() { return targetPost; }
+    public boolean isReversal() { return reversal; }
+}

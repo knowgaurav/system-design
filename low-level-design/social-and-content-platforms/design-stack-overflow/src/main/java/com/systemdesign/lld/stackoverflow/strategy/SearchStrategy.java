@@ -1,8 +1,7 @@
-package com.systemdesign.lld.stackoverflow.strategy;
+package com.systemdesign.lld.stackoverflow;
 
-import com.systemdesign.lld.stackoverflow.entities.Question;
+import java.util.List;
 
-@FunctionalInterface
-public interface SearchStrategy {
-    boolean matches(Question q, String text);
+interface SearchStrategy {
+    List<Question> filter(List<Question> questions);
 }

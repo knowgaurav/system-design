@@ -1,3 +1,9 @@
-package com.systemdesign.lld.stackoverflow.entities;
+package com.systemdesign.lld.stackoverflow;
 
-public record Comment(String author, String text) implements Content {}
+import java.util.UUID;
+
+class Comment extends Content {
+    public Comment(String body, User author) {
+        super(UUID.randomUUID().toString(), body, author);
+    }
+}

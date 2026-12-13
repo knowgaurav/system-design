@@ -1,23 +1,33 @@
-package com.systemdesign.lld.stackoverflow.entities;
+package com.systemdesign.lld.stackoverflow;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
-public final class Question implements Content {
-    public final String author;
-    public String title;
-    public long accepted;
-    public final Map<Long, Post> answers = new HashMap<>();
-    public final Set<String> tags;
+class Question extends Post {
+    private final String title;
+    private final Set<Tag> tags;
+    private final List<Answer> answers = new ArrayList<>();
+    private Answer acceptedAnswer;
 
-    public Question(String author, String title, Set<String> tags) {
-        this.author = author;
+    public Question(String title, String body, User author, Set<Tag> tags) {
+        super(UUID.randomUUID().toString(), body, author);
         this.title = title;
-        this.tags = Set.copyOf(tags);
+        this.tags = tags;
     }
 
-    public String author() {
-        return author;
+    public void addAnswer(Answer answer) { this.answers.add(answer); }
+
+    public synchronized void acceptAnswer(Answer answer) {
+        if (this.acceptedAnswer == null && this.answers.contains(answer)) {
+            this.acceptedAnswer = answer;
+            answer.setAccepted(true);
+            notifyObservers(new Event(EventType.ACCEPT_ANSWER, answer.getAuthor(), answer));
+        }
     }
+
+    public String getTitle() { return title; }
+    public Set<Tag> getTags() { return tags; }
+    public List<Answer> getAnswers() { return answers; }
 }

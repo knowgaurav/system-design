@@ -1,8 +1,5 @@
-package com.systemdesign.lld.stackoverflow.observer;
+package com.systemdesign.lld.stackoverflow;
 
-import com.systemdesign.lld.stackoverflow.entities.Event;
-
-@FunctionalInterface
-public interface PostObserver {
-    void onEvent(Event event);
+interface PostObserver {
+    void onPostEvent(Event event);
 }
