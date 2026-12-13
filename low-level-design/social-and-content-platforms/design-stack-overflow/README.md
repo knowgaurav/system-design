@@ -4,15 +4,13 @@
 
 `Question` and `Answer` share the voting behavior of `Post`. `StackOverflowService` coordinates posting and acceptance. `ReputationManager` reacts to events so the vote logic can stay on the post.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-stack-overflow#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
 ---
 
 ## Interview Revision
-
-> **Source note**  The inline listing repeats an `addComment` method and a local `sign` declaration in `StackOverflowService` and `ReputationManager`, respectively. Each appears once in the runnable source.
 
 **Walkthrough**  A user changes an upvote to a downvote. The post loses two points relative to its previous count. The voter map must end with one downvote.
 
@@ -33,7 +31,7 @@ Follow the reputation totals after votes and acceptance. The final query combine
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -212,7 +210,7 @@ design-stack-overflow/
     │   │   ├── SearchStrategy.java         # filter()
     │   │   ├── TagSearchStrategy.java      # SearchStrategy · filter()
     │   │   └── UserSearchStrategy.java     # SearchStrategy · filter()
-    │   ├── StackOverflowDemo.java          # Run the course scenarios
+    │   ├── StackOverflowDemo.java          # Run the demo scenarios
     │   └── StackOverflowService.java       # createUser(), postQuestion()
     └── test/java/com/systemdesign/lld/stackoverflow/
         └── StackOverflowTest.java          # Comments attached to the right post
@@ -236,9 +234,7 @@ design-stack-overflow/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-stack-overflow#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-stack-overflow#5-run-and-test)
-
-From this folder, run the local check for **comments attached to the right post** and then the course demo with JDK 25.
+From this folder, run the local check for **comments attached to the right post** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -291,8 +287,6 @@ Charlie: 25
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-stack-overflow#6-concurrency-and-thread-safety)
 
 A post serializes votes and a question serializes answer acceptance. Changing a vote must account for its previous value before applying the reputation difference.
 
@@ -348,9 +342,7 @@ public synchronized void acceptAnswer(Answer answer) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-stack-overflow#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Badges and Gamification</summary>
