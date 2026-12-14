@@ -4,15 +4,13 @@
 
 `Match` controls the current `Innings`. Each `Ball` contributes to the team score and player statistics. `MatchFormatStrategy` captures format rules, and observers consume updates for commentary and scorecards.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-cricinfo#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
 ---
 
 ## Interview Revision
-
-> **Source note**  The inline listing omits accessors used by the demo. The local `Ball`, `Innings`, `Team`, `Match`, `Player`, `PlayerStats` and `Wicket` models supply the missing accessors. Their bodies could not all be checked against the editor.
 
 **Walkthrough**  A wide arrives after five legal balls. Runs increase but the over still needs a legal delivery. The next legal ball completes the over.
 
@@ -33,7 +31,7 @@ The opening delivery adds two runs. The scorecard reports 2/0 after 0.1 overs. H
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -291,7 +289,7 @@ design-cricinfo/
     │   │   ├── ODIFormatStrategy.java    # ODIFormatStrategy, TestFormatStrategy
     │   │   └── T20FormatStrategy.java    # Specializes MatchFormatStrategy
     │   ├── CommentaryManager.java        # generateCommentary()
-    │   ├── CricinfoDemo.java             # Run the course scenarios
+    │   ├── CricinfoDemo.java             # Run the demo scenarios
     │   └── CricInfoService.java          # createMatch(), startMatch()
     └── test/java/com/systemdesign/lld/cricinfo/
         └── CricketMatchTest.java         # Batting totals across deliveries
@@ -317,9 +315,7 @@ design-cricinfo/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-cricinfo#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-cricinfo#5-run-and-test)
-
-From this folder, run the local check for **batting totals across deliveries** and then the course demo with JDK 25.
+From this folder, run the local check for **batting totals across deliveries** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -450,8 +446,6 @@ Match 4c46bc1f-6f44-48cc-9149-e911d3c0056d has FINISHED.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-cricinfo#6-concurrency-and-thread-safety)
-
 Singleton initialization protects service creation. Each delivery changes the score, player statistics and match state. Publish commentary only after those values describe the same ball.
 
 <details>
@@ -494,9 +488,7 @@ public void notifyObservers(Ball ball) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-cricinfo#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Multiple Concurrent Matches</summary>
