@@ -1,10 +1,7 @@
-package com.systemdesign.lld.learning.composite;
+package com.systemdesign.lld.learning;
 
-@FunctionalInterface
-public interface CourseComponent {
-    String name();
-
-    default int units() {
-        return 1;
-    }
+interface CourseComponent {
+    String getId();
+    String getTitle();
+    void display();
 }

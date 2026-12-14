@@ -1,22 +1,22 @@
-package com.systemdesign.lld.learning.composite;
+package com.systemdesign.lld.learning;
 
-import java.util.List;
-import java.util.stream.IntStream;
+class Quiz implements CourseComponent {
+    private final String id;
+    private final String title;
+    private final int questionCount;
 
-public record Quiz(String name, List<String> key, int pass) implements CourseComponent {
-    public Quiz {
-        key = List.copyOf(key);
-        if (key.isEmpty() || pass < 1 || pass > 100) {
-            throw new IllegalArgumentException();
-        }
+    public Quiz(String id, String title, int questionCount) {
+        this.id = id;
+        this.title = title;
+        this.questionCount = questionCount;
     }
 
-    public boolean passes(List<String> answers) {
-        return answers.size() == key.size()
-                && 100L
-                                * IntStream.range(0, key.size())
-                                        .filter(i -> key.get(i).equals(answers.get(i)))
-                                        .count()
-                        >= pass * key.size();
+    @Override public String getId() { return id; }
+
+    @Override public String getTitle() { return title; }
+
+    @Override
+    public void display() {
+        System.out.println("  - Quiz: " + title + " (" + questionCount + " questions)");
     }
 }

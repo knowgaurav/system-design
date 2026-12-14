@@ -1,18 +1,13 @@
-package com.systemdesign.lld.learning.factory;
+package com.systemdesign.lld.learning;
 
-import com.systemdesign.lld.learning.composite.Lecture;
-import com.systemdesign.lld.learning.composite.Quiz;
+import java.util.UUID;
 
-import java.util.List;
-
-public final class ContentFactory {
-    private ContentFactory() {}
-
-    public static Quiz quiz(String name, List<String> answers, int pass) {
-        return new Quiz(name, answers, pass);
+class ContentFactory {
+    public static CourseComponent createLecture(String title, int duration) {
+        return new Lecture(UUID.randomUUID().toString(), title, duration);
     }
 
-    public static Lecture lecture(String name, String text) {
-        return new Lecture(name, text);
+    public static CourseComponent createQuiz(String title, int questionCount) {
+        return new Quiz(UUID.randomUUID().toString(), title, questionCount);
     }
 }

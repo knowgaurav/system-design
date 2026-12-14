@@ -1,6 +1,5 @@
-package com.systemdesign.lld.learning.observers;
+package com.systemdesign.lld.learning;
 
-@FunctionalInterface
-public interface ProgressObserver {
-    void completed(String student, String course);
+interface ProgressObserver {
+    void onCourseCompleted(Enrollment enrollment);
 }

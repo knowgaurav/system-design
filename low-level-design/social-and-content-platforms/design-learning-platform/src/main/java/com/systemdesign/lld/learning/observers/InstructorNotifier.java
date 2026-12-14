@@ -1,9 +1,12 @@
-package com.systemdesign.lld.learning.observers;
+package com.systemdesign.lld.learning;
 
-import java.util.function.Consumer;
-
-public record InstructorNotifier(Consumer<String> channel) implements ProgressObserver {
-    public void completed(String s, String c) {
-        channel.accept(s + " completed " + c);
+class InstructorNotifier implements ProgressObserver {
+    @Override
+    public void onCourseCompleted(Enrollment enrollment) {
+        System.out.println("--- OBSERVER (InstructorNotifier) ---");
+        System.out.println("Notifying instructor " + enrollment.getCourse().getInstructor().getName() +
+                " that " + enrollment.getStudent().getName() + " has completed the course '" +
+                enrollment.getCourse().getTitle() + "'.");
+        System.out.println("-------------------------------------");
     }
 }

@@ -1,27 +1,35 @@
-package com.systemdesign.lld.learning.composite;
+package com.systemdesign.lld.learning;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-public record Course(String title, List<String> lessons) implements CourseComponent {
-    public Course {
-        lessons = List.copyOf(lessons);
-        if (title.isBlank()
-                || lessons.isEmpty()
-                || new HashSet<>(lessons).size() != lessons.size()) {
-            throw new IllegalArgumentException("Invalid syllabus");
-        }
+class Course implements CourseComponent {
+    private final String id;
+    private final String title;
+    private final Instructor instructor;
+    private final List<CourseComponent> content = new ArrayList<>();
+
+    public Course(String title, Instructor instructor) {
+        this.id = UUID.randomUUID().toString();
+        this.title = title;
+        this.instructor = instructor;
     }
 
-    public String name() {
-        return title;
+    public void addContent(CourseComponent component) {
+        content.add(component);
     }
 
-    public int units() {
-        return lessons.size();
-    }
+    @Override public String getId() { return id; }
 
-    public static Course of(String title, List<CourseComponent> items) {
-        return new Course(title, items.stream().map(CourseComponent::name).toList());
+    @Override public String getTitle() { return title; }
+
+    public Instructor getInstructor() { return instructor; }
+
+    public List<CourseComponent> getContent() { return content; }
+
+    @Override public void display() {
+        System.out.println("Course: " + title + " by " + instructor.getName());
+        content.forEach(CourseComponent::display);
     }
 }

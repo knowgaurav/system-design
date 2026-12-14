@@ -1,19 +1,14 @@
-package com.systemdesign.lld.learning.repositories;
-
-import com.systemdesign.lld.learning.entities.User;
+package com.systemdesign.lld.learning;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class UserRepository {
-    private final Map<String, User> entries = new ConcurrentHashMap<>();
+class UserRepository {
+    private final Map<String, User> users = new ConcurrentHashMap<>();
 
-    public void save(String key, User value) {
-        entries.put(key, value);
-    }
+    public void save(User user) { users.put(user.getId(), user); }
 
-    public Optional<User> get(String key) {
-        return Optional.ofNullable(entries.get(key));
+    public User findById(String id) {
+        return users.get(id);
     }
 }

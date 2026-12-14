@@ -1,20 +1,16 @@
-package com.systemdesign.lld.learning.repositories;
-
-import com.systemdesign.lld.learning.entities.Enrollment;
+package com.systemdesign.lld.learning;
 
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class EnrollmentRepository {
-    private final Map<Enrollment, Set<String>> entries = new ConcurrentHashMap<>();
+class EnrollmentRepository {
+    private final Map<String, Enrollment> enrollments = new ConcurrentHashMap<>();
 
-    public void save(Enrollment key, Set<String> value) {
-        entries.put(key, Set.copyOf(value));
+    public void save(Enrollment enrollment) {
+        enrollments.put(enrollment.getId(), enrollment);
     }
 
-    public Optional<Set<String>> get(Enrollment key) {
-        return Optional.ofNullable(entries.get(key));
+    public Enrollment findById(String id) {
+        return enrollments.get(id);
     }
 }

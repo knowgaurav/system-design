@@ -1,19 +1,12 @@
-package com.systemdesign.lld.learning.repositories;
-
-import com.systemdesign.lld.learning.composite.Course;
+package com.systemdesign.lld.learning;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class CourseRepository {
-    private final Map<String, Course> entries = new ConcurrentHashMap<>();
+class CourseRepository {
+    private final Map<String, Course> courses = new ConcurrentHashMap<>();
 
-    public void save(String key, Course value) {
-        entries.put(key, value);
-    }
+    public void save(Course course) { courses.put(course.getId(), course); }
 
-    public Optional<Course> get(String key) {
-        return Optional.ofNullable(entries.get(key));
-    }
+    public Course findById(String id) { return courses.get(id); }
 }

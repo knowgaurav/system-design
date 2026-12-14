@@ -1,3 +1,7 @@
-package com.systemdesign.lld.learning.entities;
+package com.systemdesign.lld.learning;
 
-public record Student(String name) implements User {}
+class Student extends User {
+    public Student(String name, String email) {
+        super(name, email);
+    }
+}

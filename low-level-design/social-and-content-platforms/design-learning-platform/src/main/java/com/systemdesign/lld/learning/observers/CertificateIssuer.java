@@ -1,18 +1,11 @@
-package com.systemdesign.lld.learning.observers;
+package com.systemdesign.lld.learning;
 
-import com.systemdesign.lld.learning.entities.Enrollment;
-
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-
-public final class CertificateIssuer implements ProgressObserver {
-    private final Set<Enrollment> awarded = ConcurrentHashMap.newKeySet();
-
-    public void completed(String s, String c) {
-        awarded.add(new Enrollment(s, c));
-    }
-
-    public boolean issued(Enrollment e) {
-        return awarded.contains(e);
+class CertificateIssuer implements ProgressObserver {
+    @Override
+    public void onCourseCompleted(Enrollment enrollment) {
+        System.out.println("--- OBSERVER (CertificateIssuer) ---");
+        System.out.println("Issuing certificate to " + enrollment.getStudent().getName() +
+                " for completing '" + enrollment.getCourse().getTitle() + "'.");
+        System.out.println("------------------------------------");
     }
 }

@@ -1,6 +1,18 @@
-package com.systemdesign.lld.learning.entities;
+package com.systemdesign.lld.learning;
 
-@FunctionalInterface
-public interface User {
-    String name();
+import java.util.UUID;
+
+abstract class User {
+    private final String id;
+    private final String name;
+    private final String email;
+
+    public User(String name, String email) {
+        this.id = UUID.randomUUID().toString();
+        this.name = name;
+        this.email = email;
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
 }
