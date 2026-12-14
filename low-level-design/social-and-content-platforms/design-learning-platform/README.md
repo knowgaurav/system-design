@@ -4,7 +4,7 @@
 
 `Course` groups `CourseComponent` objects such as `Lecture` and `Quiz`. `Enrollment` associates one student with a course and tracks progress independently of the shared syllabus.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-learning-platform#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Watch Alice finish the components of Advanced Java. Progress reaches 100% before
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -213,7 +213,7 @@ design-learning-platform/
     │   │   └── UserRepository.java        # save(), findById()
     │   ├── service/
     │   │   └── EnrollmentService.java     # enrollStudent(), markComponentAsComplete()
-    │   ├── LearningPlatformDemo.java      # Run the course scenarios
+    │   ├── LearningPlatformDemo.java      # Run the demo scenarios
     │   └── LearningPlatformFacade.java    # addProgressObserver(), createStudent()
     └── test/java/com/systemdesign/lld/learning/
         └── LearningPlatformTest.java      # Progress across two lessons
@@ -239,9 +239,7 @@ design-learning-platform/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-learning-platform#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-learning-platform#5-run-and-test)
-
-From this folder, run the local check for **progress across two lessons** and then the course demo with JDK 25.
+From this folder, run the local check for **progress across two lessons** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -283,8 +281,6 @@ Notifying instructor Dr. Smith that Alice has completed the course 'Advanced Jav
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-learning-platform#6-concurrency-and-thread-safety)
 
 Concurrent repository lookups still allow two callers to check enrollment simultaneously. Repeated completion of a lesson must leave the same progress count.
 
@@ -345,9 +341,7 @@ public class EnrollmentService {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-learning-platform#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Certificates on Completion</summary>

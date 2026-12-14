@@ -10,8 +10,8 @@ public class LearningPlatformDemo {
         platform.addProgressObserver(new CertificateIssuer());
         platform.addProgressObserver(new InstructorNotifier());
 
-        Instructor instructor = platform.createInstructor("Dr. Smith", "smith@algomaster.io");
-        Student alice = platform.createStudent("Alice", "alice@algomaster.io");
+        Instructor instructor = platform.createInstructor("Dr. Smith", "smith@example.com");
+        Student alice = platform.createStudent("Alice", "alice@example.com");
         Course javaCourse = platform.createCourse("Advanced Java", instructor);
 
         platform.addLectureToCourse(javaCourse.getId(), "Introduction to Design Patterns", 60);
