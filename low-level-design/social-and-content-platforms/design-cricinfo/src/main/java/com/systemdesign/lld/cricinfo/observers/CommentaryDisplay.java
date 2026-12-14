@@ -1,12 +1,14 @@
-package com.systemdesign.lld.cricinfo.observers;
+package com.systemdesign.lld.cricinfo;
 
-import com.systemdesign.lld.cricinfo.models.Innings;
-
-import java.util.List;
-import java.util.function.Consumer;
-
-public record CommentaryDisplay(Consumer<String> output) implements MatchObserver {
-    public void update(String id, List<Innings> scores) {
-        output.accept(id + " " + scores.getLast().overs());
+class CommentaryDisplay implements MatchObserver {
+    @Override
+    public void update(Match match, Ball lastBall) {
+        if (match.getCurrentStatus() == MatchStatus.FINISHED) {
+            System.out.println("[COMMENTARY]: Match has finished!");
+        } else if (match.getCurrentStatus() == MatchStatus.IN_BREAK) {
+            System.out.println("[COMMENTARY]: Inning has ended!");
+        } else {
+            System.out.printf("[COMMENTARY]: %s%n", lastBall.getCommentary());
+        }
     }
 }

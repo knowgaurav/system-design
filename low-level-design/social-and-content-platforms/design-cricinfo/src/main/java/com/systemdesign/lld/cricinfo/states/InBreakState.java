@@ -1,11 +1,16 @@
-package com.systemdesign.lld.cricinfo.states;
+package com.systemdesign.lld.cricinfo;
 
-public final class InBreakState implements MatchState {
-    public String name() {
-        return "InBreak";
+class InBreakState implements MatchState {
+    @Override
+    public void processBall(Match match, Ball ball) {
+        System.out.println("ERROR: Cannot process a ball. The match is currently in a break.");
     }
 
-    public boolean allows(MatchState next) {
-        return next instanceof LiveState;
+    @Override
+    public void startNextInnings(Match match) {
+        System.out.println("Starting the next innings...");
+        match.createNewInnings();
+        match.setState(new LiveState());
+        match.setCurrentStatus(MatchStatus.LIVE);
     }
 }

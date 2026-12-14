@@ -1,11 +1,8 @@
-package com.systemdesign.lld.cricinfo.states;
+package com.systemdesign.lld.cricinfo;
 
-public final class ScheduledState implements MatchState {
-    public String name() {
-        return "Scheduled";
-    }
-
-    public boolean allows(MatchState next) {
-        return next instanceof LiveState;
+class ScheduledState implements MatchState {
+    @Override
+    public void processBall(Match match, Ball ball) {
+        System.out.println("ERROR: Cannot process a ball for a match that has not started.");
     }
 }

@@ -1,5 +1,20 @@
-package com.systemdesign.lld.cricinfo.models;
+package com.systemdesign.lld.cricinfo;
 
-import com.systemdesign.lld.cricinfo.enums.PlayerRole;
+class Player {
+    private final String id;
+    private final String name;
+    private final PlayerRole role;
+    private PlayerStats stats;
 
-public record Player(String name, PlayerRole role) {}
+    public Player(String id, String name, PlayerRole role) {
+        this.id = id;
+        this.name = name;
+        this.role = role;
+        this.stats = new PlayerStats();
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public PlayerRole getRole() { return role; }
+    public PlayerStats getStats() { return stats; }
+}

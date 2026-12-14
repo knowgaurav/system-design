@@ -1,7 +1,9 @@
-package com.systemdesign.lld.cricinfo.states;
+package com.systemdesign.lld.cricinfo;
 
-public interface MatchState {
-    String name();
+interface MatchState {
+    void processBall(Match match, Ball ball);
 
-    boolean allows(MatchState next);
+    default void startNextInnings(Match match) {
+        System.out.println("ERROR: Cannot start the next innings from the current state.");
+    }
 }

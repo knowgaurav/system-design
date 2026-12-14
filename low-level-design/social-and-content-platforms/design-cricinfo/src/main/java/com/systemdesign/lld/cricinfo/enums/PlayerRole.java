@@ -1,8 +1,3 @@
-package com.systemdesign.lld.cricinfo.enums;
+package com.systemdesign.lld.cricinfo;
 
-public enum PlayerRole {
-    BATTER,
-    BOWLER,
-    ALL_ROUNDER,
-    KEEPER
-}
+enum PlayerRole { BATSMAN, BOWLER, ALL_ROUNDER, WICKET_KEEPER }

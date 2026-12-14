@@ -1,12 +1,16 @@
-package com.systemdesign.lld.cricinfo.observers;
+package com.systemdesign.lld.cricinfo;
 
-import com.systemdesign.lld.cricinfo.models.Innings;
-
-import java.util.List;
-import java.util.function.Consumer;
-
-public record UserNotifier(Consumer<String> output) implements MatchObserver {
-    public void update(String id, List<Innings> scores) {
-        output.accept(id + " updated");
+class UserNotifier implements MatchObserver {
+    @Override
+    public void update(Match match, Ball lastBall) {
+        if (match.getCurrentStatus() == MatchStatus.FINISHED) {
+            System.out.println("[NOTIFICATION]: Match has finished!");
+        } else if (match.getCurrentStatus() == MatchStatus.IN_BREAK) {
+            System.out.println("[NOTIFICATION]: Inning has ended!");
+        } else if (lastBall.isWicket()) {
+            System.out.println("[NOTIFICATION]: Wicket! A player is out.");
+        } else if (lastBall.isBoundary()) {
+            System.out.printf("[NOTIFICATION]: It's a boundary! %d runs.%n", lastBall.getRunsScored());
+        }
     }
 }

@@ -1,21 +1,23 @@
-package com.systemdesign.lld.cricinfo.repositories;
+package com.systemdesign.lld.cricinfo;
 
-import com.systemdesign.lld.cricinfo.models.Match;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
-public final class MatchRepository {
-    private final Map<String, Match> games = new ConcurrentHashMap<>();
+class MatchRepository {
+    private final Map<String, Match> matches = new HashMap<>();
 
-    public void add(String id, Match match) {
-        if (games.putIfAbsent(id, match) != null) {
-            throw new IllegalArgumentException();
-        }
+    public void save(Match match) {
+        matches.put(match.getId(), match);
     }
 
-    public Match get(String id) {
-        return Optional.ofNullable(games.get(id)).orElseThrow();
+    public Optional<Match> findById(String id) {
+        return Optional.ofNullable(matches.get(id));
+    }
+
+    public List<Match> findAll() {
+        return new ArrayList<>(matches.values());
     }
 }

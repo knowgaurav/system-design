@@ -1,6 +1,7 @@
-package com.systemdesign.lld.cricinfo.strategy;
+package com.systemdesign.lld.cricinfo;
 
-@FunctionalInterface
-public interface MatchFormatStrategy {
-    int overs();
+interface MatchFormatStrategy {
+    int getTotalInnings();
+    int getTotalOvers();
+    String getFormatName();
 }

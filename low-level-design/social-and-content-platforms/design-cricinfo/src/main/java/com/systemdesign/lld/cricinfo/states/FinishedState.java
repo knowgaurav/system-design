@@ -1,11 +1,8 @@
-package com.systemdesign.lld.cricinfo.states;
+package com.systemdesign.lld.cricinfo;
 
-public final class FinishedState implements MatchState {
-    public String name() {
-        return "Finished";
-    }
-
-    public boolean allows(MatchState next) {
-        return false;
+class FinishedState implements MatchState {
+    @Override
+    public void processBall(Match match, Ball ball) {
+        System.out.println("ERROR: Cannot process a ball for a finished match.");
     }
 }

@@ -1,7 +1,12 @@
-package com.systemdesign.lld.cricinfo.strategy;
+package com.systemdesign.lld.cricinfo;
 
-public final class T20FormatStrategy implements MatchFormatStrategy {
-    public int overs() {
-        return 20;
-    }
+class T20FormatStrategy implements MatchFormatStrategy {
+    @Override
+    public int getTotalInnings() { return 2; }
+
+    @Override
+    public int getTotalOvers() { return 20; }
+
+    @Override
+    public String getFormatName() { return "T20"; }
 }

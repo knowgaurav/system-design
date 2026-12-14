@@ -1,8 +1,3 @@
-package com.systemdesign.lld.cricinfo.enums;
+package com.systemdesign.lld.cricinfo;
 
-public enum ExtraType {
-    NONE,
-    WIDE,
-    NO_BALL,
-    BYE
-}
+enum ExtraType { WIDE, NO_BALL, BYE, LEG_BYE }

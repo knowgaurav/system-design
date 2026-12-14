@@ -1,8 +1,3 @@
-package com.systemdesign.lld.cricinfo.enums;
+package com.systemdesign.lld.cricinfo;
 
-public enum MatchStatus {
-    SCHEDULED,
-    LIVE,
-    BREAK,
-    FINISHED
-}
+enum MatchStatus { SCHEDULED, LIVE, IN_BREAK, FINISHED, ABANDONED }

@@ -1,9 +1,19 @@
-package com.systemdesign.lld.cricinfo.models;
+package com.systemdesign.lld.cricinfo;
 
 import java.util.List;
 
-public record Team(String name, List<Player> players) {
-    public Team {
-        players = List.copyOf(players);
+class Team {
+    private final String id;
+    private final String name;
+    private final List<Player> players;
+
+    public Team(String id, String name, List<Player> players) {
+        this.id = id;
+        this.name = name;
+        this.players = players;
     }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public List<Player> getPlayers() { return players; }
 }

@@ -1,10 +1,5 @@
-package com.systemdesign.lld.cricinfo.observers;
+package com.systemdesign.lld.cricinfo;
 
-import com.systemdesign.lld.cricinfo.models.Innings;
-
-import java.util.List;
-
-@FunctionalInterface
-public interface MatchObserver {
-    void update(String id, List<Innings> scores);
+interface MatchObserver {
+    void update(Match match, Ball lastBall);
 }

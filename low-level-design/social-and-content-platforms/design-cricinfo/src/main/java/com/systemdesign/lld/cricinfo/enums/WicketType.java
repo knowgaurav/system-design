@@ -1,8 +1,3 @@
-package com.systemdesign.lld.cricinfo.enums;
+package com.systemdesign.lld.cricinfo;
 
-public enum WicketType {
-    CAUGHT,
-    BOWLED,
-    RUN_OUT,
-    LBW
-}
+enum WicketType { BOWLED, CAUGHT, LBW, RUN_OUT, STUMPED, HIT_WICKET }
