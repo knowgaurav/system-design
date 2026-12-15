@@ -1,6 +1,9 @@
-package com.systemdesign.lld.spotify.strategies.playback;
+package com.systemdesign.lld.spotify;
 
-@FunctionalInterface
-public interface PlaybackStrategy {
-    boolean maySkip(int used);
+interface PlaybackStrategy {
+    void play(Song song, Player player);
+
+    static PlaybackStrategy getStrategy(SubscriptionTier tier, int songsPlayed) {
+        return tier == SubscriptionTier.PREMIUM ? new PremiumPlaybackStrategy() : new FreePlaybackStrategy(songsPlayed);
+    }
 }

@@ -1,8 +1,7 @@
-package com.systemdesign.lld.spotify.models;
+package com.systemdesign.lld.spotify;
 
 import java.util.List;
 
-@FunctionalInterface
-public interface Playable {
-    List<Song> songs();
+interface Playable {
+    List<Song> getTracks();
 }

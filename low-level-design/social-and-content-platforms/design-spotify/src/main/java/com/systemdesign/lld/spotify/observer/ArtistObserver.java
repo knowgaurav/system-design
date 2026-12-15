@@ -1,8 +1,5 @@
-package com.systemdesign.lld.spotify.observer;
+package com.systemdesign.lld.spotify;
 
-import com.systemdesign.lld.spotify.models.Song;
-
-@FunctionalInterface
-public interface ArtistObserver {
-    void released(Song song);
+interface ArtistObserver {
+    void update(Artist artist, Album newAlbum);
 }

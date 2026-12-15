@@ -1,6 +1,6 @@
-package com.systemdesign.lld.spotify.enums;
+package com.systemdesign.lld.spotify;
 
-public enum SubscriptionTier {
+enum SubscriptionTier {
     FREE,
     PREMIUM
 }

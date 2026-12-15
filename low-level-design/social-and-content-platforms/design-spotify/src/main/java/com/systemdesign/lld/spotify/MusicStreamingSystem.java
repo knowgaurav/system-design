@@ -1,41 +1,62 @@
 package com.systemdesign.lld.spotify;
 
-import com.systemdesign.lld.spotify.enums.SubscriptionTier;
-import com.systemdesign.lld.spotify.models.Playable;
-import com.systemdesign.lld.spotify.models.Player;
-import com.systemdesign.lld.spotify.models.Song;
-import com.systemdesign.lld.spotify.models.User;
-import com.systemdesign.lld.spotify.states.PlayerState;
-import com.systemdesign.lld.spotify.strategies.playback.FreePlaybackStrategy;
-import com.systemdesign.lld.spotify.strategies.playback.PlaybackStrategy;
-import com.systemdesign.lld.spotify.strategies.playback.PremiumPlaybackStrategy;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public final class MusicStreamingSystem {
-    private final Player player = new Player();
-    private final PlaybackStrategy policy;
-    private int skips;
+class MusicStreamingSystem {
+    private static volatile MusicStreamingSystem instance;
 
-    public MusicStreamingSystem(User user) {
-        policy =
-                user.tier() == SubscriptionTier.FREE
-                        ? new FreePlaybackStrategy()
-                        : new PremiumPlaybackStrategy();
+    private final Map<String, User> users = new HashMap<>();
+    private final Map<String, Song> songs = new HashMap<>();
+    private final Map<String, Artist> artists = new HashMap<>();
+
+    private final Player player;
+    private final SearchService searchService;
+    private final RecommendationService recommendationService;
+
+    private MusicStreamingSystem() {
+        this.player = new Player();
+        this.searchService = new SearchService();
+        this.recommendationService = new RecommendationService(new SimpleRecommendationStrategy());
     }
-
-    public synchronized void play(Playable item) {
-        player.radio(new Song("seed", "system", 1), item.songs(), (seed, songs, h) -> songs);
-    }
-
-    public synchronized boolean skip() {
-        if (player.current().isEmpty() || !policy.maySkip(skips)) {
-            return false;
+    public static MusicStreamingSystem getInstance() {
+        if (instance == null) {
+            synchronized (MusicStreamingSystem.class) {
+                if (instance == null) {
+                    instance = new MusicStreamingSystem();
+                }
+            }
         }
-        player.skip();
-        skips++;
-        return true;
+        return instance;
     }
 
-    public PlayerState state() {
-        return player.state();
+    public void registerUser(User user) {
+        users.put(user.getId(), user);
     }
+
+    public Song addSong(String id, String title, String artistId, int duration) {
+        Song song = new Song(id, title, artists.get(artistId), duration);
+        songs.put(song.getId(), song);
+        return song;
+    }
+
+    public void addArtist(Artist artist) {
+        artists.put(artist.getId(), artist);
+    }
+
+    public List<Song> searchSongsByTitle(String title) {
+        return searchService.searchSongsByTitle(new ArrayList<>(songs.values()), title);
+    }
+
+    public List<Artist> searchArtistsByName(String name) {
+        return searchService.searchArtistsByName(new ArrayList<>(artists.values()), name);
+    }
+
+    public List<Song> getSongRecommendations() {
+        return recommendationService.generateRecommendations(new ArrayList<>(songs.values()));
+    }
+
+    public Player getPlayer() { return player; }
 }

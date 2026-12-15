@@ -1,22 +1,23 @@
-package com.systemdesign.lld.spotify.models;
+package com.systemdesign.lld.spotify;
 
-import com.systemdesign.lld.spotify.observer.ArtistObserver;
-import com.systemdesign.lld.spotify.observer.Subject;
+import java.util.ArrayList;
+import java.util.List;
 
-import java.util.Set;
+class Artist extends Subject {
+    private final String id;
+    private final String name;
+    private final List<Album> discography = new ArrayList<>();
 
-public final class Artist implements Subject {
-    private final Set<ArtistObserver> fans = new java.util.concurrent.CopyOnWriteArraySet<>();
-
-    public void follow(ArtistObserver o) {
-        fans.add(o);
+    public Artist(String id, String name) {
+        this.id = id;
+        this.name = name;
+    }
+    public void releaseAlbum(Album album) {
+        discography.add(album);
+        System.out.printf("[System] Artist %s has released a new album: %s%n", name, album.getTitle());
+        notifyObservers(this, album);
     }
 
-    public void unfollow(ArtistObserver o) {
-        fans.remove(o);
-    }
-
-    public void release(Song song) {
-        fans.forEach(o -> o.released(song));
-    }
+    public String getId() { return id; }
+    public String getName() { return name; }
 }

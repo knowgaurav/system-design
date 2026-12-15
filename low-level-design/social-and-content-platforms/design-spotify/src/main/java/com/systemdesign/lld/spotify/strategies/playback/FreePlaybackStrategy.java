@@ -1,7 +1,19 @@
-package com.systemdesign.lld.spotify.strategies.playback;
+package com.systemdesign.lld.spotify;
 
-public final class FreePlaybackStrategy implements PlaybackStrategy {
-    public boolean maySkip(int used) {
-        return used < 6;
+class FreePlaybackStrategy implements PlaybackStrategy {
+    private int songsPlayed;
+    private static final int SONGS_BEFORE_AD = 3;
+
+    public FreePlaybackStrategy(int initialSongsPlayed) {
+        this.songsPlayed = initialSongsPlayed;
+    }
+
+    @Override
+    public void play(Song song, Player player) {
+        if (songsPlayed > 0 && songsPlayed % SONGS_BEFORE_AD == 0) {
+            System.out.println("\n>>> Playing Advertisement: 'Buy Spotify Premium for ad-free music!' <<<\n");
+        }
+        System.out.printf("Free User is now playing: %s%n", song);
+        songsPlayed++;
     }
 }

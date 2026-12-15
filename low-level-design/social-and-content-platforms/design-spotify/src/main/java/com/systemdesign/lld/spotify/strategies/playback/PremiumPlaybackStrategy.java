@@ -1,7 +1,8 @@
-package com.systemdesign.lld.spotify.strategies.playback;
+package com.systemdesign.lld.spotify;
 
-public final class PremiumPlaybackStrategy implements PlaybackStrategy {
-    public boolean maySkip(int used) {
-        return true;
+class PremiumPlaybackStrategy implements PlaybackStrategy {
+    @Override
+    public void play(Song song, Player player) {
+        System.out.printf("Premium User is now playing: %s%n", song);
     }
 }

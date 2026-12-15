@@ -1,11 +1,23 @@
-package com.systemdesign.lld.spotify.states;
+package com.systemdesign.lld.spotify;
 
-public final class StoppedState implements PlayerState {
-    public String name() {
-        return "Stopped";
+class StoppedState implements PlayerState {
+    @Override
+    public void play(Player player) {
+        if (player.hasQueue()) {
+            System.out.println("Starting playback.");
+            player.changeState(new PlayingState());
+            player.playCurrentSongInQueue();
+        } else {
+            System.out.println("Queue is empty. Load songs to play.");
+        }
     }
 
-    public boolean allows(PlayerState next) {
-        return next instanceof PlayingState;
-    }
+    @Override
+    public void pause(Player player) { System.out.println("Cannot pause. Player is stopped."); }
+
+    @Override
+    public void next(Player player) { System.out.println("Cannot skip. Player is stopped."); }
+
+    @Override
+    public void stop(Player player) { System.out.println("Already stopped."); }
 }

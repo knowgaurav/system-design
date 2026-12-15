@@ -1,7 +1,8 @@
-package com.systemdesign.lld.spotify.states;
+package com.systemdesign.lld.spotify;
 
-public interface PlayerState {
-    String name();
-
-    boolean allows(PlayerState next);
+interface PlayerState {
+    void play(Player player);
+    void pause(Player player);
+    void stop(Player player);
+    void next(Player player);
 }

@@ -1,12 +1,15 @@
-package com.systemdesign.lld.spotify.services;
+package com.systemdesign.lld.spotify;
 
-import com.systemdesign.lld.spotify.models.Playable;
-import com.systemdesign.lld.spotify.models.Player;
-import com.systemdesign.lld.spotify.models.Song;
-import com.systemdesign.lld.spotify.strategies.recommendation.recommendation;
+import java.util.List;
 
-public record RecommendationService(recommendation strategy) {
-    public void start(Player player, Song seed, Playable library) {
-        player.radio(seed, library.songs(), strategy);
+class RecommendationService {
+    private RecommendationStrategy strategy;
+
+    public RecommendationService(RecommendationStrategy strategy) { this.strategy = strategy; }
+
+    public void setStrategy(RecommendationStrategy strategy) { this.strategy = strategy; }
+
+    public List<Song> generateRecommendations(List<Song> allSongs) {
+        return strategy.recommend(allSongs);
     }
 }

@@ -1,11 +1,24 @@
-package com.systemdesign.lld.spotify.states;
+package com.systemdesign.lld.spotify;
 
-public final class PausedState implements PlayerState {
-    public String name() {
-        return "Paused";
+class PausedState implements PlayerState {
+    @Override
+    public void play(Player player) {
+        System.out.println("Resuming playback.");
+        player.changeState(new PlayingState());
     }
 
-    public boolean allows(PlayerState next) {
-        return next instanceof PlayingState || next instanceof StoppedState;
+    @Override
+    public void pause(Player player) { System.out.println("Already paused."); }
+
+    @Override
+    public void next(Player player) {
+        player.changeState(new PlayingState());
+        player.advanceToNextSong();
+    }
+
+    @Override
+    public void stop(Player player) {
+        System.out.println("Stopping playback from paused state.");
+        player.changeState(new StoppedState());
     }
 }

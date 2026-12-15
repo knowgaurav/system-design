@@ -1,19 +1,17 @@
-package com.systemdesign.lld.spotify.services;
-
-import com.systemdesign.lld.spotify.models.Playable;
-import com.systemdesign.lld.spotify.models.Song;
+package com.systemdesign.lld.spotify;
 
 import java.util.List;
-import java.util.Locale;
+import java.util.stream.Collectors;
 
-public final class SearchService {
-    public List<Song> search(Playable library, String text) {
-        return library.songs().stream()
-                .filter(
-                        s ->
-                                (s.artist() + " " + s.title())
-                                        .toLowerCase(Locale.ROOT)
-                                        .contains(text.toLowerCase(Locale.ROOT)))
-                .toList();
+class SearchService {
+    public List<Song> searchSongsByTitle(List<Song> songs, String query) {
+        return songs.stream()
+                .filter(s -> s.getTitle().toLowerCase().contains(query.toLowerCase()))
+                .collect(Collectors.toList());
+    }
+    public List<Artist> searchArtistsByName(List<Artist> artists, String query) {
+        return artists.stream()
+                .filter(a -> a.getName().toLowerCase().contains(query.toLowerCase()))
+                .collect(Collectors.toList());
     }
 }
