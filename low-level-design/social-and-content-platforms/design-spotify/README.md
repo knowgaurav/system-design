@@ -4,7 +4,7 @@
 
 `Song`, `Album` and `Playlist` share `Playable`. `Player` loads the selected tracks into a queue. `PlayerState` interprets controls and `PlaybackStrategy` applies subscription rules.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-spotify#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The album release triggers a subscriber notification. Later, a search for `love`
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -273,7 +273,7 @@ design-spotify/
     │   │   └── recommendation/
     │   │       ├── recommendation                     # Recommend from the song catalog
     │   │       └── SimpleRecommendationStrategy.java  # RecommendationStrategy · recommend()
-    │   ├── MusicStreamingDemo.java                    # Run the course scenarios
+    │   ├── MusicStreamingDemo.java                    # Run the demo scenarios
     │   └── MusicStreamingSystem.java                  # registerUser(), addSong()
     └── test/java/com/systemdesign/lld/spotify/
         └── MusicPlayerTest.java                       # Playlist order and track identity
@@ -300,11 +300,9 @@ design-spotify/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-spotify#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-spotify#5-run-and-test)
+`RecommendationStrategy` is stored in the extensionless file `strategies/recommendation/recommendation`. The command below gives a temporary copy a Java filename for compilation.
 
-The course stores `RecommendationStrategy` in the extensionless file `strategies/recommendation/recommendation`. The command below gives a temporary copy a Java filename for compilation.
-
-From this folder, run the local check for **playlist order and track identity** and then the course demo with JDK 25.
+From this folder, run the local check for **playlist order and track identity** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -364,8 +362,6 @@ Your daily recommendations: ['Aerodynamic' by Daft Punk, 'Digital Love' by Daft 
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-spotify#6-concurrency-and-thread-safety)
-
 Creating one streaming service does not serialize player commands. A skip and a pause can race on the current track, playback state and position.
 
 <details>
@@ -424,9 +420,7 @@ abstract class Subject {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-spotify#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Collaborative Playlists</summary>
