@@ -4,7 +4,7 @@
 
 `LinkedInSystem` coordinates membership and posts. `ConnectionService` handles invitations, `NewsFeedService` assembles posts and `SearchService` finds members. `MemberBuilder` assembles profile details.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-linkedin#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Follow Charlie’s comment on Bob’s post through the notifications. The final 
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -267,7 +267,7 @@ design-linkedin/
     │   ├── strategy/
     │   │   ├── ChronologicalSortStrategy.java  # FeedSortingStrategy · sort()
     │   │   └── FeedSortingStrategy.java        # sort()
-    │   ├── LinkedInDemo.java                   # Run the course scenarios
+    │   ├── LinkedInDemo.java                   # Run the demo scenarios
     │   └── LinkedInSystem.java                 # registerMember(), sendConnectionRequest()
     └── test/java/com/systemdesign/lld/linkedin/
         └── LinkedInTest.java                   # Member registration and lookup
@@ -292,11 +292,9 @@ design-linkedin/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-linkedin#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-linkedin#5-run-and-test)
-
 The diagram calls the builder `MemberBuilder`. Use `Member.Builder` in the Java implementation.
 
-From this folder, run the local check for **member registration and lookup** and then the course demo with JDK 25.
+From this folder, run the local check for **member registration and lookup** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -389,8 +387,6 @@ Search results for 'ali':
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-linkedin#6-concurrency-and-thread-safety)
-
 A connection request can be accepted twice unless checking its status and adding both sides form one operation. Consider what a feed reader sees during the change.
 
 <details>
@@ -447,9 +443,7 @@ abstract class Subject {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-linkedin#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Skill Endorsements and Recommendations</summary>
