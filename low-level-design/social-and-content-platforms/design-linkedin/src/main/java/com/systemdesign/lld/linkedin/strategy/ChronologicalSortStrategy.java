@@ -1,9 +1,14 @@
-package com.systemdesign.lld.linkedin.strategy;
+package com.systemdesign.lld.linkedin;
 
-import com.systemdesign.lld.linkedin.models.Post;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
-public final class ChronologicalSortStrategy implements FeedSortingStrategy {
-    public int compare(Post a, Post b) {
-        return Long.compare(b.id(), a.id());
+class ChronologicalSortStrategy implements FeedSortingStrategy {
+    @Override
+    public List<Post> sort(List<Post> posts) {
+        return posts.stream()
+                .sorted(Comparator.comparing(Post::getCreatedAt).reversed())
+                .collect(Collectors.toList());
     }
 }

@@ -1,8 +1,5 @@
-package com.systemdesign.lld.linkedin.observer;
+package com.systemdesign.lld.linkedin;
 
-import com.systemdesign.lld.linkedin.models.Notification;
-
-@FunctionalInterface
-public interface NotificationObserver {
-    void notify(Notification event);
+interface NotificationObserver {
+    void update(Notification notification);
 }

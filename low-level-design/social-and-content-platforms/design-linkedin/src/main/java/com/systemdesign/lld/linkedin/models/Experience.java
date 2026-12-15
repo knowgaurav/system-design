@@ -1,3 +1,22 @@
-package com.systemdesign.lld.linkedin.models;
+package com.systemdesign.lld.linkedin;
 
-public record Experience(String employer, String title) {}
+import java.time.LocalDate;
+
+class Experience {
+    private final String title;
+    private final String company;
+    private final LocalDate startDate;
+    private final LocalDate endDate;
+
+    public Experience(String title, String company, LocalDate startDate, LocalDate endDate) {
+        this.title = title;
+        this.company = company;
+        this.startDate = startDate;
+        this.endDate = endDate;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("%s at %s (%s to %s)", title, company, startDate, endDate == null ? "Present" : endDate);
+    }
+}

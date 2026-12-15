@@ -1,20 +1,19 @@
-package com.systemdesign.lld.linkedin.services;
+package com.systemdesign.lld.linkedin;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.Function;
+import java.util.stream.Collectors;
 
-public final class SearchService {
-    private SearchService() {}
+class SearchService {
+    private final Collection<Member> members;
 
-    public static <T> List<T> find(Collection<T> data, String query, Function<T, String> field) {
-        return data.stream()
-                .filter(
-                        t ->
-                                field.apply(t)
-                                        .toLowerCase(Locale.ROOT)
-                                        .contains(query.toLowerCase(Locale.ROOT)))
-                .toList();
+    public SearchService(Collection<Member> members) {
+        this.members = members;
+    }
+
+    public List<Member> searchByName(String name) {
+        return members.stream()
+                .filter(member -> member.getName().toLowerCase().contains(name.toLowerCase()))
+                .collect(Collectors.toList());
     }
 }

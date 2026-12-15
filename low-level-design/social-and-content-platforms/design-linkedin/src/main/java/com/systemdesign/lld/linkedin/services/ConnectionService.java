@@ -1,17 +1,58 @@
-package com.systemdesign.lld.linkedin.services;
+package com.systemdesign.lld.linkedin;
 
-import com.systemdesign.lld.linkedin.LinkedInSystem;
-import com.systemdesign.lld.linkedin.enums.ConnectionStatus;
-import com.systemdesign.lld.linkedin.models.Connection;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public record ConnectionService(LinkedInSystem site) {
-    public Connection connect(String from, String to) {
-        site.invite(from, to);
-        return new Connection(from, to, ConnectionStatus.PENDING);
+class ConnectionService {
+
+    private final Map<String, Connection> connectionRequests = new ConcurrentHashMap<>();
+
+    public String sendRequest(Member from, Member to) {
+        Connection connection = new Connection(from, to);
+        String requestId = UUID.randomUUID().toString();
+        connectionRequests.put(requestId, connection);
+
+        System.out.printf("%s sent a connection request to %s.%n", from.getName(), to.getName());
+
+        Notification notification = new Notification(
+                NotificationType.CONNECTION_REQUEST,
+                from.getName() + " wants to connect with you. Request ID: " + requestId
+        );
+        to.update(notification);
+
+        return requestId;
     }
 
-    public Connection accept(Connection c) {
-        site.accept(c.to(), c.from());
-        return new Connection(c.from(), c.to(), ConnectionStatus.ACCEPTED);
+    public void acceptRequest(String requestId) {
+        Connection request = connectionRequests.get(requestId);
+        if (request != null && request.getStatus() == ConnectionStatus.PENDING) {
+            request.setStatus(ConnectionStatus.ACCEPTED);
+
+            Member from = request.getFromMember();
+            Member to = request.getToMember();
+
+            from.addConnection(to);
+            to.addConnection(from);
+
+            System.out.printf("%s accepted the connection request from %s.%n", to.getName(), from.getName());
+            connectionRequests.remove(requestId);
+        } else {
+            System.out.println("Invalid or already handled request ID.");
+        }
+    }
+    public void rejectRequest(String requestId) {
+        Connection request = connectionRequests.get(requestId);
+        if (request != null && request.getStatus() == ConnectionStatus.PENDING) {
+            request.setStatus(ConnectionStatus.REJECTED);
+
+            Member from = request.getFromMember();
+            Member to = request.getToMember();
+
+            System.out.printf("%s rejected the connection request from %s.%n", to.getName(), from.getName());
+            connectionRequests.remove(requestId);
+        } else {
+            System.out.println("Invalid or already handled request ID.");
+        }
     }
 }

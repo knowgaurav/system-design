@@ -1,12 +1,30 @@
-package com.systemdesign.lld.linkedin.models;
+package com.systemdesign.lld.linkedin;
 
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
-public record Profile(String name, Set<String> skills) {
-    public Profile {
-        skills = Set.copyOf(skills);
-        if (name.isBlank()) {
-            throw new IllegalArgumentException("Missing name");
-        }
+class Profile {
+    private String summary;
+    private final List<Experience> experiences = new ArrayList<>();
+    private final List<Education> educations = new ArrayList<>();
+
+    public void setSummary(String summary) { this.summary = summary; }
+    public void addExperience(Experience experience) { experiences.add(experience); }
+    public void addEducation(Education education) { educations.add(education); }
+
+    public void display() {
+        System.out.println("  Summary: " + (summary != null ? summary : "N/A"));
+
+        System.out.println("  Experience:");
+        if (experiences.isEmpty())
+            System.out.println("    - None");
+        else
+            experiences.forEach(exp -> System.out.println("    - " + exp));
+
+        System.out.println("  Education:");
+        if (educations.isEmpty())
+            System.out.println("    - None");
+        else
+            educations.forEach(edu -> System.out.println("    - " + edu));
     }
 }

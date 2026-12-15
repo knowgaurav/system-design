@@ -1,21 +1,72 @@
 package com.systemdesign.lld.linkedin;
 
-import com.systemdesign.lld.linkedin.models.Profile;
-
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
-public final class LinkedInDemo {
-    public static void main(String[] args) throws Exception {
-        var site = new LinkedInSystem();
-        for (String user : List.of("Ada", "Jo")) {
-            site.register(new Profile(user, Set.of("SQL")));
+public class LinkedInDemo {
+    public static void main(String[] args) {
+        LinkedInSystem system = LinkedInSystem.getInstance();
+
+        System.out.println("--- 1. Member Registration ---");
+        Member alice = new Member.Builder("Alice", "alice@example.com")
+                .withSummary("Senior Software Engineer with 10 years of experience.")
+                .addExperience(new Experience("Sr. Software Engineer", "Google", LocalDate.of(2018, 1, 1), null))
+                .addExperience(new Experience("Software Engineer", "Microsoft", LocalDate.of(2014, 6, 1), LocalDate.of(2017, 12, 31)))
+                .addEducation(new Education("Princeton University", "M.S. in Computer Science", 2012, 2014))
+                .build();
+
+        Member bob = new Member.Builder("Bob", "bob@example.com")
+                .withSummary("Product Manager at Stripe.")
+                .addExperience(new Experience("Product Manager", "Stripe", LocalDate.of(2020, 2, 1), null))
+                .addEducation(new Education("MIT", "B.S. in Business Analytics", 2015, 2019))
+                .build();
+
+        Member charlie = new Member.Builder("Charlie", "charlie@example.com").build();
+
+        system.registerMember(alice);
+        system.registerMember(bob);
+        system.registerMember(charlie);
+
+        alice.displayProfile();
+
+        System.out.println("\n--- 2. Connection Management ---");
+
+        String requestId1 = system.sendConnectionRequest(alice, bob);
+        String requestId2 = system.sendConnectionRequest(alice, charlie);
+
+        bob.viewNotifications();
+
+        System.out.println("\nBob accepts Alice's request.");
+        system.acceptConnectionRequest(requestId1);
+        System.out.println("Alice and Bob are now connected.");
+
+        System.out.println("\nCharlie rejects Alice's request.");
+        system.rejectConnectionRequest(requestId2);
+
+        System.out.println("\n--- 3. Posting & News Feed ---");
+        bob.displayProfile();
+        system.createPost(bob.getId(), "Excited to share we've launched our new feature! #productmanagement");
+
+        system.viewNewsFeed(alice.getId());
+
+        system.viewNewsFeed(charlie.getId());
+
+        System.out.println("\n--- 4. Post Interaction & Notifications ---");
+        Post bobsPost = system.getLatestPostByMember(bob.getId());
+        if (bobsPost != null) {
+            bobsPost.addLike(alice);
+            bobsPost.addComment(alice, "This looks amazing! Great work!");
+
+            bobsPost.addComment(charlie, "Congrats on the launch!");
         }
-        site.invite("Ada", "Jo");
-        site.accept("Jo", "Ada");
-        site.send("Jo", "Ada", "Hello");
-        site.endorse("Jo", "Ada", "SQL");
-        System.out.println(site.conversation("Ada", "Jo"));
-        System.out.println(site.jobs());
+
+        bob.viewNotifications();
+
+        alice.viewNotifications();
+
+        System.out.println("\n--- 5. Member Search ---");
+        List<Member> searchResults = system.searchMemberByName("ali");
+        System.out.println("Search results for 'ali':");
+        searchResults.forEach(m -> System.out.println(" - " + m.getName()));
     }
 }

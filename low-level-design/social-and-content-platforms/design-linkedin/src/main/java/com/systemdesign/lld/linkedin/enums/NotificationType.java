@@ -1,7 +1,7 @@
-package com.systemdesign.lld.linkedin.enums;
+package com.systemdesign.lld.linkedin;
 
-public enum NotificationType {
-    LIKE,
-    COMMENT,
-    INVITE
+enum NotificationType {
+    CONNECTION_REQUEST,
+    POST_LIKE,
+    POST_COMMENT
 }

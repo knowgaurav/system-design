@@ -1,6 +1,6 @@
-package com.systemdesign.lld.linkedin.enums;
+package com.systemdesign.lld.linkedin;
 
-public enum ConnectionStatus {
+enum ConnectionStatus {
     PENDING,
     ACCEPTED,
     REJECTED

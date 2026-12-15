@@ -1,7 +1,7 @@
-package com.systemdesign.lld.linkedin.strategy;
+package com.systemdesign.lld.linkedin;
 
-import com.systemdesign.lld.linkedin.models.Post;
+import java.util.List;
 
-import java.util.Comparator;
-
-public interface FeedSortingStrategy extends Comparator<Post> {}
+interface FeedSortingStrategy {
+    List<Post> sort(List<Post> posts);
+}
