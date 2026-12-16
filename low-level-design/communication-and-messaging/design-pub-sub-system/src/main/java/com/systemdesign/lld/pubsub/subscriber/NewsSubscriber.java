@@ -1,12 +1,19 @@
-package com.systemdesign.lld.pubsub.subscriber;
+package com.systemdesign.lld.pubsub;
 
-import com.systemdesign.lld.pubsub.entities.Message;
+class NewsSubscriber implements Subscriber {
+    private final String id;
 
-import java.util.function.Consumer;
+    public NewsSubscriber(String id) {
+        this.id = id;
+    }
 
-public record NewsSubscriber(Consumer<String> sink) implements Subscriber {
-    public boolean receive(Message message) {
-        sink.accept(message.topic() + " " + message.text());
-        return true;
+    @Override
+    public String getId() {
+        return id;
+    }
+
+    @Override
+    public void onMessage(Message message) {
+        System.out.printf("[Subscriber %s] received message '%s'%n", id, message.getPayload());
     }
 }

@@ -1,3 +1,22 @@
-package com.systemdesign.lld.pubsub.entities;
+package com.systemdesign.lld.pubsub;
 
-public record Message(String topic, String key, String text) {}
+import java.time.Instant;
+
+class Message {
+    private final String payload;
+    private final Instant timestamp;
+
+    public Message(String payload) {
+        this.payload = payload;
+        this.timestamp = Instant.now();
+    }
+
+    public String getPayload() {
+        return payload;
+    }
+
+    @Override
+    public String toString() {
+        return "Message{" + "payload='" + payload + '\'' + '}';
+    }
+}

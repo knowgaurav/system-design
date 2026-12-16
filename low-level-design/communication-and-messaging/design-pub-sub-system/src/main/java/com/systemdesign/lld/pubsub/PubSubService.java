@@ -1,55 +1,49 @@
 package com.systemdesign.lld.pubsub;
 
-import com.systemdesign.lld.pubsub.extensions.Subscription;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.Consumer;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Publish uses a subscriber snapshot so handlers can change subscriptions safely. */
-public final class PubSubService<T> {
-    private final Map<String, Map<Long, Consumer<T>>> topics = new HashMap<>();
-    private long sequence;
+class PubSubService {
+    private static final PubSubService INSTANCE = new PubSubService();
+    private final Map<String, Topic> topicRegistry;
 
-    public synchronized Subscription subscribe(String topic, Consumer<T> subscriber) {
-        if (topic.isBlank()) {
-            throw new IllegalArgumentException("Missing topic");
-        }
-        Objects.requireNonNull(subscriber);
-        long id = ++sequence;
-        topics.computeIfAbsent(topic, k -> new LinkedHashMap<>()).put(id, subscriber);
-        return () -> unsubscribe(topic, id);
+    private PubSubService() {
+        this.topicRegistry = new ConcurrentHashMap<>();
     }
 
-    private synchronized void unsubscribe(String topic, long id) {
-        var handlers = topics.get(topic);
-        if (handlers == null) {
-            return;
-        }
-        handlers.remove(id);
-        if (handlers.isEmpty()) {
-            topics.remove(topic);
-        }
+    public static PubSubService getInstance() {
+        return INSTANCE;
     }
 
-    /** Return failures to the publisher after attempting every handler. */
-    public List<RuntimeException> publish(String topic, T message) {
-        List<Consumer<T>> snapshot;
-        synchronized (this) {
-            snapshot = List.copyOf(topics.getOrDefault(topic, Map.of()).values());
-        }
-        var failures = new ArrayList<RuntimeException>();
-        for (var handler : snapshot) {
-            try {
-                handler.accept(message);
-            } catch (RuntimeException failure) {
-                failures.add(failure);
-            }
-        }
-        return List.copyOf(failures);
+    public void createTopic(String topicName) {
+        topicRegistry.putIfAbsent(topicName, new Topic(topicName));
+        System.out.println("Topic " + topicName + " created");
+    }
+
+    public void subscribe(String topicName, Subscriber subscriber) {
+        Topic topic = topicRegistry.get(topicName);
+        if (topic == null)
+            throw new IllegalArgumentException("Topic not found: " + topicName);
+        topic.addSubscriber(subscriber);
+        System.out.println("Subscriber '" + subscriber.getId() + "' subscribed to topic: " + topicName);
+    }
+
+    public void unsubscribe(String topicName, Subscriber subscriber) {
+        Topic topic = topicRegistry.get(topicName);
+        if (topic != null)
+            topic.removeSubscriber(subscriber);
+        System.out.println("Subscriber '" + subscriber.getId() + "' unsubscribed from topic: " + topicName);
+    }
+
+    public void publish(String topicName, Message message) {
+        System.out.println("Publishing message to topic: " + topicName);
+        Topic topic = topicRegistry.get(topicName);
+        if (topic == null) throw new IllegalArgumentException("Topic not found: " + topicName);
+        topic.broadcast(message);
+    }
+
+    public void shutdown() {
+        System.out.println("PubSubService shutting down...");
+        System.out.println("PubSubService shutdown complete.");
     }
 }

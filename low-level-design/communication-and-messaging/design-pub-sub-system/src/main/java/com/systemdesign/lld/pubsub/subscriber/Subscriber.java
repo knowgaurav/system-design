@@ -1,8 +1,6 @@
-package com.systemdesign.lld.pubsub.subscriber;
+package com.systemdesign.lld.pubsub;
 
-import com.systemdesign.lld.pubsub.entities.Message;
-
-@FunctionalInterface
-public interface Subscriber {
-    boolean receive(Message message);
+interface Subscriber {
+    String getId();
+    void onMessage(Message message);
 }

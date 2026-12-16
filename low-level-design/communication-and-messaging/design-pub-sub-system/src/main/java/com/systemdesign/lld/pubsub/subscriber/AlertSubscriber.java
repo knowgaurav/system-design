@@ -1,12 +1,19 @@
-package com.systemdesign.lld.pubsub.subscriber;
+package com.systemdesign.lld.pubsub;
 
-import com.systemdesign.lld.pubsub.entities.Message;
+class AlertSubscriber implements Subscriber {
+    private final String id;
 
-import java.util.function.Consumer;
+    public AlertSubscriber(String id) {
+        this.id = id;
+    }
 
-public record AlertSubscriber(Consumer<String> sink) implements Subscriber {
-    public boolean receive(Message message) {
-        sink.accept("Alert " + message.text());
-        return true;
+    @Override
+    public String getId() {
+        return id;
+    }
+
+    @Override
+    public void onMessage(Message message) {
+        System.out.printf("!!! [ALERT - %s] : '%s' !!!%n", id, message.getPayload());
     }
 }

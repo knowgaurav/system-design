@@ -1,9 +1,38 @@
-package com.systemdesign.lld.pubsub.entities;
+package com.systemdesign.lld.pubsub;
 
-import java.util.function.Predicate;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
-public record Topic(String name) {
-    public Predicate<Message> matching(Predicate<String> content) {
-        return m -> m.topic().equals(name) && content.test(m.text());
+class Topic {
+    private final String name;
+    private final Set<Subscriber> subscribers;
+
+    public Topic(String name) {
+        this.name = name;
+
+        this.subscribers = new CopyOnWriteArraySet<>();
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void addSubscriber(Subscriber subscriber) {
+        subscribers.add(subscriber);
+    }
+
+    public void removeSubscriber(Subscriber subscriber) {
+        subscribers.remove(subscriber);
+    }
+
+    public void broadcast(Message message) {
+
+        for (Subscriber subscriber : subscribers) {
+            try {
+                subscriber.onMessage(message);
+            } catch (Exception e) {
+                System.err.println("Error delivering message to subscriber " + subscriber.getId() + ": " + e.getMessage());
+            }
+        }
     }
 }
