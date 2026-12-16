@@ -4,7 +4,7 @@
 
 `PubSubService` locates a `Topic` by name. Each topic maintains its own `Subscriber` set and broadcasts a `Message` through a shared callback. Publishers need no knowledge of the concrete recipients.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-pub-sub#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ After SportsFan2 unsubscribes from SPORTS, the next sports message still reaches
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -113,7 +113,7 @@ design-pub-sub-system/
     │   │   ├── AlertSubscriber.java  # Subscriber · onMessage()
     │   │   ├── NewsSubscriber.java   # Subscriber · onMessage()
     │   │   └── Subscriber.java       # onMessage()
-    │   ├── PubSubDemo.java           # Run the course scenarios
+    │   ├── PubSubDemo.java           # Run the demo scenarios
     │   └── PubSubService.java        # createTopic(), subscribe()
     └── test/java/com/systemdesign/lld/pubsub/
         └── MessageBusTest.java       # Unsubscribe stops delivery
@@ -135,9 +135,7 @@ design-pub-sub-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-pub-sub#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-pub-sub#5-run-and-test)
-
-From this folder, run the local check for **unsubscribe stops delivery** and then the course demo with JDK 25.
+From this folder, run the local check for **unsubscribe stops delivery** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -190,8 +188,6 @@ PubSubService shutdown complete.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-pub-sub#6-concurrency-and-thread-safety)
-
 A concurrent topic registry and copy-on-write subscriber set support iteration during subscription changes. A callback already in a publisher’s snapshot may still run after unsubscribe.
 
 <details>
@@ -239,9 +235,7 @@ public synchronized void addSubscriber(Subscriber subscriber, int fromOffset) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-pub-sub#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Durable Subscriptions and Message Replay</summary>
