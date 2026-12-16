@@ -1,22 +1,40 @@
-package com.systemdesign.lld.notifications.decorator;
+package com.systemdesign.lld.notifications;
 
-import com.systemdesign.lld.notifications.strategy.NotificationGateway;
+class RetryableGatewayDecorator implements NotificationGateway {
+    private final NotificationGateway wrappedGateway;
+    private final int maxAttempts;
+    private final long retryDelayMillis;
 
-import java.util.function.LongSupplier;
-
-public record RetryableGatewayDecorator(
-        NotificationGateway delegate, int attempts, LongSupplier remaining)
-        implements NotificationGateway {
-    public static long delay(int attempt) {
-        return 1L << Math.min(attempt, 20);
+    public RetryableGatewayDecorator(NotificationGateway wrappedGateway, int maxAttempts, long retryDelayMillis) {
+        this.wrappedGateway = wrappedGateway;
+        this.maxAttempts = maxAttempts;
+        this.retryDelayMillis = retryDelayMillis;
     }
 
-    public boolean deliver(String to, String text) {
-        for (int i = 0; i < attempts && remaining.getAsLong() > 0; i++) {
-            if (delegate.deliver(to, text)) {
-                return true;
+    @Override
+    public void send(Notification notification) throws DeliveryException {
+        int attempt = 0;
+        while (attempt < maxAttempts) {
+            try {
+                wrappedGateway.send(notification);
+                return;
+            } catch (IllegalArgumentException e) {
+
+                throw e;
+            } catch (Exception e) {
+                attempt++;
+                System.out.println("Error: Attempt " + attempt + " failed for notification " + notification.getId() + ". Retrying...");
+                if (attempt >= maxAttempts) {
+                    System.out.println(e.getMessage());
+                    throw new DeliveryException("Failed to send notification after " + maxAttempts + " attempts.", e);
+                }
+                try {
+                    Thread.sleep(retryDelayMillis);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new DeliveryException("Interrupted during retry backoff.", ie);
+                }
             }
         }
-        return false;
     }
 }

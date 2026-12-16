@@ -1,6 +1,11 @@
-package com.systemdesign.lld.notifications.strategy;
+package com.systemdesign.lld.notifications;
 
-@FunctionalInterface
-public interface NotificationGateway {
-    boolean deliver(String recipient, String message);
+class DeliveryException extends Exception {
+    public DeliveryException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
+
+interface NotificationGateway {
+    void send(Notification notification) throws DeliveryException;
 }

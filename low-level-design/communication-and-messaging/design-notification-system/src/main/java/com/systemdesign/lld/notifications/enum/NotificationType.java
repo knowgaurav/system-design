@@ -1,6 +1,6 @@
-package com.systemdesign.lld.notifications.enums;
+package com.systemdesign.lld.notifications;
 
-public enum NotificationType {
+enum NotificationType {
     EMAIL,
     SMS,
     PUSH

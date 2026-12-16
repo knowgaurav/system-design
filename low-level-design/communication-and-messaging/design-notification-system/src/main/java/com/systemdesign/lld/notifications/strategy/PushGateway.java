@@ -1,10 +1,14 @@
-package com.systemdesign.lld.notifications.strategy;
+package com.systemdesign.lld.notifications;
 
-import java.util.function.BiConsumer;
-
-public record PushGateway(BiConsumer<String, String> transport) implements NotificationGateway {
-    public boolean deliver(String to, String text) {
-        transport.accept(to, text);
-        return true;
+class PushGateway implements NotificationGateway {
+    @Override
+    public void send(Notification notification) {
+        String token = notification.getRecipient().getPushToken()
+                .orElseThrow(() -> new IllegalArgumentException("Push token is required for PUSH notification."));
+        System.out.println("--- Sending PUSH Notification ---");
+        System.out.println("To Device Token: " + token);
+        System.out.println("Title: " + notification.getSubject());
+        System.out.println("Body: " + notification.getMessage());
+        System.out.println("---------------------------------\n");
     }
 }

@@ -1,22 +1,34 @@
 package com.systemdesign.lld.notifications;
 
-import com.systemdesign.lld.notifications.extensions.Outbox;
-import com.systemdesign.lld.notifications.factory.NotificationFactory;
-import com.systemdesign.lld.notifications.strategy.EmailGateway;
+public class NotificationSystemDemo {
+    public static void main(String[] args) throws InterruptedException {
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
+        NotificationService notificationService = new NotificationService(10);
 
-public final class NotificationSystemDemo {
-    public static void main(String[] args) throws Exception {
-        var service = new NotificationService();
-        service.register("mail", new EmailGateway((to, text) -> System.out.println(text)));
-        service.prefer("Sam", List.of("mail"));
-        var box = new Outbox(service, 3);
-        box.schedule(
-                NotificationFactory.render("a", "Sam", "Hi {name}", Map.of("name", "Sam")),
-                Instant.EPOCH);
-        box.poll(Instant.EPOCH);
+        Recipient recipient1 = new Recipient("user123", "john.doe@example.com", null, "pushToken123");
+        Recipient recipient2 = new Recipient("user456", null, "+15551234567", null);
+
+        Notification welcomeEmail = new Notification.Builder(recipient1, NotificationType.EMAIL)
+                .subject("Welcome!")
+                .message("Welcome to notification system")
+                .build();
+        notificationService.sendNotification(welcomeEmail);
+
+        Notification pushNotification = new Notification.Builder(recipient1, NotificationType.PUSH)
+                .subject("New Message")
+                .message("You have a new message from Jane.")
+                .build();
+        notificationService.sendNotification(pushNotification);
+
+        Notification orderSms = new Notification.Builder(recipient2, NotificationType.SMS)
+                .message("Your order for Digital Clock is confirmed")
+                .build();
+        notificationService.sendNotification(orderSms);
+
+        Thread.sleep(1000);
+
+        System.out.println("\nShutting down the notification system...");
+        notificationService.shutdown();
+        System.out.println("System shut down successfully.");
     }
 }

@@ -1,42 +1,26 @@
-package com.systemdesign.lld.notifications.factory;
-
-import com.systemdesign.lld.notifications.entities.Notification;
-import com.systemdesign.lld.notifications.entities.Recipient;
-import com.systemdesign.lld.notifications.enums.NotificationType;
-import com.systemdesign.lld.notifications.strategy.EmailGateway;
-import com.systemdesign.lld.notifications.strategy.NotificationGateway;
-import com.systemdesign.lld.notifications.strategy.PushGateway;
-import com.systemdesign.lld.notifications.strategy.SmsGateway;
+package com.systemdesign.lld.notifications;
 
 import java.util.Map;
-import java.util.function.BiConsumer;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class NotificationFactory {
-    private NotificationFactory() {}
+class NotificationFactory {
+    private static final Map<NotificationType, NotificationGateway> gatewayMap = new ConcurrentHashMap<>();
 
-    public static Notification render(
-            String id, String user, String template, Map<String, String> data) {
-        var tokens = Pattern.compile("[{](\\w+)[}]").matcher(template);
-        String text =
-                tokens.replaceAll(
-                        m -> {
-                            var value = data.get(m.group(1));
-                            if (value == null) {
-                                throw new IllegalArgumentException("Missing " + m.group(1));
-                            }
-                            return Matcher.quoteReplacement(value);
-                        });
-        return new Notification(id, new Recipient(user), text);
+    public static NotificationGateway createGateway(NotificationType type) {
+
+        return gatewayMap.computeIfAbsent(type, NotificationFactory::buildGateway);
     }
 
-    public static NotificationGateway gateway(
-            NotificationType type, BiConsumer<String, String> transport) {
-        return switch (type) {
-            case EMAIL -> new EmailGateway(transport);
-            case PUSH -> new PushGateway(transport);
-            case SMS -> new SmsGateway(transport);
-        };
+    private static NotificationGateway buildGateway(NotificationType type) {
+        switch (type) {
+            case EMAIL:
+                return new EmailGateway();
+            case SMS:
+                return new SmsGateway();
+            case PUSH:
+                return new PushGateway();
+            default:
+                throw new IllegalArgumentException("Unsupported notification type: " + type);
+        }
     }
 }

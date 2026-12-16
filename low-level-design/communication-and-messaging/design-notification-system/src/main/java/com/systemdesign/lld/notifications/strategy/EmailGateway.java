@@ -1,10 +1,14 @@
-package com.systemdesign.lld.notifications.strategy;
+package com.systemdesign.lld.notifications;
 
-import java.util.function.BiConsumer;
-
-public record EmailGateway(BiConsumer<String, String> transport) implements NotificationGateway {
-    public boolean deliver(String to, String text) {
-        transport.accept(to, text);
-        return true;
+class EmailGateway implements NotificationGateway {
+    @Override
+    public void send(Notification notification) {
+        String email = notification.getRecipient().getEmail()
+                .orElseThrow(() -> new IllegalArgumentException("Email address is required for EMAIL notification."));
+        System.out.println("--- Sending EMAIL ---");
+        System.out.println("To: " + email);
+        System.out.println("Subject: " + notification.getSubject());
+        System.out.println("Body: " + notification.getMessage());
+        System.out.println("---------------------\n");
     }
 }

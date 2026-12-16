@@ -1,10 +1,13 @@
-package com.systemdesign.lld.notifications.strategy;
+package com.systemdesign.lld.notifications;
 
-import java.util.function.BiConsumer;
-
-public record SmsGateway(BiConsumer<String, String> transport) implements NotificationGateway {
-    public boolean deliver(String to, String text) {
-        transport.accept(to, text);
-        return true;
+class SmsGateway implements NotificationGateway {
+    @Override
+    public void send(Notification notification) {
+        String phone = notification.getRecipient().getPhoneNumber()
+                .orElseThrow(() -> new IllegalArgumentException("Phone number is required for SMS notification."));
+        System.out.println("--- Sending SMS ---");
+        System.out.println("To: " + phone);
+        System.out.println("Message: " + notification.getMessage());
+        System.out.println("-------------------\n");
     }
 }
