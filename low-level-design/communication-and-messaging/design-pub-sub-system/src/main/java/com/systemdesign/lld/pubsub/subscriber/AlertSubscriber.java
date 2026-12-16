@@ -1,0 +1,12 @@
+package com.systemdesign.lld.pubsub.subscriber;
+
+import com.systemdesign.lld.pubsub.entities.Message;
+
+import java.util.function.Consumer;
+
+public record AlertSubscriber(Consumer<String> sink) implements Subscriber {
+    public boolean receive(Message message) {
+        sink.accept("Alert " + message.text());
+        return true;
+    }
+}
