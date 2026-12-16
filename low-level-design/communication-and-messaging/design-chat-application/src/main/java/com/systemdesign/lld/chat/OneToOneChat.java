@@ -1,9 +1,21 @@
 package com.systemdesign.lld.chat;
 
-import java.util.Set;
+import java.util.List;
 
-public final class OneToOneChat extends Chat {
-    public OneToOneChat(String a, String b) {
-        super(Set.of(a, b));
+class OneToOneChat extends Chat {
+
+    public OneToOneChat(User user1, User user2) {
+        super();
+        this.members.addAll(List.of(user1, user2));
+    }
+
+    @Override
+    public String getName(User perspectiveUser) {
+
+        return members.stream()
+                .filter(member -> !member.equals(perspectiveUser))
+                .findFirst()
+                .map(User::getName)
+                .orElse("Unknown Chat");
     }
 }
