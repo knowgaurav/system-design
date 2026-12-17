@@ -1,14 +1,28 @@
 package com.systemdesign.lld.paymentgateway;
 
-import com.systemdesign.lld.paymentgateway.strategy.PaymentProcessors;
+import java.util.Map;
 
-public final class PaymentGatewayDemo {
-    public static void main(String[] args) throws Exception {
-        var gateway = new PaymentGatewayService(new PaymentProcessors());
-        gateway.observe(System.out::println);
-        gateway.pay("order", "demo", 1000);
-        gateway.refund("order", "first", 150);
-        gateway.refund("order");
-        gateway.dispatch();
+public class PaymentGatewayDemo {
+    public static void main(String[] args) {
+
+        PaymentGatewayService paymentGateway = new PaymentGatewayService();
+
+        paymentGateway.addObserver(new MerchantNotifier());
+        paymentGateway.addObserver(new CustomerNotifier());
+
+        System.out.println("----------- SCENARIO 1: Successful Credit Card Payment -----------");
+
+        PaymentRequest ccRequest = new PaymentRequest(
+                "idem-cc-001", "U-123", 150.75, "INR",
+                PaymentMethod.CREDIT_CARD, Map.of("cardNumber", "1234..."));
+
+        paymentGateway.processPayment(ccRequest);
+
+        System.out.println("\n----------- SCENARIO 2: Successful PayPal Payment -----------");
+        PaymentRequest paypalRequest = new PaymentRequest(
+                "idem-pp-001", "U-456", 88.50, "USD",
+                PaymentMethod.PAYPAL, Map.of("email", "customer@example.com"));
+
+        paymentGateway.processPayment(paypalRequest);
     }
 }

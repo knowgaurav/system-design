@@ -1,7 +1,23 @@
-package com.systemdesign.lld.paymentgateway.strategy;
+package com.systemdesign.lld.paymentgateway;
 
-public interface PaymentProcessor {
-    boolean charge(String key, String token, long cents);
+interface PaymentProcessor {
+    PaymentResponse processPayment(PaymentRequest request);
+}
 
-    boolean refund(String key, long cents);
+abstract class AbstractPaymentProcessor implements PaymentProcessor {
+    private static final int MAX_RETRIES = 3;
+
+    @Override
+    public PaymentResponse processPayment(PaymentRequest request) {
+        int attempts = 0;
+        PaymentResponse response;
+
+        do {
+            response = doProcess(request);
+            attempts++;
+        } while (response.getStatus() == PaymentStatus.FAILED && attempts < MAX_RETRIES);
+        return response;
+    }
+
+    protected abstract PaymentResponse doProcess(PaymentRequest request);
 }

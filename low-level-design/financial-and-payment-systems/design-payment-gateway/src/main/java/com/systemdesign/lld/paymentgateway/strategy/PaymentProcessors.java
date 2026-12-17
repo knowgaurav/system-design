@@ -1,23 +1,27 @@
-package com.systemdesign.lld.paymentgateway.strategy;
+package com.systemdesign.lld.paymentgateway;
 
-import java.util.HashMap;
-import java.util.Map;
+class CreditCardProcessor extends AbstractPaymentProcessor {
+    @Override
+    protected PaymentResponse doProcess(PaymentRequest request) {
+        System.out.println("Processing credit card payment of amount " + request.getAmount() + " " + request.getCurrency());
 
-public class PaymentProcessors implements PaymentProcessor {
-    private final Map<String, Long> available = new HashMap<>();
-
-    public synchronized boolean charge(String key, String token, long amount) {
-        if (amount <= 0 || token.isBlank()) {
-            return false;
-        }
-        return available.putIfAbsent(key, amount) == null;
+        return new PaymentResponse(PaymentStatus.SUCCESSFUL, "Credit Card payment successful.");
     }
+}
 
-    public synchronized boolean refund(String key, long amount) {
-        if (amount <= 0 || amount > available.getOrDefault(key, 0L)) {
-            return false;
-        }
-        available.merge(key, -amount, Long::sum);
-        return true;
+class PayPalProcessor extends AbstractPaymentProcessor {
+    @Override
+    protected PaymentResponse doProcess(PaymentRequest request) {
+        System.out.println("Redirecting to PayPal for payer " + request.getPayerId());
+
+        return new PaymentResponse(PaymentStatus.SUCCESSFUL, "Paypal payment successful.");
+    }
+}
+
+class UPIProcessor extends AbstractPaymentProcessor {
+    @Override
+    protected PaymentResponse doProcess(PaymentRequest request) {
+        System.out.println("Processing UPI payment of " + request.getAmount() + " " + request.getCurrency());
+        return new PaymentResponse(PaymentStatus.SUCCESSFUL, "UPI payment successful.");
     }
 }

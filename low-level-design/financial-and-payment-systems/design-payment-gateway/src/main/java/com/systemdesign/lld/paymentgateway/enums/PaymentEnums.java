@@ -1,7 +1,13 @@
-package com.systemdesign.lld.paymentgateway.enums;
+package com.systemdesign.lld.paymentgateway;
 
-public enum PaymentEnums {
-    CARD,
-    BANK,
-    WALLET
+enum PaymentMethod {
+    CREDIT_CARD,
+    PAYPAL,
+    UPI
+}
+
+enum PaymentStatus {
+    INITIATED,
+    SUCCESSFUL,
+    FAILED
 }

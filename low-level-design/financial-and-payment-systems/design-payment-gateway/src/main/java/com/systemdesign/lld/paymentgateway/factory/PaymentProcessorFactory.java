@@ -1,20 +1,13 @@
-package com.systemdesign.lld.paymentgateway.factory;
+package com.systemdesign.lld.paymentgateway;
 
-import com.systemdesign.lld.paymentgateway.enums.PaymentEnums;
-import com.systemdesign.lld.paymentgateway.strategy.PaymentProcessor;
+class PaymentProcessorFactory {
+    public static PaymentProcessor getProcessor(PaymentMethod method) {
+        return switch (method) {
+            case CREDIT_CARD -> new CreditCardProcessor();
+            case UPI -> new UPIProcessor();
+            case PAYPAL -> new PayPalProcessor();
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-
-public final class PaymentProcessorFactory {
-    private final Map<PaymentEnums, PaymentProcessor> providers = new ConcurrentHashMap<>();
-
-    public void register(PaymentEnums method, PaymentProcessor provider) {
-        providers.put(method, provider);
-    }
-
-    public PaymentProcessor get(PaymentEnums method) {
-        return Optional.ofNullable(providers.get(method)).orElseThrow();
+            default -> throw new IllegalArgumentException("Unsupported payment method: " + method);
+        };
     }
 }
