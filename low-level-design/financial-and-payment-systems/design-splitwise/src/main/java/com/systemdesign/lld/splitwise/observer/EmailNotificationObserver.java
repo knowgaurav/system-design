@@ -1,19 +1,22 @@
-package com.systemdesign.lld.splitwise.observer;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.entities.Expense;
-import com.systemdesign.lld.splitwise.strategy.ExpenseObserver;
+class EmailNotificationObserver implements ExpenseObserver {
+    @Override
+    public void onExpenseAdded(Expense expense) {
 
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public final class EmailNotificationObserver implements ExpenseObserver {
-    private final Consumer<Expense> sink;
-
-    public EmailNotificationObserver(Consumer<Expense> sink) {
-        this.sink = Objects.requireNonNull(sink);
+        for (Split split : expense.getSplits()) {
+            String detail = split.getUserId().equals(expense.getPaidByUserId())
+                ? String.format("you paid $%.2f", expense.getAmount())
+                : String.format("your share is $%.2f", split.getAmount());
+            System.out.printf("[Email to %s] New expense '%s': %s%n",
+                split.getUserId(), expense.getDescription(), detail);
+        }
     }
 
-    public void onEvent(Expense event) {
-        sink.accept(event);
+    @Override
+    public void onSettlement(String fromUserId, String toUserId, double amount) {
+
+        System.out.printf("[Email to %s] You paid %s $%.2f%n", fromUserId, toUserId, amount);
+        System.out.printf("[Email to %s] %s paid you $%.2f%n", toUserId, fromUserId, amount);
     }
 }

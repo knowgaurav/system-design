@@ -1,11 +1,8 @@
-package com.systemdesign.lld.splitwise.entities;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.exceptions.InvalidSplitException;
-
-public record ExactSplit(String user, long value) implements Split {
-    public ExactSplit {
-        if (value < 0) {
-            throw new InvalidSplitException("Negative share");
-        }
+class ExactSplit extends Split {
+    public ExactSplit(String userId, double amount) {
+        super(userId);
+        setAmount(amount);
     }
 }

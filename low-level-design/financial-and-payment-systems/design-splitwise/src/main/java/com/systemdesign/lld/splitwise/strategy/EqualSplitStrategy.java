@@ -1,21 +1,26 @@
-package com.systemdesign.lld.splitwise.strategy;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.exceptions.InvalidSplitException;
+import java.util.List;
 
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.TreeSet;
-
-public final class EqualSplitStrategy implements SplitStrategy {
-    public Map<String, Long> shares(long total, Map<String, Long> weights) {
-        if (weights.isEmpty()) {
-            throw new InvalidSplitException("Missing members");
+class EqualSplitStrategy implements SplitStrategy {
+    @Override
+    public void validate(List<Split> splits, double totalAmount) {
+        if (splits == null || splits.isEmpty()) {
+            throw new InvalidSplitException("Splits list cannot be empty for equal split");
         }
-        var result = new TreeMap<String, Long>();
-        long spare = total % weights.size();
-        for (String id : new TreeSet<>(weights.keySet())) {
-            result.put(id, total / weights.size() + (spare-- > 0 ? 1 : 0));
+    }
+
+    @Override
+    public void calculateSplits(List<Split> splits, double totalAmount) {
+        int count = splits.size();
+        double equalShare = Math.round(totalAmount / count * 100.0) / 100.0;
+
+        for (int i = 0; i < count - 1; i++) {
+            splits.get(i).setAmount(equalShare);
         }
-        return result;
+
+        double remainder = totalAmount - (equalShare * (count - 1));
+        remainder = Math.round(remainder * 100.0) / 100.0;
+        splits.get(count - 1).setAmount(remainder);
     }
 }

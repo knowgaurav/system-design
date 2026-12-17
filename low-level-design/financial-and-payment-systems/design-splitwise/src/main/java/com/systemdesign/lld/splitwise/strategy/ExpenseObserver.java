@@ -1,8 +1,6 @@
-package com.systemdesign.lld.splitwise.strategy;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.entities.Expense;
-
-@FunctionalInterface
-public interface ExpenseObserver {
-    void onEvent(Expense event);
+interface ExpenseObserver {
+    void onExpenseAdded(Expense expense);
+    void onSettlement(String fromUserId, String toUserId, double amount);
 }

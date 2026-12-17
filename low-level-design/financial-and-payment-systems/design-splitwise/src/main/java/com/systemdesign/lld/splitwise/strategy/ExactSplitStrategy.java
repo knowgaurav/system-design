@@ -1,15 +1,23 @@
-package com.systemdesign.lld.splitwise.strategy;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.exceptions.InvalidSplitException;
+import java.util.List;
 
-import java.util.Map;
-
-public final class ExactSplitStrategy implements SplitStrategy {
-    public Map<String, Long> shares(long total, Map<String, Long> weights) {
-        if (weights.values().stream().anyMatch(n -> n < 0)
-                || weights.values().stream().reduce(0L, Math::addExact) != total) {
-            throw new InvalidSplitException("Mismatched amount");
+class ExactSplitStrategy implements SplitStrategy {
+    @Override
+    public void validate(List<Split> splits, double totalAmount) {
+        double sum = 0;
+        for (Split split : splits) {
+            sum += split.getAmount();
         }
-        return Map.copyOf(weights);
+
+        if (Math.abs(sum - totalAmount) > 0.01) {
+            throw new InvalidSplitException(
+                String.format("Exact split amounts (%.2f) don't sum to total (%.2f)", sum, totalAmount));
+        }
+    }
+
+    @Override
+    public void calculateSplits(List<Split> splits, double totalAmount) {
+
     }
 }

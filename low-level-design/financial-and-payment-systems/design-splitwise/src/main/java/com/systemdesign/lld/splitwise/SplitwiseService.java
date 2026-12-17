@@ -1,53 +1,154 @@
 package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.entities.Expense;
-import com.systemdesign.lld.splitwise.entities.Group;
-import com.systemdesign.lld.splitwise.entities.Split;
-import com.systemdesign.lld.splitwise.enums.SplitType;
-import com.systemdesign.lld.splitwise.exceptions.GroupNotFoundException;
-import com.systemdesign.lld.splitwise.exceptions.UserNotFoundException;
-import com.systemdesign.lld.splitwise.strategy.EqualSplitStrategy;
-import com.systemdesign.lld.splitwise.strategy.ExactSplitStrategy;
-import com.systemdesign.lld.splitwise.strategy.ExpenseObserver;
-import com.systemdesign.lld.splitwise.strategy.PercentageSplitStrategy;
-import com.systemdesign.lld.splitwise.strategy.SplitStrategy;
-
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.stream.Collectors;
 
-public final class SplitwiseService {
-    private final Map<Group, BalanceSheet> ledgers = new ConcurrentHashMap<>();
-    private final List<ExpenseObserver> listeners = new CopyOnWriteArrayList<>();
+class SplitwiseService {
+    private static volatile SplitwiseService instance;
+    private static final Object lock = new Object();
 
-    public void observe(ExpenseObserver o) {
-        listeners.add(o);
+    private final ConcurrentHashMap<String, User> users;
+    private final ConcurrentHashMap<String, Group> groups;
+    private final ConcurrentHashMap<String, Expense> expenses;
+    private final Map<SplitType, SplitStrategy> strategies;
+    private final BalanceSheet balanceSheet;
+
+    private final CopyOnWriteArrayList<ExpenseObserver> observers;
+
+    private SplitwiseService() {
+        this.users = new ConcurrentHashMap<>();
+        this.groups = new ConcurrentHashMap<>();
+        this.expenses = new ConcurrentHashMap<>();
+        this.balanceSheet = new BalanceSheet();
+        this.observers = new CopyOnWriteArrayList<>();
+
+        this.strategies = new HashMap<>();
+        this.strategies.put(SplitType.EQUAL, new EqualSplitStrategy());
+        this.strategies.put(SplitType.EXACT, new ExactSplitStrategy());
+        this.strategies.put(SplitType.PERCENTAGE, new PercentageSplitStrategy());
     }
 
-    public BalanceSheet create(Group g) {
-        return ledgers.computeIfAbsent(g, k -> new BalanceSheet());
+    public static SplitwiseService getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new SplitwiseService();
+                }
+            }
+        }
+        return instance;
     }
 
-    public void add(
-            Group group, String payer, long total, List<? extends Split> parts, SplitType type) {
-        var ledger = ledgers.get(group);
-        if (ledger == null) {
-            throw new GroupNotFoundException(group.name());
+    public void addUser(User user) {
+        users.put(user.getId(), user);
+    }
+
+    public Group createGroup(String id, String name) {
+        Group group = new Group(id, name);
+        groups.put(id, group);
+        return group;
+    }
+
+    public void addMemberToGroup(String groupId, String userId) {
+        Group group = groups.get(groupId);
+        if (group == null) {
+            throw new GroupNotFoundException("Group not found: " + groupId);
         }
-        var weights = parts.stream().collect(Collectors.toMap(Split::user, Split::value));
-        if (!group.users().contains(payer) || !group.users().containsAll(weights.keySet())) {
-            throw new UserNotFoundException("Unknown member");
+        if (!users.containsKey(userId)) {
+            throw new UserNotFoundException("User not found: " + userId);
         }
-        SplitStrategy strategy =
-                switch (type) {
-                    case EQUAL -> new EqualSplitStrategy();
-                    case EXACT -> new ExactSplitStrategy();
-                    case PERCENTAGE -> new PercentageSplitStrategy();
-                };
-        var expense = new Expense(payer, strategy.shares(total, weights));
-        ledger.expense(payer, expense.shares());
-        listeners.forEach(o -> o.onEvent(expense));
+        group.addMember(userId);
+    }
+
+    public Expense addExpense(String id, double amount, String description,
+                              String paidByUserId, SplitType splitType,
+                              List<Split> splits, String groupId) {
+
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Expense amount must be positive");
+        }
+        if (!users.containsKey(paidByUserId)) {
+            throw new UserNotFoundException("User not found: " + paidByUserId);
+        }
+        for (Split split : splits) {
+            if (!users.containsKey(split.getUserId())) {
+                throw new UserNotFoundException("User not found: " + split.getUserId());
+            }
+        }
+        Group group = null;
+        if (groupId != null) {
+            group = groups.get(groupId);
+            if (group == null) {
+                throw new GroupNotFoundException("Group not found: " + groupId);
+            }
+        }
+
+        SplitStrategy strategy = strategies.get(splitType);
+        strategy.validate(splits, amount);
+        strategy.calculateSplits(splits, amount);
+
+        Expense expense = new Expense(id, amount, description, paidByUserId,
+                                       splitType, splits, groupId);
+        expenses.put(id, expense);
+
+        if (group != null) {
+            group.addExpense(id);
+        }
+
+        for (Split split : expense.getSplits()) {
+            if (!split.getUserId().equals(paidByUserId)) {
+                balanceSheet.updateBalance(split.getUserId(), paidByUserId, split.getAmount());
+            }
+        }
+
+        for (ExpenseObserver observer : observers) {
+            observer.onExpenseAdded(expense);
+        }
+
+        return expense;
+    }
+
+    public void settleUp(String fromUserId, String toUserId, double amount) {
+        if (!users.containsKey(fromUserId)) {
+            throw new UserNotFoundException("User not found: " + fromUserId);
+        }
+        if (!users.containsKey(toUserId)) {
+            throw new UserNotFoundException("User not found: " + toUserId);
+        }
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Settlement amount must be positive");
+        }
+        double outstanding = balanceSheet.getBalance(fromUserId, toUserId);
+        if (amount - outstanding > 0.01) {
+            throw new IllegalArgumentException(
+                String.format("Cannot settle %.2f, outstanding balance is only %.2f", amount, outstanding));
+        }
+
+        balanceSheet.settleUp(fromUserId, toUserId, amount);
+
+        for (ExpenseObserver observer : observers) {
+            observer.onSettlement(fromUserId, toUserId, amount);
+        }
+    }
+
+    public double getBalance(String userId1, String userId2) {
+        return balanceSheet.getBalance(userId1, userId2);
+    }
+
+    public Map<String, Double> getBalancesForUser(String userId) {
+        return balanceSheet.getBalancesForUser(userId);
+    }
+
+    public void addObserver(ExpenseObserver observer) {
+        observers.add(observer);
+    }
+
+    public static void resetInstance() {
+        synchronized (lock) {
+            instance = null;
+        }
     }
 }

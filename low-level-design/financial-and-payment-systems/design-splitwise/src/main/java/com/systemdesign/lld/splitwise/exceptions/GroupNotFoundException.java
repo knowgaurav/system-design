@@ -1,8 +1,6 @@
-package com.systemdesign.lld.splitwise.exceptions;
+package com.systemdesign.lld.splitwise;
 
-public final class GroupNotFoundException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class GroupNotFoundException extends RuntimeException {
     public GroupNotFoundException(String message) {
         super(message);
     }

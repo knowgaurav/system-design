@@ -1,11 +1,7 @@
-package com.systemdesign.lld.splitwise.entities;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.exceptions.InvalidSplitException;
-
-public record EqualSplit(String user, long value) implements Split {
-    public EqualSplit {
-        if (value < 0) {
-            throw new InvalidSplitException("Negative share");
-        }
+class EqualSplit extends Split {
+    public EqualSplit(String userId) {
+        super(userId);
     }
 }

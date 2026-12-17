@@ -1,8 +1,8 @@
-package com.systemdesign.lld.splitwise.strategy;
+package com.systemdesign.lld.splitwise;
 
-import java.util.Map;
+import java.util.List;
 
-@FunctionalInterface
-public interface SplitStrategy {
-    Map<String, Long> shares(long total, Map<String, Long> weights);
+interface SplitStrategy {
+    void validate(List<Split> splits, double totalAmount);
+    void calculateSplits(List<Split> splits, double totalAmount);
 }

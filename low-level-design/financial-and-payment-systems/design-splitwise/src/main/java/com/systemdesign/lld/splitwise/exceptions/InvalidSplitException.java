@@ -1,8 +1,6 @@
-package com.systemdesign.lld.splitwise.exceptions;
+package com.systemdesign.lld.splitwise;
 
-public final class InvalidSplitException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InvalidSplitException extends RuntimeException {
     public InvalidSplitException(String message) {
         super(message);
     }

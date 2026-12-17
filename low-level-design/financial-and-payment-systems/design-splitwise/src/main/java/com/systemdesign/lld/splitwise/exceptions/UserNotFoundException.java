@@ -1,8 +1,6 @@
-package com.systemdesign.lld.splitwise.exceptions;
+package com.systemdesign.lld.splitwise;
 
-public final class UserNotFoundException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class UserNotFoundException extends RuntimeException {
     public UserNotFoundException(String message) {
         super(message);
     }

@@ -1,6 +1,6 @@
-package com.systemdesign.lld.splitwise.enums;
+package com.systemdesign.lld.splitwise;
 
-public enum SplitType {
+enum SplitType {
     EQUAL,
     EXACT,
     PERCENTAGE

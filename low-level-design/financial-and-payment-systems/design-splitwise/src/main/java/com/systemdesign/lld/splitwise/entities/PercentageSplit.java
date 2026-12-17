@@ -1,11 +1,12 @@
-package com.systemdesign.lld.splitwise.entities;
+package com.systemdesign.lld.splitwise;
 
-import com.systemdesign.lld.splitwise.exceptions.InvalidSplitException;
+class PercentageSplit extends Split {
+    private final double percentage;
 
-public record PercentageSplit(String user, long value) implements Split {
-    public PercentageSplit {
-        if (value < 0) {
-            throw new InvalidSplitException("Negative share");
-        }
+    public PercentageSplit(String userId, double percentage) {
+        super(userId);
+        this.percentage = percentage;
     }
+
+    public double getPercentage() { return percentage; }
 }
