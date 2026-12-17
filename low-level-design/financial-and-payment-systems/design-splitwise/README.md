@@ -4,7 +4,7 @@
 
 `SplitwiseService` selects a `SplitStrategy` to turn an expense into individual shares. `BalanceSheet` tracks what each user owes another. Settlement reduces those obligations.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-splitwise#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Alice pays 300 for dinner. Her own share is 100, so Bob and Charlie each owe her
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -214,7 +214,7 @@ design-splitwise/
     │   │   ├── PercentageSplitStrategy.java    # validate(), calculateSplits()
     │   │   └── SplitStrategy.java              # validate(), calculateSplits()
     │   ├── BalanceSheet.java                   # updateBalance()
-    │   ├── SplitwiseDemo.java                  # Run the course scenarios
+    │   ├── SplitwiseDemo.java                  # Run the demo scenarios
     │   └── SplitwiseService.java               # addUser(), createGroup()
     └── test/java/com/systemdesign/lld/splitwise/
         └── SplitwiseTest.java                  # Equal sharing and conservation
@@ -239,9 +239,7 @@ design-splitwise/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-splitwise#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-splitwise#5-run-and-test)
-
-From this folder, run the local check for **equal sharing and conservation** and then the course demo with JDK 25.
+From this folder, run the local check for **equal sharing and conservation** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -306,8 +304,6 @@ Charlie's balances:
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-splitwise#6-concurrency-and-thread-safety)
-
 Individual balance updates are synchronized. Recording an expense touches several participants. Preserve the equal and opposite changes even when a settlement runs at the same time.
 
 <details>
@@ -344,9 +340,7 @@ public Map<String, Double> getBalancesForUser(String userId) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-splitwise#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Debt Simplification (Minimize Cash Flow)</summary>
