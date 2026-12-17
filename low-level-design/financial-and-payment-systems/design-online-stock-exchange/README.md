@@ -4,7 +4,7 @@
 
 `StockExchange` keeps an `OrderBook` per symbol. `ExecutionStrategy` decides whether prices match. Each `Trade` consumes part or all of an order, and `OrderState` controls its remaining lifecycle.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-online-stock-exchange#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Alice’s buy order fills completely while Bob’s sell order retains an unmatch
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -270,7 +270,7 @@ design-online-stock-exchange/
     │   │   ├── LimitOrderStrategy.java          # ExecutionStrategy · canExecute()
     │   │   └── MarketOrderStrategy.java         # ExecutionStrategy · canExecute()
     │   ├── StockBrokerageSystem.java            # registerUser(), addStock()
-    │   ├── StockBrokerageSystemDemo.java        # Run the course scenarios
+    │   ├── StockBrokerageSystemDemo.java        # Run the demo scenarios
     │   └── StockExchange.java                   # placeBuyOrder(), placeSellOrder()
     └── test/java/com/systemdesign/lld/stockexchange/
         └── OrderBookTest.java                   # Debit limits and holdings
@@ -297,9 +297,7 @@ design-online-stock-exchange/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-online-stock-exchange#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-online-stock-exchange#5-run-and-test)
-
-From this folder, run the local check for **debit limits and holdings** and then the course demo with JDK 25.
+From this folder, run the local check for **debit limits and holdings** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -360,8 +358,6 @@ Alice's buy order status after cancel attempt: FILLED
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-stock-exchange#6-concurrency-and-thread-safety)
 
 Account methods serialize debits and holding changes. Matching must also prevent two incoming orders from filling the same remaining quantity in the book.
 
@@ -429,9 +425,7 @@ public class Stock {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-stock-exchange#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Stop-Loss and Stop-Limit Orders</summary>
