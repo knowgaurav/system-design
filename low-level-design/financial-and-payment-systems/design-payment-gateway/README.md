@@ -4,7 +4,7 @@
 
 `PaymentGatewayService` selects a `PaymentProcessor` through `PaymentProcessorFactory`. `AbstractPaymentProcessor` owns retry behavior and delegates provider work to `doProcess`. Status changes drive customer and merchant callbacks.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-payment-gateway#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The card and PayPal scenarios use different processing steps. Within either tran
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -167,7 +167,7 @@ design-payment-gateway/
     │   ├── strategy/
     │   │   ├── PaymentProcessor.java         # PaymentProcessor, AbstractPaymentProcessor
     │   │   └── PaymentProcessors.java        # CreditCardProcessor, PayPalProcessor, UPIProcessor
-    │   ├── PaymentGatewayDemo.java           # Run the course scenarios
+    │   ├── PaymentGatewayDemo.java           # Run the demo scenarios
     │   └── PaymentGatewayService.java        # addObserver(), removeObserver()
     └── test/java/com/systemdesign/lld/paymentgateway/
         └── PaymentGatewayTest.java           # Reject a zero payment amount
@@ -192,9 +192,7 @@ design-payment-gateway/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-payment-gateway#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-payment-gateway#5-run-and-test)
-
-From this folder, run the local check for **reject a zero payment amount** and then the course demo with JDK 25.
+From this folder, run the local check for **reject a zero payment amount** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -234,8 +232,6 @@ Your payment of 88.5 was successful. Transaction ID: adef1694-1231-452f-8040-b53
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-payment-gateway#6-concurrency-and-thread-safety)
 
 Two attempts with the same request key can both reach the processor if lookup and registration are separate. Claim the key before initiating the external charge.
 
@@ -280,9 +276,7 @@ public class Transaction {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-payment-gateway#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Refunds and Partial Refunds</summary>
