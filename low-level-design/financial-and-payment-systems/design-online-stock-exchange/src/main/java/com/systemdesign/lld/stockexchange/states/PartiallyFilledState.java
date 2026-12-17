@@ -1,13 +1,10 @@
-package com.systemdesign.lld.stockexchange.states;
+package com.systemdesign.lld.stockexchange;
 
-public final class PartiallyFilledState implements OrderState {
-    public String name() {
-        return "PartiallyFilled";
-    }
-
-    public boolean allows(OrderState next) {
-        return next instanceof PartiallyFilledState
-                || next instanceof FilledState
-                || next instanceof CancelledState;
+class PartiallyFilledState implements OrderState {
+    @Override
+    public void cancel(Order order) {
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setState(new CancelledState());
+        System.out.println("Order " + order.getOrderId() + " has been cancelled.");
     }
 }

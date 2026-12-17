@@ -1,6 +1,5 @@
-package com.systemdesign.lld.stockexchange.observer;
+package com.systemdesign.lld.stockexchange;
 
-@FunctionalInterface
-public interface StockObserver {
-    void price(String symbol, long price);
+interface StockObserver {
+    void update(Stock stock);
 }

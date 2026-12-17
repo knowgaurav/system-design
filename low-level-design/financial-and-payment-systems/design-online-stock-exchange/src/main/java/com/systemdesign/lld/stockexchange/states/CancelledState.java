@@ -1,11 +1,8 @@
-package com.systemdesign.lld.stockexchange.states;
+package com.systemdesign.lld.stockexchange;
 
-public final class CancelledState implements OrderState {
-    public String name() {
-        return "Cancelled";
-    }
-
-    public boolean allows(OrderState next) {
-        return false;
+class CancelledState implements OrderState {
+    @Override
+    public void cancel(Order order) {
+        System.out.println("Order is already cancelled.");
     }
 }

@@ -1,8 +1,5 @@
-package com.systemdesign.lld.stockexchange.strategy;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.models.Order;
-
-@FunctionalInterface
-public interface ExecutionStrategy {
-    boolean matches(Order order, long price);
+interface ExecutionStrategy {
+    boolean canExecute(Order order, double marketPrice);
 }

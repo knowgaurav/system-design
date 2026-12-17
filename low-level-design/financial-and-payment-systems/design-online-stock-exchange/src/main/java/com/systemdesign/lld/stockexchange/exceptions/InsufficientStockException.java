@@ -1,8 +1,6 @@
-package com.systemdesign.lld.stockexchange.exceptions;
+package com.systemdesign.lld.stockexchange;
 
-public final class InsufficientStockException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InsufficientStockException extends RuntimeException {
     public InsufficientStockException(String message) {
         super(message);
     }

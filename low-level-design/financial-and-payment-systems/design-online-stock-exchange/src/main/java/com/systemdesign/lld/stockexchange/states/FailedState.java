@@ -1,11 +1,8 @@
-package com.systemdesign.lld.stockexchange.states;
+package com.systemdesign.lld.stockexchange;
 
-public final class FailedState implements OrderState {
-    public String name() {
-        return "Failed";
-    }
-
-    public boolean allows(OrderState next) {
-        return false;
+class FailedState implements OrderState {
+    @Override
+    public void cancel(Order order) {
+        System.out.println("Cannot cancel a failed order.");
     }
 }

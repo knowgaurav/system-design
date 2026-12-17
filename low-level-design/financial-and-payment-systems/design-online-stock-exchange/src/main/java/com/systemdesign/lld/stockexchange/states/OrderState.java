@@ -1,7 +1,5 @@
-package com.systemdesign.lld.stockexchange.states;
+package com.systemdesign.lld.stockexchange;
 
-public interface OrderState {
-    String name();
-
-    boolean allows(OrderState next);
+interface OrderState {
+    void cancel(Order order);
 }

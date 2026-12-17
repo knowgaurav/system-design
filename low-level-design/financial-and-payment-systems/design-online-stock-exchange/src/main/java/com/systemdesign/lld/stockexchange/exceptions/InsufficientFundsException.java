@@ -1,8 +1,6 @@
-package com.systemdesign.lld.stockexchange.exceptions;
+package com.systemdesign.lld.stockexchange;
 
-public final class InsufficientFundsException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InsufficientFundsException extends RuntimeException {
     public InsufficientFundsException(String message) {
         super(message);
     }

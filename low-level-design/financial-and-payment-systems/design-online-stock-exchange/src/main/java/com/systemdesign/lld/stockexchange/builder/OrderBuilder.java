@@ -1,42 +1,59 @@
-package com.systemdesign.lld.stockexchange.builder;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.enums.TransactionType;
-import com.systemdesign.lld.stockexchange.models.Order;
+import java.util.UUID;
 
-public final class OrderBuilder {
-    private final String user, symbol;
-    private TransactionType side;
-    private int units;
-    private long limit, stop;
+class OrderBuilder {
+    private User user;
+    private Stock stock;
+    private OrderType type;
+    private TransactionType transactionType;
+    private int quantity;
+    private double price;
 
-    public OrderBuilder(String user, String symbol) {
+    public OrderBuilder forUser(User user) {
         this.user = user;
-        this.symbol = symbol;
-    }
-
-    public OrderBuilder buy(int n) {
-        side = TransactionType.BUY;
-        units = n;
         return this;
     }
 
-    public OrderBuilder sell(int n) {
-        side = TransactionType.SELL;
-        units = n;
+    public OrderBuilder withStock(Stock stock) {
+        this.stock = stock;
         return this;
     }
 
-    public OrderBuilder limit(long price) {
-        limit = price;
+    public OrderBuilder buy(int quantity) {
+        this.transactionType = TransactionType.BUY;
+        this.quantity = quantity;
         return this;
     }
 
-    public OrderBuilder stop(long trigger) {
-        stop = trigger;
+    public OrderBuilder sell(int quantity) {
+        this.transactionType = TransactionType.SELL;
+        this.quantity = quantity;
+        return this;
+    }
+
+    public OrderBuilder atMarketPrice() {
+        this.type = OrderType.MARKET;
+        this.price = 0;
+        return this;
+    }
+
+    public OrderBuilder withLimit(double limitPrice) {
+        this.type = OrderType.LIMIT;
+        this.price = limitPrice;
         return this;
     }
 
     public Order build() {
-        return new Order(user, symbol, side, units, limit, stop);
+        return new Order(
+                UUID.randomUUID().toString(),
+                user,
+                stock,
+                type,
+                transactionType,
+                quantity,
+                price,
+                type == OrderType.MARKET ? new MarketOrderStrategy() : new LimitOrderStrategy()
+        );
     }
 }

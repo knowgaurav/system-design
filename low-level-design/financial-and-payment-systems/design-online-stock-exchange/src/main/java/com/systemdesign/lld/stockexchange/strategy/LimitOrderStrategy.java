@@ -1,10 +1,14 @@
-package com.systemdesign.lld.stockexchange.strategy;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.enums.TransactionType;
-import com.systemdesign.lld.stockexchange.models.Order;
+class LimitOrderStrategy implements ExecutionStrategy {
+    @Override
+    public boolean canExecute(Order order, double marketPrice) {
+        if (order.getTransactionType() == TransactionType.BUY) {
 
-public final class LimitOrderStrategy implements ExecutionStrategy {
-    public boolean matches(Order o, long p) {
-        return o.side() == TransactionType.BUY ? p <= o.limit() : p >= o.limit();
+            return marketPrice <= order.getPrice();
+        } else {
+
+            return marketPrice >= order.getPrice();
+        }
     }
 }

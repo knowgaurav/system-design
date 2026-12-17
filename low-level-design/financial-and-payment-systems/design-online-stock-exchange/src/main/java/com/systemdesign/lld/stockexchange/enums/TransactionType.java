@@ -1,6 +1,6 @@
-package com.systemdesign.lld.stockexchange.enums;
+package com.systemdesign.lld.stockexchange;
 
-public enum TransactionType {
+enum TransactionType {
     BUY,
     SELL
 }

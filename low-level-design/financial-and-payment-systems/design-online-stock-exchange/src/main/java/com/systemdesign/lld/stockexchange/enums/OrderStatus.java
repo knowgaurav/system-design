@@ -1,6 +1,6 @@
-package com.systemdesign.lld.stockexchange.enums;
+package com.systemdesign.lld.stockexchange;
 
-public enum OrderStatus {
+enum OrderStatus {
     OPEN,
     PARTIALLY_FILLED,
     FILLED,

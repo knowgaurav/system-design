@@ -1,9 +1,8 @@
-package com.systemdesign.lld.stockexchange.strategy;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.models.Order;
-
-public final class MarketOrderStrategy implements ExecutionStrategy {
-    public boolean matches(Order o, long p) {
-        return p > 0;
+class MarketOrderStrategy implements ExecutionStrategy {
+    @Override
+    public boolean canExecute(Order order, double marketPrice) {
+        return true;
     }
 }

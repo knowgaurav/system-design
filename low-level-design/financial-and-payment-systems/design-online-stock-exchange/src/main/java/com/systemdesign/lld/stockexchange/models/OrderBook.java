@@ -1,65 +1,43 @@
-package com.systemdesign.lld.stockexchange.models;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.enums.TransactionType;
-import com.systemdesign.lld.stockexchange.extensions.Execution;
-
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.PriorityQueue;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Price-time priority for one symbol. Trades execute at the resting order's price. */
-public final class OrderBook {
-    private static final class Order {
-        final long id, price;
-        int remaining;
+class OrderBook {
+    private final String symbol;
+    private final List<Order> buyOrders = new CopyOnWriteArrayList<>();
+    private final List<Order> sellOrders = new CopyOnWriteArrayList<>();
 
-        Order(long id, long price, int quantity) {
-            this.id = id;
-            this.price = price;
-            remaining = quantity;
-        }
+    public OrderBook(String symbol) {
+        this.symbol = symbol;
     }
 
-    private static final Comparator<Order> PRICE = Comparator.comparingLong(o -> o.price);
-    private final PriorityQueue<Order> buys =
-            new PriorityQueue<>(PRICE.reversed().thenComparingLong(o -> o.id));
-    private final PriorityQueue<Order> sells =
-            new PriorityQueue<>(PRICE.thenComparingLong(o -> o.id));
-    private long sequence;
+    public String getSymbol() { return symbol; }
 
-    public synchronized Execution submit(TransactionType side, long price, int quantity) {
-        if (side == null || price < 1 || quantity < 1) {
-            throw new IllegalArgumentException("Invalid limit order");
-        }
-        boolean buy = side == TransactionType.BUY;
-        var opposite = buy ? sells : buys;
-        Order incoming = new Order(++sequence, price, quantity);
-        var trades = new ArrayList<Trade>();
-        while (incoming.remaining > 0 && !opposite.isEmpty()) {
-            Order best = opposite.element();
-            if (buy ? best.price > price : best.price < price) {
-                break;
-            }
-            int filled = Math.min(incoming.remaining, best.remaining);
-            trades.add(
-                    new Trade(
-                            buy ? incoming.id : best.id,
-                            buy ? best.id : incoming.id,
-                            best.price,
-                            filled));
-            incoming.remaining -= filled;
-            best.remaining -= filled;
-            if (best.remaining == 0) {
-                opposite.remove();
-            }
-        }
-        if (incoming.remaining > 0) {
-            (buy ? buys : sells).add(incoming);
-        }
-        return new Execution(incoming.id, incoming.remaining, trades);
+    public void addBuyOrder(Order order) { buyOrders.add(order); }
+    public void addSellOrder(Order order) { sellOrders.add(order); }
+
+    public void removeOrder(Order order) {
+        buyOrders.remove(order);
+        sellOrders.remove(order);
     }
 
-    public synchronized boolean cancel(long id) {
-        return buys.removeIf(o -> o.id == id) || sells.removeIf(o -> o.id == id);
+    public Order getBestBuy() {
+        return buyOrders.stream()
+                .filter(OrderBook::isActive)
+                .max(Comparator.comparingDouble(o -> o.getType() == OrderType.MARKET ? Double.MAX_VALUE : o.getPrice()))
+                .orElse(null);
+    }
+
+    public Order getBestSell() {
+        return sellOrders.stream()
+                .filter(OrderBook::isActive)
+                .min(Comparator.comparingDouble(o -> o.getType() == OrderType.MARKET ? 0.0 : o.getPrice()))
+                .orElse(null);
+    }
+
+    private static boolean isActive(Order order) {
+        return order.getStatus() == OrderStatus.OPEN || order.getStatus() == OrderStatus.PARTIALLY_FILLED;
     }
 }

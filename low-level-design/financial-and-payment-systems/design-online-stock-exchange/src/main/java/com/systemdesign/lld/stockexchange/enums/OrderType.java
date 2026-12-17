@@ -1,8 +1,6 @@
-package com.systemdesign.lld.stockexchange.enums;
+package com.systemdesign.lld.stockexchange;
 
-public enum OrderType {
-    LIMIT,
+enum OrderType {
     MARKET,
-    STOP_LOSS,
-    STOP_LIMIT
+    LIMIT
 }

@@ -1,11 +1,8 @@
-package com.systemdesign.lld.stockexchange.states;
+package com.systemdesign.lld.stockexchange;
 
-public final class FilledState implements OrderState {
-    public String name() {
-        return "Filled";
-    }
-
-    public boolean allows(OrderState next) {
-        return false;
+class FilledState implements OrderState {
+    @Override
+    public void cancel(Order order) {
+        System.out.println("Cannot cancel a filled order.");
     }
 }

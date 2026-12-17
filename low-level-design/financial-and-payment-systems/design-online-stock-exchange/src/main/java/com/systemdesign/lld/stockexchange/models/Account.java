@@ -1,60 +1,41 @@
-package com.systemdesign.lld.stockexchange.models;
+package com.systemdesign.lld.stockexchange;
 
-import com.systemdesign.lld.stockexchange.enums.TransactionType;
-import com.systemdesign.lld.stockexchange.exceptions.InsufficientFundsException;
-import com.systemdesign.lld.stockexchange.exceptions.InsufficientStockException;
-
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class Account {
-    private long cash, realized;
-    private final Map<String, Integer> holdings = new HashMap<>();
-    private final Map<String, Long> cost = new HashMap<>();
+class Account {
+    private double balance;
+    private final Map<String, Integer> portfolio;
 
-    public Account(long cash) {
-        if (cash < 0) {
-            throw new IllegalArgumentException();
+    public Account(double initialCash) {
+        this.balance = initialCash;
+        this.portfolio = new ConcurrentHashMap<>();
+    }
+
+    public synchronized void debit(double amount) {
+        if (balance < amount) {
+            throw new InsufficientFundsException("Insufficient funds to debit " + amount);
         }
-        this.cash = cash;
+        balance -= amount;
     }
 
-    public synchronized int units(String sym) {
-        return holdings.getOrDefault(sym, 0);
+    public synchronized void credit(double amount) {
+        balance += amount;
     }
 
-    public synchronized long cash() {
-        return cash;
+    public synchronized void addStock(String symbol, int quantity) {
+        portfolio.put(symbol, portfolio.getOrDefault(symbol, 0) + quantity);
     }
 
-    public synchronized long realized() {
-        return realized;
-    }
-
-    public synchronized void fill(TransactionType side, int n, long price, String sym) {
-        if (n <= 0 || price <= 0) {
-            throw new IllegalArgumentException();
+    public synchronized void removeStock(String symbol, int quantity) {
+        int currentQuantity = portfolio.getOrDefault(symbol, 0);
+        if (currentQuantity < quantity) {
+            throw new InsufficientStockException("Not enough " + symbol + " stock to sell.");
         }
-        long amount = Math.multiplyExact(price, n), basis = cost.getOrDefault(sym, 0L);
-        int held = units(sym);
-        if (side == TransactionType.BUY) {
-            if (amount > cash) {
-                throw new InsufficientFundsException("Insufficient cash");
-            }
-            int total = Math.addExact(held, n);
-            cost.put(sym, Math.addExact(basis, amount));
-            holdings.put(sym, total);
-            cash -= amount;
-        } else {
-            if (n > held) {
-                throw new InsufficientStockException("Insufficient shares");
-            }
-            long used = basis / held * n + basis % held * n / held;
-            long updated = Math.addExact(cash, amount);
-            realized = Math.addExact(realized, amount - used);
-            cash = updated;
-            cost.put(sym, basis - used);
-            holdings.put(sym, held - n);
-        }
+        portfolio.put(symbol, currentQuantity - quantity);
     }
+
+    public double getBalance() { return balance; }
+    public Map<String, Integer> getPortfolio() { return Map.copyOf(portfolio); }
+    public int getStockQuantity(String symbol) { return portfolio.getOrDefault(symbol, 0); }
 }
