@@ -1,9 +1,7 @@
-package com.systemdesign.lld.shoppingcart.exceptions;
+package com.systemdesign.lld.shoppingcart;
 
-public final class CartException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
-    public CartException(String message) {
+class CartException extends RuntimeException {
+    CartException(String message) {
         super(message);
     }
 }

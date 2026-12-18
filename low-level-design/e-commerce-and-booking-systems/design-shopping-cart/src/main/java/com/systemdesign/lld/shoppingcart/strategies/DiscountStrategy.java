@@ -1,10 +1,9 @@
-package com.systemdesign.lld.shoppingcart.strategies;
-
-import com.systemdesign.lld.shoppingcart.models.CartItem;
+package com.systemdesign.lld.shoppingcart;
 
 import java.util.List;
 
-@FunctionalInterface
-public interface DiscountStrategy {
-    long saving(long subtotal, List<CartItem> items);
+interface DiscountStrategy {
+    double calculateDiscount(List<CartItem> items);
+    String getDescription();
+    DiscountType getType();
 }

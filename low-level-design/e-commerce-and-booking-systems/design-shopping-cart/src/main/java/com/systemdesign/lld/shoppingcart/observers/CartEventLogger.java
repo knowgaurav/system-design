@@ -1,18 +1,22 @@
-package com.systemdesign.lld.shoppingcart.observers;
+package com.systemdesign.lld.shoppingcart;
 
-import com.systemdesign.lld.shoppingcart.enums.CartStatus;
-
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public final class CartEventLogger implements CartObserver {
-    private final Consumer<CartStatus> sink;
-
-    public CartEventLogger(Consumer<CartStatus> sink) {
-        this.sink = Objects.requireNonNull(sink);
+class CartEventLogger implements CartObserver {
+    @Override
+    public void onItemAdded(Cart cart, CartItem item) {
+        System.out.println("[LOG] Item added to cart " + cart.getId() + ": "
+            + item.getQuantity() + "x " + item.getProduct().getName()
+            + " @ $" + String.format("%.2f", item.getPriceAtAddition()));
     }
 
-    public void onEvent(CartStatus event) {
-        sink.accept(event);
+    @Override
+    public void onItemRemoved(Cart cart, CartItem item) {
+        System.out.println("[LOG] Item removed from cart " + cart.getId() + ": "
+            + item.getProduct().getName());
+    }
+
+    @Override
+    public void onCartCheckedOut(Cart cart) {
+        System.out.println("[LOG] Cart " + cart.getId() + " checked out. Total: $"
+            + String.format("%.2f", cart.getTotal()));
     }
 }

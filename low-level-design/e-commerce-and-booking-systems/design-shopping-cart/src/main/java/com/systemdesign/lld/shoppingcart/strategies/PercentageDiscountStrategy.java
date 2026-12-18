@@ -1,18 +1,30 @@
-package com.systemdesign.lld.shoppingcart.strategies;
-
-import com.systemdesign.lld.shoppingcart.exceptions.CartException;
-import com.systemdesign.lld.shoppingcart.models.CartItem;
+package com.systemdesign.lld.shoppingcart;
 
 import java.util.List;
 
-public record PercentageDiscountStrategy(int percent) implements DiscountStrategy {
-    public PercentageDiscountStrategy {
-        if (percent < 0 || percent > 100) {
-            throw new CartException("Invalid percent");
+class PercentageDiscountStrategy implements DiscountStrategy {
+    private final double percentage;
+
+    PercentageDiscountStrategy(double percentage) {
+        if (percentage < 0 || percentage > 100) {
+            throw new IllegalArgumentException("Percentage must be between 0 and 100");
         }
+        this.percentage = percentage;
     }
 
-    public long saving(long total, List<CartItem> items) {
-        return total / 100 * percent + total % 100 * percent / 100;
+    @Override
+    public double calculateDiscount(List<CartItem> items) {
+        double subtotal = items.stream().mapToDouble(CartItem::getSubtotal).sum();
+        return subtotal * (percentage / 100.0);
+    }
+
+    @Override
+    public String getDescription() {
+        return percentage + "% off";
+    }
+
+    @Override
+    public DiscountType getType() {
+        return DiscountType.PERCENTAGE;
     }
 }

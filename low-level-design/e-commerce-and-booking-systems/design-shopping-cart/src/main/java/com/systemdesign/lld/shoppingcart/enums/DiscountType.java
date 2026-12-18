@@ -1,7 +1,7 @@
-package com.systemdesign.lld.shoppingcart.enums;
+package com.systemdesign.lld.shoppingcart;
 
-public enum DiscountType {
-    PERCENT,
-    FLAT,
-    FREE_UNITS
+enum DiscountType {
+    PERCENTAGE,
+    FLAT_AMOUNT,
+    BUY_X_GET_Y_FREE
 }

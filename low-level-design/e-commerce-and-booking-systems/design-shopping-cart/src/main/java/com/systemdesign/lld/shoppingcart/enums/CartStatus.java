@@ -1,7 +1,7 @@
-package com.systemdesign.lld.shoppingcart.enums;
+package com.systemdesign.lld.shoppingcart;
 
-public enum CartStatus {
+enum CartStatus {
     ACTIVE,
-    ABANDONED,
-    CHECKED_OUT
+    CHECKED_OUT,
+    ABANDONED
 }

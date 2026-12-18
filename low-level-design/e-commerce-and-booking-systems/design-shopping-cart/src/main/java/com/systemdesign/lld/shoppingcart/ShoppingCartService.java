@@ -1,128 +1,58 @@
 package com.systemdesign.lld.shoppingcart;
 
-import com.systemdesign.lld.shoppingcart.enums.CartStatus;
-import com.systemdesign.lld.shoppingcart.enums.DiscountType;
-import com.systemdesign.lld.shoppingcart.exceptions.CartException;
-import com.systemdesign.lld.shoppingcart.models.CartItem;
-import com.systemdesign.lld.shoppingcart.models.Product;
-import com.systemdesign.lld.shoppingcart.observers.CartObserver;
-import com.systemdesign.lld.shoppingcart.strategies.BuyXGetYFreeStrategy;
-import com.systemdesign.lld.shoppingcart.strategies.DiscountStrategy;
-import com.systemdesign.lld.shoppingcart.strategies.FlatAmountDiscountStrategy;
-import com.systemdesign.lld.shoppingcart.strategies.PercentageDiscountStrategy;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.concurrent.CopyOnWriteArrayList;
+class ShoppingCartService {
+    private static volatile ShoppingCartService instance;
+    private static final Object lock = new Object();
+    private final ConcurrentHashMap<String, Cart> carts;
+    private final AtomicInteger cartCounter;
 
-public final class ShoppingCartService {
-    private final Cart cart = new Cart();
-    private final Map<String, DiscountStrategy> coupons = new HashMap<>();
-    private final Map<String, CartItem> saved = new TreeMap<>();
-    private final List<CartObserver> observers = new CopyOnWriteArrayList<>();
-    private final Duration ttl;
-    private Instant last;
-    private CartStatus status = CartStatus.ACTIVE;
-
-    public ShoppingCartService(Instant now, Duration ttl) {
-        if (!ttl.isPositive()) {
-            throw new IllegalArgumentException();
-        }
-        this.ttl = ttl;
-        last = now;
+    private ShoppingCartService() {
+        this.carts = new ConcurrentHashMap<>();
+        this.cartCounter = new AtomicInteger(0);
     }
 
-    public void observe(CartObserver o) {
-        observers.add(o);
-    }
+    static ShoppingCartService getInstance() {
 
-    public synchronized CartStatus status(Instant now) {
-        if (status == CartStatus.ACTIVE && !now.isBefore(last.plus(ttl))) {
-            status = CartStatus.ABANDONED;
-            observers.forEach(o -> o.onEvent(status));
-        }
-        return status;
-    }
-
-    private void active(Instant now) {
-        if (now.isBefore(last) || status(now) != CartStatus.ACTIVE) {
-            throw new IllegalStateException("Closed or stale");
-        }
-    }
-
-    public synchronized void add(Product p, int n, Instant now) {
-        active(now);
-        cart.add(p, n);
-        last = now;
-    }
-
-    public synchronized void coupon(String code, DiscountStrategy policy) {
-        coupons.put(code, policy);
-    }
-
-    public synchronized void save(String sku, Instant now) {
-        active(now);
-        var line =
-                cart.items().stream()
-                        .filter(i -> i.product().sku().equals(sku))
-                        .findFirst()
-                        .orElseThrow();
-        saved.put(sku, line);
-        cart.update(sku, 0);
-        last = now;
-    }
-
-    public synchronized List<CartItem> wishlist() {
-        return List.copyOf(saved.values());
-    }
-
-    public synchronized void restore(String sku, Instant now) {
-        active(now);
-        var line = saved.get(sku);
-        if (line == null) {
-            throw new CartException("Missing item");
-        }
-        add(line.product(), line.quantity(), now);
-        saved.remove(sku);
-    }
-
-    public synchronized long checkout(List<String> codes, Instant now) {
-        active(now);
-        long total = cart.subtotal();
-        if (Set.copyOf(codes).size() != codes.size()) {
-            throw new CartException("Repeated coupon");
-        }
-        for (String code : codes) {
-            var policy = coupons.get(code);
-            if (policy == null) {
-                throw new CartException("Unknown coupon");
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new ShoppingCartService();
+                }
             }
-            long discount = policy.saving(total, cart.items());
-            if (discount < 0 || discount > total) {
-                throw new CartException("Invalid discount");
-            }
-            total -= discount;
         }
-        status = CartStatus.CHECKED_OUT;
-        observers.forEach(o -> o.onEvent(status));
-        return total;
+        return instance;
     }
 
-    public synchronized void coupon(String code, DiscountType type, int amount) {
-        if (amount <= 0) {
-            throw new CartException("Invalid amount");
+    Cart createCart(Customer customer) {
+
+        Cart existing = getActiveCartForCustomer(customer.getId());
+        if (existing != null) {
+            return existing;
         }
-        coupon(
-                code,
-                switch (type) {
-                    case PERCENT -> new PercentageDiscountStrategy(amount);
-                    case FLAT -> new FlatAmountDiscountStrategy(amount);
-                    case FREE_UNITS -> new BuyXGetYFreeStrategy(amount, 1);
-                });
+        String cartId = "CART-" + cartCounter.incrementAndGet();
+        Cart cart = new Cart(cartId, customer);
+        carts.put(cartId, cart);
+        return cart;
+    }
+
+    Cart getCart(String cartId) {
+        Cart cart = carts.get(cartId);
+        if (cart == null) {
+            throw new CartException("Cart " + cartId + " not found");
+        }
+        return cart;
+    }
+
+    Cart getActiveCartForCustomer(String customerId) {
+        for (Cart cart : carts.values()) {
+            if (cart.getCustomer().getId().equals(customerId)
+                    && cart.getStatus() == CartStatus.ACTIVE) {
+                return cart;
+            }
+        }
+        return null;
     }
 }

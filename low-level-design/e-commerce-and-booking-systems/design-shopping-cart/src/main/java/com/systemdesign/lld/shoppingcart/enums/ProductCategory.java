@@ -1,8 +1,9 @@
-package com.systemdesign.lld.shoppingcart.enums;
+package com.systemdesign.lld.shoppingcart;
 
-public enum ProductCategory {
-    BOOKS,
-    FOOD,
+enum ProductCategory {
     ELECTRONICS,
-    OTHER
+    CLOTHING,
+    GROCERIES,
+    BOOKS,
+    HOME_AND_KITCHEN
 }

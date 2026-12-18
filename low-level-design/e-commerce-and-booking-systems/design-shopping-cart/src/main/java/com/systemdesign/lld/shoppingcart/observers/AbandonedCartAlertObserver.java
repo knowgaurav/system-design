@@ -1,13 +1,27 @@
-package com.systemdesign.lld.shoppingcart.observers;
+package com.systemdesign.lld.shoppingcart;
 
-import com.systemdesign.lld.shoppingcart.enums.CartStatus;
+class AbandonedCartAlertObserver implements CartObserver {
+    private volatile long lastActivityTime;
 
-import java.util.function.Consumer;
-
-public record AbandonedCartAlertObserver(Consumer<CartStatus> sink) implements CartObserver {
-    public void onEvent(CartStatus status) {
-        if (status == CartStatus.ABANDONED) {
-            sink.accept(status);
-        }
+    AbandonedCartAlertObserver() {
+        this.lastActivityTime = System.currentTimeMillis();
     }
+
+    @Override
+    public void onItemAdded(Cart cart, CartItem item) {
+        lastActivityTime = System.currentTimeMillis();
+    }
+
+    @Override
+    public void onItemRemoved(Cart cart, CartItem item) {
+        lastActivityTime = System.currentTimeMillis();
+    }
+
+    @Override
+    public void onCartCheckedOut(Cart cart) {
+
+        lastActivityTime = System.currentTimeMillis();
+    }
+
+    long getLastActivityTime() { return lastActivityTime; }
 }

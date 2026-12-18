@@ -1,55 +1,148 @@
 package com.systemdesign.lld.shoppingcart;
 
-import com.systemdesign.lld.shoppingcart.models.CartItem;
-import com.systemdesign.lld.shoppingcart.models.Product;
-
-import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Merge quantities by SKU, update or remove lines and calculate the checkout total in cents. */
-public final class Cart {
-    private final Map<String, CartItem> lines = new LinkedHashMap<>();
+class Cart {
+    private final String id;
+    private final Customer customer;
+    private final ConcurrentHashMap<String, CartItem> items;
+    private volatile CartStatus status;
+    private volatile DiscountStrategy discountStrategy;
+    private final CopyOnWriteArrayList<CartObserver> observers;
 
-    public synchronized void add(Product product, int quantity) {
-        if (quantity < 1) {
-            throw new IllegalArgumentException("Invalid quantity");
-        }
-        CartItem previous = lines.get(product.sku());
-        if (previous != null) {
-            if (!previous.product().equals(product)) {
-                throw new IllegalArgumentException("Price mismatch");
-            }
-            quantity = Math.addExact(previous.quantity(), quantity);
-        }
-        lines.put(product.sku(), new CartItem(product, quantity));
+    Cart(String id, Customer customer) {
+        this.id = id;
+        this.customer = customer;
+        this.items = new ConcurrentHashMap<>();
+        this.status = CartStatus.ACTIVE;
+        this.discountStrategy = null;
+        this.observers = new CopyOnWriteArrayList<>();
     }
 
-    public synchronized void update(String sku, int quantity) {
-        var line = lines.get(sku);
-        if (line == null) {
-            throw new IllegalArgumentException("Unknown item");
+    synchronized void addItem(Product product, int quantity) {
+        validateActive();
+        if (quantity <= 0) {
+            throw new CartException("Quantity must be positive");
         }
-        if (quantity == 0) {
-            lines.remove(sku);
+
+        CartItem existing = items.get(product.getId());
+        int currentQuantity = (existing != null) ? existing.getQuantity() : 0;
+        int newTotal = currentQuantity + quantity;
+
+        if (newTotal > product.getMaxQuantityPerCart()) {
+            throw new CartException("Cannot add " + quantity + " units of " + product.getName()
+                + ". Maximum allowed: " + product.getMaxQuantityPerCart()
+                + ", currently in cart: " + currentQuantity);
+        }
+
+        if (existing != null) {
+            existing.setQuantity(newTotal);
         } else {
-            lines.put(sku, new CartItem(line.product(), quantity));
+
+            existing = new CartItem(product, quantity, product.getPrice());
+            items.put(product.getId(), existing);
+        }
+
+        notifyItemAdded(existing);
+    }
+
+    synchronized void removeItem(String productId) {
+        validateActive();
+        CartItem removed = items.remove(productId);
+        if (removed == null) {
+            throw new CartException("Product " + productId + " not found in cart");
+        }
+        notifyItemRemoved(removed);
+    }
+
+    synchronized void updateItemQuantity(String productId, int newQuantity) {
+        validateActive();
+        CartItem item = items.get(productId);
+        if (item == null) {
+            throw new CartException("Product " + productId + " not found in cart");
+        }
+        if (newQuantity <= 0) {
+            removeItem(productId);
+            return;
+        }
+        if (newQuantity > item.getProduct().getMaxQuantityPerCart()) {
+            throw new CartException("Cannot set quantity to " + newQuantity
+                + ". Maximum allowed: " + item.getProduct().getMaxQuantityPerCart());
+        }
+        item.setQuantity(newQuantity);
+    }
+
+    synchronized void applyDiscount(DiscountStrategy strategy) {
+        validateActive();
+        this.discountStrategy = strategy;
+    }
+
+    synchronized void removeDiscount() {
+        validateActive();
+        this.discountStrategy = null;
+    }
+
+    synchronized void checkout() {
+        validateActive();
+        if (items.isEmpty()) {
+            throw new CartException("Cannot checkout an empty cart");
+        }
+        this.status = CartStatus.CHECKED_OUT;
+        notifyCheckedOut();
+    }
+
+    synchronized void abandon() {
+        validateActive();
+        this.status = CartStatus.ABANDONED;
+    }
+
+    double getSubtotal() {
+        return items.values().stream().mapToDouble(CartItem::getSubtotal).sum();
+    }
+
+    double getTotal() {
+        double subtotal = getSubtotal();
+        if (discountStrategy != null) {
+            double discount = discountStrategy.calculateDiscount(new ArrayList<>(items.values()));
+            return Math.max(0, subtotal - discount);
+        }
+        return subtotal;
+    }
+
+    void addObserver(CartObserver observer) {
+        observers.add(observer);
+    }
+
+    private void validateActive() {
+        if (status != CartStatus.ACTIVE) {
+            throw new CartException("Cannot modify cart. Cart status is " + status);
         }
     }
 
-    public synchronized List<CartItem> items() {
-        return List.copyOf(lines.values());
-    }
-
-    public synchronized long subtotal() {
-        return lines.values().stream().mapToLong(CartItem::total).reduce(0L, Math::addExact);
-    }
-
-    public synchronized long total(java.util.function.LongUnaryOperator discount) {
-        long gross = subtotal(), saving = discount.applyAsLong(gross);
-        if (saving < 0 || saving > gross) {
-            throw new IllegalArgumentException("Invalid discount");
+    private void notifyItemAdded(CartItem item) {
+        for (CartObserver observer : observers) {
+            observer.onItemAdded(this, item);
         }
-        return gross - saving;
     }
+
+    private void notifyItemRemoved(CartItem item) {
+        for (CartObserver observer : observers) {
+            observer.onItemRemoved(this, item);
+        }
+    }
+
+    private void notifyCheckedOut() {
+        for (CartObserver observer : observers) {
+            observer.onCartCheckedOut(this);
+        }
+    }
+
+    String getId() { return id; }
+    Customer getCustomer() { return customer; }
+    CartStatus getStatus() { return status; }
+    Map<String, CartItem> getItems() { return Collections.unmodifiableMap(items); }
 }

@@ -1,8 +1,7 @@
-package com.systemdesign.lld.shoppingcart.observers;
+package com.systemdesign.lld.shoppingcart;
 
-import com.systemdesign.lld.shoppingcart.enums.CartStatus;
-
-@FunctionalInterface
-public interface CartObserver {
-    void onEvent(CartStatus event);
+interface CartObserver {
+    void onItemAdded(Cart cart, CartItem item);
+    void onItemRemoved(Cart cart, CartItem item);
+    void onCartCheckedOut(Cart cart);
 }
