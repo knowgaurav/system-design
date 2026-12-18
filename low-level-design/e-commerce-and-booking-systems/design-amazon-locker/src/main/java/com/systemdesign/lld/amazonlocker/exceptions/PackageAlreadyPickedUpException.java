@@ -1,8 +1,6 @@
-package com.systemdesign.lld.amazonlocker.exceptions;
+package com.systemdesign.lld.amazonlocker;
 
-public final class PackageAlreadyPickedUpException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class PackageAlreadyPickedUpException extends RuntimeException {
     public PackageAlreadyPickedUpException(String message) {
         super(message);
     }

@@ -1,8 +1,6 @@
-package com.systemdesign.lld.amazonlocker.exceptions;
+package com.systemdesign.lld.amazonlocker;
 
-public final class PackageExpiredException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class PackageExpiredException extends RuntimeException {
     public PackageExpiredException(String message) {
         super(message);
     }

@@ -1,125 +1,156 @@
-package com.systemdesign.lld.amazonlocker.models;
+package com.systemdesign.lld.amazonlocker;
 
-import com.systemdesign.lld.amazonlocker.enums.LockerSize;
-import com.systemdesign.lld.amazonlocker.exceptions.InvalidCodeException;
-import com.systemdesign.lld.amazonlocker.exceptions.NoAvailableLockerException;
-import com.systemdesign.lld.amazonlocker.exceptions.PackageAlreadyPickedUpException;
-import com.systemdesign.lld.amazonlocker.exceptions.PackageExpiredException;
-import com.systemdesign.lld.amazonlocker.services.NotificationService;
-import com.systemdesign.lld.amazonlocker.strategies.LockerAssignmentStrategy;
-import com.systemdesign.lld.amazonlocker.strategies.SmallestLockerStrategy;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Each occupied locker has one expiring pickup code. Expired parcels require collection by staff.
- */
-public final class LockerSystem {
-    private final Map<String, LockerSize> lockers;
-    private final Map<String, LockerCode> occupied = new TreeMap<>();
-    private final Duration window;
+class LockerSystem {
+    private static volatile LockerSystem instance;
+    private static final Object lock = new Object();
 
-    public LockerSystem(Map<String, LockerSize> lockers, Duration window) {
-        this.lockers = Map.copyOf(lockers);
-        if (!window.isPositive()) {
-            throw new IllegalArgumentException("Invalid pickup window");
-        }
-        this.window = window;
+    private final ConcurrentHashMap<String, LockerLocation> locations;
+
+    private final ConcurrentHashMap<String, String> packageLockerMap;
+
+    private final ConcurrentHashMap<String, String> packageLocationMap;
+
+    private final ConcurrentHashMap<String, String> packageCodeMap;
+    private LockerAssignmentStrategy assignmentStrategy;
+    private NotificationService notificationService;
+
+    private LockerSystem() {
+        this.locations = new ConcurrentHashMap<>();
+        this.packageLockerMap = new ConcurrentHashMap<>();
+        this.packageLocationMap = new ConcurrentHashMap<>();
+        this.packageCodeMap = new ConcurrentHashMap<>();
     }
 
-    public synchronized LockerCode store(String parcel, LockerSize size, Instant now) {
-        return store(parcel, size, now, new SmallestLockerStrategy());
-    }
-
-    public synchronized LockerCode store(
-            String parcel, LockerSize size, Instant now, LockerAssignmentStrategy policy) {
-        if (parcel.isBlank()
-                || occupied.values().stream().anyMatch(p -> p.parcel().equals(parcel))) {
-            throw new IllegalArgumentException("Invalid parcel");
-        }
-        String locker =
-                lockers.keySet().stream()
-                        .filter(
-                                id ->
-                                        !occupied.containsKey(id)
-                                                && lockers.get(id).compareTo(size) >= 0)
-                        .min(policy.order(lockers))
-                        .orElseThrow(() -> new NoAvailableLockerException("No locker fits"));
-        var pickup = new LockerCode(locker, parcel, UUID.randomUUID(), now.plus(window));
-        occupied.put(locker, pickup);
-        return pickup;
-    }
-
-    public synchronized String collect(String locker, UUID code, Instant now) {
-        var pickup = occupied.get(locker);
-        if (pickup == null || !pickup.code().equals(code) || !now.isBefore(pickup.expires())) {
-            if (pickup == null) {
-                throw new PackageAlreadyPickedUpException("Empty");
+    public static LockerSystem getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new LockerSystem();
+                }
             }
-            if (!now.isBefore(pickup.expires())) {
-                throw new PackageExpiredException("Expired");
+        }
+        return instance;
+    }
+
+    public void setAssignmentStrategy(LockerAssignmentStrategy strategy) {
+        this.assignmentStrategy = strategy;
+    }
+
+    public void setNotificationService(NotificationService service) {
+        this.notificationService = service;
+    }
+
+    public void addLocation(LockerLocation location) {
+        locations.put(location.getId(), location);
+    }
+
+    public void deliverPackage(Package pkg, String locationId) {
+        deliverPackageWithCustomExpiry(pkg, locationId, 3 * 24 * 60 * 60);
+    }
+
+    public void deliverPackageWithCustomExpiry(Package pkg, String locationId, long expirySeconds) {
+        LockerLocation location = locations.get(locationId);
+        if (location == null) {
+            throw new IllegalArgumentException("Location " + locationId + " not found");
+        }
+
+        List<Locker> availableLockers = location.getAllLockers();
+
+        Locker locker = assignmentStrategy.assignLocker(pkg.getLockerSize(), availableLockers);
+
+        String code = generateCode();
+        long expirationTime = System.currentTimeMillis() + (expirySeconds * 1000);
+        LockerCode lockerCode = new LockerCode(code, pkg.getId(), expirationTime);
+
+        locker.assignPackage(pkg, lockerCode);
+        pkg.setStatus(PackageStatus.DELIVERED);
+
+        packageLockerMap.put(pkg.getId(), locker.getId());
+        packageLocationMap.put(pkg.getId(), locationId);
+        packageCodeMap.put(pkg.getId(), code);
+
+        notificationService.notifyCustomer(
+            pkg.getOrderId(), code, location.getAddress(), expirationTime
+        );
+    }
+
+    public Package pickupPackage(String locationId, String lockerId, String code) {
+        LockerLocation location = locations.get(locationId);
+        if (location == null) {
+            throw new IllegalArgumentException("Location " + locationId + " not found");
+        }
+
+        Locker locker = location.getLocker(lockerId);
+
+        synchronized (locker) {
+            if (locker.getStatus() != LockerStatus.OCCUPIED) {
+                throw new IllegalStateException("Locker " + lockerId + " is not occupied");
             }
-            throw new InvalidCodeException("Wrong code");
+
+            LockerCode lockerCode = locker.getCurrentCode();
+            Package pkg = locker.getCurrentPackage();
+
+            if (pkg.getStatus() == PackageStatus.PICKED_UP) {
+                throw new PackageAlreadyPickedUpException(
+                    "Package " + pkg.getId() + " has already been picked up"
+                );
+            }
+
+            if (lockerCode.isExpired()) {
+                throw new PackageExpiredException(
+                    "Package " + pkg.getId() + " has expired. Please contact support."
+                );
+            }
+
+            if (!lockerCode.getCode().equals(code)) {
+                throw new InvalidCodeException("Invalid pickup code for locker " + lockerId);
+            }
+
+            locker.releasePackage();
+            pkg.setStatus(PackageStatus.PICKED_UP);
+
+            packageLockerMap.remove(pkg.getId());
+            packageLocationMap.remove(pkg.getId());
+            packageCodeMap.remove(pkg.getId());
+
+            return pkg;
         }
-        occupied.remove(locker);
-        collected.add(pickup.parcel());
-        return pickup.parcel();
     }
 
-    public synchronized List<String> removeExpired(Instant now) {
-        var parcels = new ArrayList<String>();
-        occupied.values()
-                .removeIf(
-                        p -> {
-                            if (now.isBefore(p.expires())) {
-                                return false;
-                            }
-                            parcels.add(p.parcel());
-                            return true;
-                        });
-        return List.copyOf(parcels);
-    }
+    public void cleanupExpiredPackages() {
+        for (LockerLocation location : locations.values()) {
+            for (Locker locker : location.getAllLockers()) {
+                synchronized (locker) {
+                    if (locker.getStatus() == LockerStatus.OCCUPIED) {
+                        LockerCode code = locker.getCurrentCode();
+                        if (code != null && code.isExpired()) {
+                            Package pkg = locker.releasePackage();
+                            pkg.setStatus(PackageStatus.RETURNED);
 
-    private final Set<String> collected = new HashSet<>();
-    private final Map<String, Long> refunds = new HashMap<>();
+                            packageLockerMap.remove(pkg.getId());
+                            packageLocationMap.remove(pkg.getId());
+                            packageCodeMap.remove(pkg.getId());
 
-    public LockerCode deliver(
-            String parcel,
-            LockerSize size,
-            Instant now,
-            LockerAssignmentStrategy policy,
-            NotificationService channel) {
-        var pickup = store(parcel, size, now, policy);
-        channel.send(parcel, pickup);
-        return pickup;
-    }
-
-    public synchronized LockerCode returnItem(
-            String parcel, LockerSize size, long cents, Instant now) {
-        if (!collected.contains(parcel) || cents < 1 || refunds.containsKey(parcel)) {
-            throw new IllegalArgumentException("Invalid return");
+                            System.out.println("[CLEANUP] Package " + pkg.getId()
+                                + " expired. Returning package and freeing locker "
+                                + locker.getId() + ".");
+                        }
+                    }
+                }
+            }
         }
-        var code = store(parcel, size, now);
-        collected.remove(parcel);
-        refunds.put(parcel, cents);
-        return code;
     }
 
-    public synchronized long approve(LockerCode receipt) {
-        if (!refunds.containsKey(receipt.parcel())
-                || !receipt.equals(occupied.get(receipt.locker()))) {
-            throw new IllegalStateException("Return missing");
-        }
-        occupied.remove(receipt.locker());
-        return refunds.remove(receipt.parcel());
+    public String getCodeForPackage(String packageId) {
+        return packageCodeMap.get(packageId);
+    }
+
+    private String generateCode() {
+        Random random = new Random();
+        return String.format("%06d", random.nextInt(1000000));
     }
 }

@@ -1,8 +1,6 @@
-package com.systemdesign.lld.amazonlocker.exceptions;
+package com.systemdesign.lld.amazonlocker;
 
-public final class InvalidCodeException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class InvalidCodeException extends RuntimeException {
     public InvalidCodeException(String message) {
         super(message);
     }

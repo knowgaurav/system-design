@@ -1,12 +1,23 @@
-package com.systemdesign.lld.amazonlocker.strategies;
+package com.systemdesign.lld.amazonlocker;
 
-import com.systemdesign.lld.amazonlocker.enums.LockerSize;
+import java.util.List;
 
-import java.util.Comparator;
-import java.util.Map;
+class SmallestLockerStrategy implements LockerAssignmentStrategy {
+    @Override
+    public Locker assignLocker(LockerSize requiredSize, List<Locker> availableLockers) {
+        LockerSize[] sizes = LockerSize.values();
 
-public final class SmallestLockerStrategy implements LockerAssignmentStrategy {
-    public Comparator<String> order(Map<String, LockerSize> sizes) {
-        return Comparator.<String, LockerSize>comparing(sizes::get).thenComparing(id -> id);
+        for (int i = requiredSize.ordinal(); i < sizes.length; i++) {
+            LockerSize targetSize = sizes[i];
+            for (Locker locker : availableLockers) {
+                if (locker.getSize() == targetSize && locker.isAvailable()) {
+                    return locker;
+                }
+            }
+        }
+
+        throw new NoAvailableLockerException(
+            "No available locker for size " + requiredSize + " or larger"
+        );
     }
 }

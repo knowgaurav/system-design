@@ -1,8 +1,5 @@
-package com.systemdesign.lld.amazonlocker.enums;
+package com.systemdesign.lld.amazonlocker;
 
-public enum PackageStatus {
-    STORED,
-    COLLECTED,
-    EXPIRED,
-    RETURNED
+enum PackageStatus {
+    CREATED, DELIVERED, PICKED_UP, RETURNED
 }

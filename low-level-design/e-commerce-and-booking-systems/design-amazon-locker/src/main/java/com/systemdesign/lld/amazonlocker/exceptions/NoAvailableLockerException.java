@@ -1,8 +1,6 @@
-package com.systemdesign.lld.amazonlocker.exceptions;
+package com.systemdesign.lld.amazonlocker;
 
-public final class NoAvailableLockerException extends IllegalStateException {
-    private static final long serialVersionUID = 1L;
-
+class NoAvailableLockerException extends RuntimeException {
     public NoAvailableLockerException(String message) {
         super(message);
     }

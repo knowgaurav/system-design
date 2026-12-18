@@ -1,7 +1,5 @@
-package com.systemdesign.lld.amazonlocker.enums;
+package com.systemdesign.lld.amazonlocker;
 
-public enum LockerStatus {
-    FREE,
-    OCCUPIED,
-    RETURN
+enum LockerStatus {
+    AVAILABLE, OCCUPIED, OUT_OF_SERVICE
 }

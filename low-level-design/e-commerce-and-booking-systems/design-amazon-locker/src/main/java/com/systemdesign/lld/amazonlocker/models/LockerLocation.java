@@ -1,21 +1,46 @@
-package com.systemdesign.lld.amazonlocker.models;
+package com.systemdesign.lld.amazonlocker;
 
-import com.systemdesign.lld.amazonlocker.enums.LockerStatus;
-
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
 
-public record LockerLocation(String name, List<Locker> lockers) {
-    public LockerLocation {
-        lockers = List.copyOf(lockers);
+class LockerLocation {
+    private final String id;
+    private final String address;
+    private final ConcurrentHashMap<String, Locker> lockers;
+
+    public LockerLocation(String id, String address) {
+        this.id = id;
+        this.address = address;
+        this.lockers = new ConcurrentHashMap<>();
     }
 
-    public LockerSystem open(Duration window) {
-        return new LockerSystem(
-                lockers.stream()
-                        .filter(l -> l.status() == LockerStatus.FREE)
-                        .collect(Collectors.toMap(Locker::id, Locker::size)),
-                window);
+    public void addLocker(Locker locker) {
+        lockers.put(locker.getId(), locker);
     }
+
+    public List<Locker> getAvailableLockersBySize(LockerSize size) {
+        List<Locker> result = new ArrayList<>();
+        for (Locker locker : lockers.values()) {
+            if (locker.isAvailable() && locker.getSize() == size) {
+                result.add(locker);
+            }
+        }
+        return result;
+    }
+
+    public List<Locker> getAllLockers() {
+        return new ArrayList<>(lockers.values());
+    }
+
+    public Locker getLocker(String lockerId) {
+        Locker locker = lockers.get(lockerId);
+        if (locker == null) {
+            throw new IllegalArgumentException("Locker " + lockerId + " not found at location " + id);
+        }
+        return locker;
+    }
+
+    public String getId() { return id; }
+    public String getAddress() { return address; }
 }

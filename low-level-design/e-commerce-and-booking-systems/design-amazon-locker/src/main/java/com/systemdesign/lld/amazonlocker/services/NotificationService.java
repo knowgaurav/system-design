@@ -1,8 +1,5 @@
-package com.systemdesign.lld.amazonlocker.services;
+package com.systemdesign.lld.amazonlocker;
 
-import com.systemdesign.lld.amazonlocker.models.LockerCode;
-
-@FunctionalInterface
-public interface NotificationService {
-    void send(String parcel, LockerCode code);
+interface NotificationService {
+    void notifyCustomer(String orderId, String code, String lockerAddress, long expirationTime);
 }

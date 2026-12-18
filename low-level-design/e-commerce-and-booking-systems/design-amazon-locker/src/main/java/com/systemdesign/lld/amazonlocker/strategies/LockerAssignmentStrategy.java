@@ -1,11 +1,7 @@
-package com.systemdesign.lld.amazonlocker.strategies;
+package com.systemdesign.lld.amazonlocker;
 
-import com.systemdesign.lld.amazonlocker.enums.LockerSize;
+import java.util.List;
 
-import java.util.Comparator;
-import java.util.Map;
-
-@FunctionalInterface
-public interface LockerAssignmentStrategy {
-    Comparator<String> order(Map<String, LockerSize> sizes);
+interface LockerAssignmentStrategy {
+    Locker assignLocker(LockerSize requiredSize, List<Locker> availableLockers);
 }

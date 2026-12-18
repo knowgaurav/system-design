@@ -1,6 +1,21 @@
-package com.systemdesign.lld.amazonlocker.models;
+package com.systemdesign.lld.amazonlocker;
 
-import java.time.Instant;
-import java.util.UUID;
+class LockerCode {
+    private final String code;
+    private final String packageId;
+    private final long expirationTime;
 
-public record LockerCode(String locker, String parcel, UUID code, Instant expires) {}
+    public LockerCode(String code, String packageId, long expirationTime) {
+        this.code = code;
+        this.packageId = packageId;
+        this.expirationTime = expirationTime;
+    }
+
+    public boolean isExpired() {
+        return System.currentTimeMillis() > expirationTime;
+    }
+
+    public String getCode() { return code; }
+    public String getPackageId() { return packageId; }
+    public long getExpirationTime() { return expirationTime; }
+}
