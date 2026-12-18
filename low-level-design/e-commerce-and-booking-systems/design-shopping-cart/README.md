@@ -4,7 +4,7 @@
 
 `Cart` groups `CartItem` objects by product ID. `DiscountStrategy` computes savings, while `CartObserver` receives changes such as checkout or abandonment. `ShoppingCartService` coordinates the customer’s cart.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-shopping-cart#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Switching to the fixed discount removes 100 from the basket total. Checkout reco
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -208,7 +208,7 @@ design-shopping-cart/
     │   │   ├── FlatAmountDiscountStrategy.java  # DiscountStrategy · calculateDiscount()
     │   │   └── PercentageDiscountStrategy.java  # DiscountStrategy · calculateDiscount()
     │   ├── Cart.java                            # addItem(), removeItem()
-    │   ├── ShoppingCartDemo.java                # Run the course scenarios
+    │   ├── ShoppingCartDemo.java                # Run the demo scenarios
     │   └── ShoppingCartService.java             # createCart()
     └── test/java/com/systemdesign/lld/shoppingcart/
         └── ShoppingCartTest.java                # Item quantities and discount
@@ -233,9 +233,7 @@ design-shopping-cart/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-shopping-cart#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-shopping-cart#5-run-and-test)
-
-From this folder, run the local check for **item quantities and discount** and then the course demo with JDK 25.
+From this folder, run the local check for **item quantities and discount** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -279,8 +277,6 @@ Expected error: Cannot modify cart. Cart status is CHECKED_OUT
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-shopping-cart#6-concurrency-and-thread-safety)
-
 Cart mutations synchronize on the cart. A checkout needs a consistent view of quantities, discounts and state. Concurrent edits after the price calculation can invalidate the amount.
 
 <details>
@@ -302,9 +298,7 @@ synchronized void addItem(Product product, int quantity) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-shopping-cart#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Coupon Codes</summary>
