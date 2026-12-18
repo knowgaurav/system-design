@@ -4,7 +4,7 @@
 
 `LockerSystem` finds a `LockerLocation` and uses `LockerAssignmentStrategy` to choose a suitable compartment. `LockerCode` authorizes pickup. `NotificationService` communicates the assignment.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-amazon-locker#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ An incorrect pickup code leaves the package available for the correct code. The 
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -173,7 +173,7 @@ design-amazon-locker/
     │   ├── strategies/
     │   │   ├── LockerAssignmentStrategy.java         # assignLocker()
     │   │   └── SmallestLockerStrategy.java           # LockerAssignmentStrategy · assignLocker()
-    │   └── AmazonLockerDemo.java                     # Run the course scenarios
+    │   └── AmazonLockerDemo.java                     # Run the demo scenarios
     └── test/java/com/systemdesign/lld/amazonlocker/
         └── LockerHubTest.java                        # Locker assignment and release
 ```
@@ -197,11 +197,9 @@ design-amazon-locker/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-amazon-locker#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-amazon-locker#5-run-and-test)
-
 The expiry comparison is strict. If cleanup and delivery read the same clock value, the immediate-expiry example can still show `DELIVERED`.
 
-From this folder, run the local check for **locker assignment and release** and then the course demo with JDK 25.
+From this folder, run the local check for **locker assignment and release** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -250,8 +248,6 @@ Package PKG-003 status after cleanup: DELIVERED
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-amazon-locker#6-concurrency-and-thread-safety)
-
 A locker serializes assignment and release. Selection can still race with another delivery. Pickup and expiry must agree on which operation consumes the package.
 
 <details>
@@ -274,9 +270,7 @@ public synchronized void assignPackage(Package pkg, LockerCode code) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-amazon-locker#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Adding a New Locker Size</summary>
