@@ -1,7 +1,14 @@
-package com.systemdesign.lld.moviebooking.strategies.pricing;
+package com.systemdesign.lld.moviebooking;
 
-public final class WeekendPricingStrategy implements PricingStrategy {
-    public long unit(long base, int used, int total) {
-        return new WeekdayPricingStrategy().unit(base + base / 5, used, total);
+import java.util.List;
+import java.util.Map;
+
+class WeekendPricingStrategy implements PricingStrategy {
+    private static final double WEEKEND_SURCHARGE = 1.2;
+
+    @Override
+    public double calculatePrice(List<Seat> seats, Map<SeatType, Double> seatPrices) {
+        double basePrice = seats.stream().mapToDouble(seat -> seatPrices.get(seat.getType())).sum();
+        return basePrice * WEEKEND_SURCHARGE;
     }
 }

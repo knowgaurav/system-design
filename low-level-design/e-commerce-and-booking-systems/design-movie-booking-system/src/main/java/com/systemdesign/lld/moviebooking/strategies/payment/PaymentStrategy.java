@@ -1,7 +1,6 @@
-package com.systemdesign.lld.moviebooking.strategies.payment;
+package com.systemdesign.lld.moviebooking;
 
-public interface PaymentStrategy {
-    boolean charge(long amount);
-
-    void refund(long amount);
+interface PaymentStrategy {
+    Payment pay(double amount);
+    void refund(Payment payment);
 }

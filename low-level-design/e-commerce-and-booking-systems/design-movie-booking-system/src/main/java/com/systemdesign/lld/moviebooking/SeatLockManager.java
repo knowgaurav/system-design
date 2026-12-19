@@ -1,75 +1,121 @@
 package com.systemdesign.lld.moviebooking;
 
-import com.systemdesign.lld.moviebooking.enums.SeatStatus;
-import com.systemdesign.lld.moviebooking.extensions.Hold;
-
-import java.time.Duration;
-import java.time.Instant;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
-/** One screening. A hold covers the entire seat selection until a single deadline. */
-public final class SeatLockManager {
-    private final Set<String> seats;
-    private final Set<String> sold = new HashSet<>();
-    private final Map<UUID, Hold> holds = new HashMap<>();
-    private final Duration timeout;
+class SeatLockManager {
+    private final Map<Show, Map<Seat, String>> lockedSeats = new ConcurrentHashMap<>();
+    private final Map<Show, Map<Seat, ScheduledFuture<?>>> expiryTasks = new ConcurrentHashMap<>();
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+    private static final long LOCK_TIMEOUT_MS = 500;
 
-    public SeatLockManager(Set<String> seats, Duration timeout) {
-        if (seats.isEmpty() || !timeout.isPositive()) {
-            throw new IllegalArgumentException("Invalid screening");
+    public boolean lockSeats(Show show, List<Seat> seats, String userId) {
+        synchronized (show.getLock()) {
+
+            for (Seat seat : seats) {
+                if (seat.getStatus() != SeatStatus.AVAILABLE) {
+                    System.out.println("Seat " + seat.getId() + " is not available.");
+                    return false;
+                }
+            }
+
+            for (Seat seat : seats) {
+                seat.setStatus(SeatStatus.LOCKED);
+            }
+            lockedSeats.computeIfAbsent(show, k -> new HashMap<>());
+            for (Seat seat : seats) {
+                lockedSeats.get(show).put(seat, userId);
+            }
+
+            ScheduledFuture<?> task = scheduler.schedule(
+                    () -> unlockSeats(show, seats, userId), LOCK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            expiryTasks.computeIfAbsent(show, k -> new HashMap<>());
+            for (Seat seat : seats) {
+                expiryTasks.get(show).put(seat, task);
+            }
+
+            System.out.println("Locked seats: " + seats.stream().map(Seat::getId).collect(Collectors.toList()) + " for user " + userId);
+            return true;
         }
-        this.seats = Set.copyOf(seats);
-        this.timeout = timeout;
     }
 
-    public synchronized Set<String> available(Instant now) {
-        holds.values().removeIf(h -> !now.isBefore(h.expires()));
-        var free = new HashSet<>(seats);
-        free.removeAll(sold);
-        holds.values().forEach(h -> free.removeAll(h.seats()));
-        return Set.copyOf(free);
+    public boolean confirmSeats(Show show, List<Seat> seats, String userId) {
+        synchronized (show.getLock()) {
+            Map<Seat, String> showLocks = lockedSeats.get(show);
+            if (showLocks == null) {
+                return false;
+            }
+            for (Seat seat : seats) {
+                if (!userId.equals(showLocks.get(seat))) {
+                    return false;
+                }
+            }
+            for (Seat seat : seats) {
+                seat.setStatus(SeatStatus.BOOKED);
+                showLocks.remove(seat);
+                cancelExpiry(show, seat);
+            }
+            if (showLocks.isEmpty()) {
+                lockedSeats.remove(show);
+            }
+            return true;
+        }
     }
 
-    public synchronized Hold reserve(String customer, Set<String> selection, Instant now) {
-        var hold = new Hold(UUID.randomUUID(), customer, selection, now.plus(timeout));
-        if (customer.isBlank() || selection.isEmpty() || !seats.containsAll(hold.seats())) {
-            throw new IllegalArgumentException("Invalid selection");
+    public void unlockSeats(Show show, List<Seat> seats, String userId) {
+        synchronized (show.getLock()) {
+            Map<Seat, String> showLocks = lockedSeats.get(show);
+            if (showLocks == null) {
+                return;
+            }
+            for (Seat seat : seats) {
+
+                if (userId.equals(showLocks.get(seat))) {
+                    showLocks.remove(seat);
+                    cancelExpiry(show, seat);
+
+                    if (seat.getStatus() == SeatStatus.LOCKED) {
+                        seat.setStatus(SeatStatus.AVAILABLE);
+                        System.out.println("Released lock on seat: " + seat.getId());
+                    }
+                }
+            }
+            if (showLocks.isEmpty()) {
+                lockedSeats.remove(show);
+            }
         }
-        if (!available(now).containsAll(hold.seats())) {
-            throw new IllegalStateException("Seat taken");
-        }
-        holds.put(hold.token(), hold);
-        return hold;
     }
 
-    public synchronized Hold confirm(UUID token, Instant now) {
-        Hold hold = holds.remove(token);
-        if (hold == null || !now.isBefore(hold.expires())) {
-            throw new IllegalStateException("Hold unavailable");
+    private void cancelExpiry(Show show, Seat seat) {
+        Map<Seat, ScheduledFuture<?>> tasks = expiryTasks.get(show);
+        if (tasks != null) {
+            ScheduledFuture<?> task = tasks.remove(seat);
+            if (task != null) {
+                task.cancel(false);
+            }
+            if (tasks.isEmpty()) {
+                expiryTasks.remove(show);
+            }
         }
-        sold.addAll(hold.seats());
-        return hold;
     }
 
-    public synchronized boolean cancel(UUID token) {
-        return holds.remove(token) != null;
-    }
-
-    public synchronized void release(Set<String> seats) {
-        sold.removeAll(seats);
-    }
-
-    public synchronized SeatStatus status(String seat, Instant now) {
-        if (!seats.contains(seat)) {
-            throw new IllegalArgumentException("Unknown seat");
+    public void shutdown() {
+        System.out.println("Shutting down SeatLockManager scheduler.");
+        scheduler.shutdown();
+        try {
+            if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
+                scheduler.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            scheduler.shutdownNow();
+            Thread.currentThread().interrupt();
         }
-        if (sold.contains(seat)) {
-            return SeatStatus.BOOKED;
-        }
-        return available(now).contains(seat) ? SeatStatus.FREE : SeatStatus.HELD;
     }
 }

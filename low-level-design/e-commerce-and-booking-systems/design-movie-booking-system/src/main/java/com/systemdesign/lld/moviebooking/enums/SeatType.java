@@ -1,6 +1,7 @@
-package com.systemdesign.lld.moviebooking.enums;
+package com.systemdesign.lld.moviebooking;
 
-public enum SeatType {
-    STANDARD,
-    PREMIUM
+enum SeatType {
+    REGULAR,
+    PREMIUM,
+    RECLINER
 }

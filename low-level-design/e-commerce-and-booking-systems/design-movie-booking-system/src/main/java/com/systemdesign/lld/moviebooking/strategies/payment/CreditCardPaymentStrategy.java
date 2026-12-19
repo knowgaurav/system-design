@@ -1,28 +1,31 @@
-package com.systemdesign.lld.moviebooking.strategies.payment;
+package com.systemdesign.lld.moviebooking;
 
-public final class CreditCardPaymentStrategy implements PaymentStrategy {
-    private long balance;
+import java.util.UUID;
 
-    public CreditCardPaymentStrategy(long balance) {
-        this.balance = balance;
+class CreditCardPaymentStrategy implements PaymentStrategy {
+    private final String cardNumber;
+    private final String cvv;
+
+    public CreditCardPaymentStrategy(String cardNumber, String cvv) {
+        this.cardNumber = cardNumber;
+        this.cvv = cvv;
     }
 
-    public synchronized long balance() {
-        return balance;
+    @Override
+    public Payment pay(double amount) {
+        System.out.printf("Processing credit card payment of $%.2f%n", amount);
+
+        boolean paymentSuccess = Math.random() > 0.05;
+        return new Payment(
+                amount,
+                paymentSuccess ? PaymentStatus.SUCCESS : PaymentStatus.FAILURE,
+                "TXN_" + UUID.randomUUID()
+        );
     }
 
-    public synchronized boolean charge(long amount) {
-        if (amount <= 0 || amount > balance) {
-            return false;
-        }
-        balance -= amount;
-        return true;
-    }
-
-    public synchronized void refund(long amount) {
-        if (amount <= 0) {
-            throw new IllegalArgumentException();
-        }
-        balance = Math.addExact(balance, amount);
+    @Override
+    public void refund(Payment payment) {
+        System.out.printf("Refunding credit card payment of $%.2f (txn %s)%n",
+                payment.getAmount(), payment.getTransactionId());
     }
 }

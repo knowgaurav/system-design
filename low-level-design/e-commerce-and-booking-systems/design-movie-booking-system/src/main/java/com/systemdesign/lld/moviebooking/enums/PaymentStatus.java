@@ -1,8 +1,7 @@
-package com.systemdesign.lld.moviebooking.enums;
+package com.systemdesign.lld.moviebooking;
 
-public enum PaymentStatus {
-    PENDING,
-    PAID,
-    REFUNDED,
-    FAILED
+enum PaymentStatus {
+    SUCCESS,
+    FAILURE,
+    PENDING
 }

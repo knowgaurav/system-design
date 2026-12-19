@@ -1,5 +1,22 @@
-package com.systemdesign.lld.moviebooking.models;
+package com.systemdesign.lld.moviebooking;
 
-import java.time.Duration;
+class Movie {
+    private final String id;
+    private final String title;
+    private final int durationInMinutes;
 
-public record Movie(String title, Duration runtime) {}
+    public Movie(String id, String title, int durationInMinutes) {
+        this.id = id;
+        this.title = title;
+        this.durationInMinutes = durationInMinutes;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+}

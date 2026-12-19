@@ -1,7 +1,7 @@
-package com.systemdesign.lld.moviebooking.enums;
+package com.systemdesign.lld.moviebooking;
 
-public enum SeatStatus {
-    FREE,
-    HELD,
-    BOOKED
+enum SeatStatus {
+    AVAILABLE,
+    BOOKED,
+    LOCKED
 }

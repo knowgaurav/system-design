@@ -1,6 +1,8 @@
-package com.systemdesign.lld.moviebooking.strategies.pricing;
+package com.systemdesign.lld.moviebooking;
 
-@FunctionalInterface
-public interface PricingStrategy {
-    long unit(long base, int used, int total);
+import java.util.List;
+import java.util.Map;
+
+interface PricingStrategy {
+    double calculatePrice(List<Seat> seats, Map<SeatType, Double> seatPrices);
 }
