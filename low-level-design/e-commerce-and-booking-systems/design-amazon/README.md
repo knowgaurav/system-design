@@ -4,7 +4,7 @@
 
 `OnlineShoppingSystem` coordinates search, stock, checkout and order processing. `ShoppingCart` holds the customer’s changing selection. `Order` captures the purchased lines and controls shipping, delivery and cancellation.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-amazon#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Alice’s delivered order rejects cancellation. Bob’s later order fails the in
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -306,7 +306,7 @@ design-amazon/
     │   │   ├── CreditCardPaymentStrategy.java  # PaymentStrategy · pay()
     │   │   ├── PaymentStrategy.java            # pay()
     │   │   └── UPIPaymentStrategy.java         # PaymentStrategy · pay()
-    │   ├── OnlineShoppingDemo.java             # Run the course scenarios
+    │   ├── OnlineShoppingDemo.java             # Run the demo scenarios
     │   └── OnlineShoppingSystem.java           # addProduct(), registerCustomer()
     └── test/java/com/systemdesign/lld/amazon/
         └── MarketplaceTest.java                # Basket totals and clearing
@@ -333,11 +333,9 @@ design-amazon/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-amazon#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-amazon#5-run-and-test)
-
 The insufficient-stock scenario writes a rejection to standard error. It is an expected part of this demo.
 
-From this folder, run the local check for **basket totals and clearing** and then the course demo with JDK 25.
+From this folder, run the local check for **basket totals and clearing** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -378,8 +376,6 @@ Bob's order was correctly prevented due to insufficient stock.
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-amazon#6-concurrency-and-thread-safety)
 
 The inventory service serializes stock updates for an order. If payment fails, restore exactly the units reserved for that attempt.
 
@@ -432,9 +428,7 @@ abstract class Subject {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-amazon#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Product Reviews and Ratings</summary>
