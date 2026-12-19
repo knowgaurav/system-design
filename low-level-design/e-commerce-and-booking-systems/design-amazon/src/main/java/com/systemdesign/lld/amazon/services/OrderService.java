@@ -1,14 +1,26 @@
-package com.systemdesign.lld.amazon.services;
+package com.systemdesign.lld.amazon;
 
-import com.systemdesign.lld.amazon.OnlineShoppingSystem;
-import com.systemdesign.lld.amazon.models.Order;
+import java.util.List;
+import java.util.stream.Collectors;
 
-public record OrderService(OnlineShoppingSystem shop) {
-    public Order ship(long id) {
-        return shop.update(id, Order.Status.SHIPPED);
+class OrderService {
+    private final InventoryService inventoryService;
+
+    public OrderService(InventoryService inventoryService) {
+        this.inventoryService = inventoryService;
     }
 
-    public Order deliver(long id) {
-        return shop.update(id, Order.Status.DELIVERED);
+    public Order createOrder(Customer customer, ShoppingCart cart) {
+        List<OrderLineItem> orderItems = cart.getItems().values().stream()
+                .map(cartItem -> new OrderLineItem(
+                        cartItem.getProduct().getId(),
+                        cartItem.getProduct().getName(),
+                        cartItem.getQuantity(),
+                        cartItem.getProduct().getPrice()))
+                .collect(Collectors.toList());
+
+        inventoryService.updateStockForOrder(orderItems);
+
+        return new Order(customer, orderItems, customer.getShippingAddress(), cart.calculateTotal());
     }
 }

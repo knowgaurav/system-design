@@ -1,7 +1,7 @@
-package com.systemdesign.lld.amazon.states;
+package com.systemdesign.lld.amazon;
 
-public interface OrderState {
-    String name();
-
-    boolean allows(OrderState next);
+interface OrderState {
+    void ship(Order order);
+    void deliver(Order order);
+    void cancel(Order order);
 }

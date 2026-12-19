@@ -1,9 +1,14 @@
-package com.systemdesign.lld.amazon.strategies;
+package com.systemdesign.lld.amazon;
 
-import java.util.function.LongPredicate;
+class CreditCardPaymentStrategy implements PaymentStrategy {
+    private final String cardNumber;
 
-public record CreditCardPaymentStrategy(LongPredicate authorize) implements PaymentStrategy {
-    public boolean charge(long amount) {
-        return authorize.test(amount);
+    public CreditCardPaymentStrategy(String cardNumber) { this.cardNumber = cardNumber; }
+
+    @Override
+    public boolean pay(double amount) {
+        System.out.printf("Processing credit card payment of $%.2f with card %s.%n", amount, cardNumber);
+
+        return true;
     }
 }

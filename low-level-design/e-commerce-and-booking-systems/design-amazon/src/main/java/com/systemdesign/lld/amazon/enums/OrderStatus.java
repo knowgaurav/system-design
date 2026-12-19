@@ -1,8 +1,9 @@
-package com.systemdesign.lld.amazon.enums;
+package com.systemdesign.lld.amazon;
 
-public enum OrderStatus {
+enum OrderStatus {
     PLACED,
-    CANCELLED,
     SHIPPED,
-    DELIVERED
+    DELIVERED,
+    CANCELLED,
+    RETURNED
 }

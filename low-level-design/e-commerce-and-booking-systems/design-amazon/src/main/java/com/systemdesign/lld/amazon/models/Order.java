@@ -1,36 +1,41 @@
-package com.systemdesign.lld.amazon.models;
+package com.systemdesign.lld.amazon;
 
-import com.systemdesign.lld.amazon.enums.OrderStatus;
-import com.systemdesign.lld.amazon.states.CancelledState;
-import com.systemdesign.lld.amazon.states.DeliveredState;
-import com.systemdesign.lld.amazon.states.OrderState;
-import com.systemdesign.lld.amazon.states.PlacedState;
-import com.systemdesign.lld.amazon.states.ShippedState;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
-import java.util.Map;
+class Order extends Subject {
+    private final String id;
+    private final Customer customer;
+    private final List<OrderLineItem> items;
+    private final Address shippingAddress;
+    private final double totalAmount;
+    private final LocalDateTime orderDate;
+    private OrderStatus status;
+    private OrderState currentState;
 
-public record Order(long id, String buyer, Map<String, Integer> items, long total, Status status) {
-    public enum Status {
-        PLACED,
-        SHIPPED,
-        DELIVERED,
-        CANCELLED
+    public Order(Customer customer, List<OrderLineItem> items, Address shippingAddress, double totalAmount) {
+        this.id = UUID.randomUUID().toString().substring(0, 8);
+        this.customer = customer;
+        this.items = items;
+        this.shippingAddress = shippingAddress;
+        this.totalAmount = totalAmount;
+        this.orderDate = LocalDateTime.now();
+        this.status = OrderStatus.PLACED;
+        this.currentState = new PlacedState();
+        addObserver(customer);
     }
 
-    public Order {
-        items = Map.copyOf(items);
-    }
+    public void shipOrder() { currentState.ship(this); }
+    public void deliverOrder() { currentState.deliver(this); }
+    public void cancelOrder() { currentState.cancel(this); }
 
-    public OrderStatus orderStatus() {
-        return OrderStatus.valueOf(status.name());
+    public String getId() { return id; }
+    public OrderStatus getStatus() { return status; }
+    public void setState(OrderState state) { this.currentState = state; }
+    public void setStatus(OrderStatus status) {
+        this.status = status;
+        notifyObservers(this);
     }
-
-    public static OrderState state(Status status) {
-        return switch (status) {
-            case PLACED -> new PlacedState();
-            case SHIPPED -> new ShippedState();
-            case DELIVERED -> new DeliveredState();
-            case CANCELLED -> new CancelledState();
-        };
-    }
+    public List<OrderLineItem> getItems() { return items; }
 }

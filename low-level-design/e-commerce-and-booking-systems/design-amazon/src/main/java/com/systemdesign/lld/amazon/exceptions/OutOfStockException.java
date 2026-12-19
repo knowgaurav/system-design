@@ -1,8 +1,6 @@
-package com.systemdesign.lld.amazon.exceptions;
+package com.systemdesign.lld.amazon;
 
-public final class OutOfStockException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class OutOfStockException extends RuntimeException {
     public OutOfStockException(String message) {
         super(message);
     }

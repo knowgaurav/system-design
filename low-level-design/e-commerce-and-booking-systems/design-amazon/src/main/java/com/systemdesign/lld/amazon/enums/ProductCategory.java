@@ -1,7 +1,9 @@
-package com.systemdesign.lld.amazon.enums;
+package com.systemdesign.lld.amazon;
 
-public enum ProductCategory {
-    FOOD,
+enum ProductCategory {
+    ELECTRONICS,
     BOOKS,
-    OTHER
+    CLOTHING,
+    HOME_GOODS,
+    GROCERY
 }

@@ -1,6 +1,5 @@
-package com.systemdesign.lld.amazon.strategies;
+package com.systemdesign.lld.amazon;
 
-@FunctionalInterface
-public interface PaymentStrategy {
-    boolean charge(long amount);
+interface PaymentStrategy {
+    boolean pay(double amount);
 }

@@ -1,18 +1,14 @@
-package com.systemdesign.lld.amazon.models;
+package com.systemdesign.lld.amazon;
 
-import java.util.concurrent.atomic.AtomicLong;
+class Account {
+    private final String username;
+    private final String password;
+    private final ShoppingCart cart;
 
-public final class Account {
-    private final AtomicLong balance;
-
-    public Account(long funds) {
-        balance = new AtomicLong(funds);
+    public Account(String username, String password) {
+        this.username = username;
+        this.password = password;
+        this.cart = new ShoppingCart();
     }
-
-    public boolean pay(long n) {
-        if (n < 0) {
-            throw new IllegalArgumentException();
-        }
-        return balance.getAndUpdate(old -> old >= n ? old - n : old) >= n;
-    }
+    public ShoppingCart getCart() { return cart; }
 }

@@ -1,11 +1,12 @@
-package com.systemdesign.lld.amazon.states;
+package com.systemdesign.lld.amazon;
 
-public final class DeliveredState implements OrderState {
-    public String name() {
-        return "Delivered";
-    }
+class DeliveredState implements OrderState {
+    @Override
+    public void ship(Order order) { System.out.println("Order already delivered."); }
 
-    public boolean allows(OrderState next) {
-        return false;
-    }
+    @Override
+    public void deliver(Order order) { System.out.println("Order already delivered."); }
+
+    @Override
+    public void cancel(Order order) { System.out.println("Cannot cancel a delivered order."); }
 }

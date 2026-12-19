@@ -1,9 +1,14 @@
-package com.systemdesign.lld.amazon.strategies;
+package com.systemdesign.lld.amazon;
 
-import com.systemdesign.lld.amazon.models.Account;
+class UPIPaymentStrategy implements PaymentStrategy{
+    private final String upiId;
 
-public record UPIPaymentStrategy(Account account) implements PaymentStrategy {
-    public boolean charge(long amount) {
-        return account.pay(amount);
+    public UPIPaymentStrategy(String upiId) { this.upiId = upiId; }
+
+    @Override
+    public boolean pay(double amount) {
+        System.out.printf("Processing UPI payment of $%.2f with upi id %s.%n", amount, upiId);
+
+        return true;
     }
 }
