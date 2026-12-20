@@ -4,7 +4,7 @@
 
 `MeetingScheduler` tracks rooms, meetings and each room’s calendar. `RoomSelectionStrategy` selects among available rooms. `MeetingObserver` separates calendar and email updates from booking.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-meeting-room-scheduler#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ After cancellation, Everest appears in the available rooms for 09:00–10:00. Ch
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -179,7 +179,7 @@ design-meeting-scheduler/
     │   │   ├── FirstAvailableStrategy.java        # RoomSelectionStrategy · selectRoom()
     │   │   └── RoomSelectionStrategy.java         # selectRoom()
     │   ├── MeetingScheduler.java                  # addRoom(), scheduleMeeting()
-    │   └── MeetingSchedulerDemo.java              # Run the course scenarios
+    │   └── MeetingSchedulerDemo.java              # Run the demo scenarios
     └── test/java/com/systemdesign/lld/meetings/
         └── MeetingSchedulerTest.java              # Adjacent slots and overlap
 ```
@@ -203,9 +203,7 @@ design-meeting-scheduler/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-meeting-room-scheduler#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-meeting-room-scheduler#5-run-and-test)
-
-From this folder, run the local check for **adjacent slots and overlap** and then the course demo with JDK 25.
+From this folder, run the local check for **adjacent slots and overlap** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -259,8 +257,6 @@ Scheduled: Meeting{id=MTG-4, subject='Retrospective', room=Everest, time=09:00-1
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-meeting-room-scheduler#6-concurrency-and-thread-safety)
-
 `scheduleMeeting` serializes the conflict check and insertion. Otherwise two organizers can each observe an empty room. Observer callbacks can run while the schedule changes.
 
 <details>
@@ -297,9 +293,7 @@ public synchronized Meeting scheduleMeeting(String subject, User organizer,
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-meeting-room-scheduler#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Recurring Meetings</summary>
