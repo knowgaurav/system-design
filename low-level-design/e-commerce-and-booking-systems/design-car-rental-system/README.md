@@ -4,7 +4,7 @@
 
 `CarRentalSystem` reserves a vehicle category. It assigns a particular `Vehicle` at pickup and creates a `Bill` at return. `PricingStrategy` calculates the rental charge while `RentalObserver` receives lifecycle events.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.2 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-car-rental-system#3-2-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -12,7 +12,7 @@
 
 ## Interview Revision
 
-> **Source note**  The Java example clamps rental days to at least one. The local version computes that value in a single assignment so the equipment-pricing lambda can capture it.
+> **Note**  Rental days are clamped to at least one. The code computes that value in a single assignment so the equipment-pricing lambda can capture it.
 
 **Walkthrough**  Two customers with confirmed SUV reservations reach the same counter. Only one SUV remains. Selecting it, marking it rented and activating the reservation must succeed together for one customer.
 
@@ -33,7 +33,7 @@ Alice’s three days at 40 cost 120, plus 30 for equipment. Bob’s weekend exam
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -242,7 +242,7 @@ design-car-rental-system/
     │   │   ├── PricingStrategy.java            # Rental price calculation
     │   │   ├── StandardPricingStrategy.java    # PricingStrategy · calculateCost()
     │   │   └── WeekendPricingStrategy.java     # PricingStrategy · calculateCost()
-    │   ├── CarRentalDemo.java                  # Run the course scenarios
+    │   ├── CarRentalDemo.java                  # Run the demo scenarios
     │   └── CarRentalSystem.java                # Reserve by type and assign at pickup
     └── test/java/com/systemdesign/lld/carrental/
         └── CarRentalTest.java                  # Base rate and weekend multiplier
@@ -267,9 +267,7 @@ design-car-rental-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-car-rental-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-car-rental-system#5-run-and-test)
-
-From this folder, run the local check for **base rate and weekend multiplier** and then the course demo with JDK 25.
+From this folder, run the local check for **base rate and weekend multiplier** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -319,8 +317,6 @@ Cancelled. Status: CANCELLED
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-car-rental-system#6-concurrency-and-thread-safety)
-
 `makeReservation`, `pickupVehicle` and `returnVehicle` synchronize on the rental system. Two pickups cannot claim the same vehicle through those methods. This also serializes unrelated locations.
 
 <details>
@@ -350,9 +346,7 @@ public synchronized Vehicle pickupVehicle(String reservationId) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-car-rental-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Loyalty/Rewards Program</summary>
