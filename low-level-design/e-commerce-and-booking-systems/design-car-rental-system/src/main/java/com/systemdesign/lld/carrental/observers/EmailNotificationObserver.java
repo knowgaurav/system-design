@@ -1,18 +1,28 @@
-package com.systemdesign.lld.carrental.observers;
+package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.models.Bill;
-
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public final class EmailNotificationObserver implements RentalObserver {
-    private final Consumer<Bill> sink;
-
-    public EmailNotificationObserver(Consumer<Bill> sink) {
-        this.sink = Objects.requireNonNull(sink);
+class EmailNotificationObserver implements RentalObserver {
+    @Override
+    public void onReservationCreated(Reservation reservation) {
+        System.out.println("[Email] Reservation confirmed: " + reservation.getId()
+            + " for " + reservation.getCustomer().getName()
+            + " - " + reservation.getVehicleType()
+            + " (" + reservation.getPickupDate()
+            + " to " + reservation.getReturnDate() + ")");
     }
 
-    public void onEvent(Bill event) {
-        sink.accept(event);
+    @Override
+    public void onVehiclePickedUp(Reservation reservation) {
+        System.out.println("[Email] Vehicle picked up: "
+            + reservation.getCustomer().getName() + " picked up "
+            + reservation.getAssignedVehicle().getLicensePlate()
+            + " (" + reservation.getVehicleType() + ")");
+    }
+
+    @Override
+    public void onVehicleReturned(Reservation reservation, Bill bill) {
+        System.out.println("[Email] Vehicle returned: "
+            + reservation.getCustomer().getName() + " returned "
+            + reservation.getAssignedVehicle().getLicensePlate()
+            + ". Total: $" + String.format("%.2f", bill.getTotalCost()));
     }
 }

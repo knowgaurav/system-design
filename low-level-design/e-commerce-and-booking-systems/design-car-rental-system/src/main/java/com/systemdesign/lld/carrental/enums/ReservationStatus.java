@@ -1,8 +1,8 @@
-package com.systemdesign.lld.carrental.enums;
+package com.systemdesign.lld.carrental;
 
-public enum ReservationStatus {
-    RESERVED,
+enum ReservationStatus {
+    CONFIRMED,
     ACTIVE,
-    RETURNED,
+    COMPLETED,
     CANCELLED
 }

@@ -1,169 +1,214 @@
 package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.enums.ReservationStatus;
-import com.systemdesign.lld.carrental.exceptions.CarRentalException;
-import com.systemdesign.lld.carrental.models.Bill;
-import com.systemdesign.lld.carrental.models.Location;
-import com.systemdesign.lld.carrental.models.Reservation;
-import com.systemdesign.lld.carrental.observers.RentalObserver;
-import com.systemdesign.lld.carrental.strategies.PricingStrategy;
-import com.systemdesign.lld.carrental.strategies.StandardPricingStrategy;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/** Reservations use half-open date ranges, allowing returns and pickups on the same day. */
-public final class CarRentalSystem {
-    private final Map<String, Long> fleet = new TreeMap<>();
-    private final Map<Long, Reservation> rentals = new HashMap<>();
-    private long sequence;
+class CarRentalSystem {
+    private static volatile CarRentalSystem instance;
+    private static final Object lock = new Object();
 
-    public synchronized void register(String car, long dailyRate) {
-        if (car.isBlank() || dailyRate < 1 || fleet.putIfAbsent(car, dailyRate) != null) {
-            throw new IllegalArgumentException("Invalid car");
-        }
+    private final ConcurrentHashMap<String, Location> locations;
+    private final ConcurrentHashMap<String, Vehicle> vehicles;
+    private final ConcurrentHashMap<String, Reservation> reservations;
+
+    private final ConcurrentHashMap<String, List<Vehicle>> locationVehicles;
+    private final CopyOnWriteArrayList<RentalObserver> observers;
+    private PricingStrategy pricingStrategy;
+    private final AtomicInteger reservationCounter;
+    private static final double LATE_FEE_PER_DAY = 50.0;
+
+    private CarRentalSystem() {
+        this.locations = new ConcurrentHashMap<>();
+        this.vehicles = new ConcurrentHashMap<>();
+        this.reservations = new ConcurrentHashMap<>();
+        this.locationVehicles = new ConcurrentHashMap<>();
+        this.observers = new CopyOnWriteArrayList<>();
+        this.pricingStrategy = new StandardPricingStrategy();
+        this.reservationCounter = new AtomicInteger(0);
     }
 
-    public synchronized List<String> available(LocalDate start, LocalDate end) {
-        if (!start.isBefore(end)) {
-            throw new IllegalArgumentException("Invalid interval");
-        }
-        var busy = new HashSet<String>();
-        for (Reservation rental : rentals.values()) {
-            if (rental.overlaps(start, end)) {
-                busy.add(rental.car());
+    public static CarRentalSystem getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new CarRentalSystem();
+                }
             }
         }
-        return fleet.keySet().stream().filter(car -> !busy.contains(car)).toList();
+        return instance;
     }
 
-    public synchronized Reservation book(
-            String car, String driver, LocalDate start, LocalDate end) {
-        if (driver.isBlank() || !fleet.containsKey(car)) {
-            throw new IllegalArgumentException("Invalid rental");
+    public synchronized void addLocation(Location location) {
+        locations.put(location.getId(), location);
+        locationVehicles.putIfAbsent(location.getId(), new ArrayList<>());
+    }
+
+    public synchronized void addVehicle(Vehicle vehicle) {
+        vehicles.put(vehicle.getId(), vehicle);
+        locationVehicles.computeIfAbsent(vehicle.getLocationId(),
+            k -> new ArrayList<>()).add(vehicle);
+    }
+
+    public synchronized Reservation makeReservation(Customer customer,
+            VehicleType vehicleType, String pickupLocationId,
+            String returnLocationId, LocalDate pickupDate,
+            LocalDate returnDate, List<Equipment> equipment) {
+
+        List<Vehicle> vehiclesAtLocation = locationVehicles
+            .getOrDefault(pickupLocationId, Collections.emptyList());
+        boolean hasAvailable = vehiclesAtLocation.stream()
+            .anyMatch(v -> v.getVehicleType() == vehicleType
+                && v.getStatus() == VehicleStatus.AVAILABLE);
+
+        if (!hasAvailable) {
+            throw new CarRentalException("No " + vehicleType
+                + " vehicles available at location " + pickupLocationId);
         }
-        if (!available(start, end).contains(car)) {
-            throw new IllegalStateException("Car already booked");
+
+        String reservationId = "RES-" + reservationCounter.incrementAndGet();
+        Reservation reservation = new Reservation(reservationId, customer,
+            vehicleType, pickupLocationId, returnLocationId,
+            pickupDate, returnDate, equipment);
+
+        reservations.put(reservationId, reservation);
+
+        notifyReservationCreated(reservation);
+
+        return reservation;
+    }
+
+    public synchronized Vehicle pickupVehicle(String reservationId) {
+        Reservation reservation = reservations.get(reservationId);
+        if (reservation == null) {
+            throw new CarRentalException("Reservation not found: " + reservationId);
         }
-        long price =
-                pricing.quote(
-                        fleet.get(car),
-                        start,
-                        end,
-                        fleet.size() - available(start, end).size(),
-                        fleet.size());
-        var rental = new Reservation(++sequence, car, driver, start, end, price);
-        rentals.put(sequence, rental);
-        return rental;
-    }
 
-    public synchronized boolean cancel(long id, String driver) {
-        Reservation rental = rentals.get(id);
-        boolean cancelled =
-                !active.containsValue(id)
-                        && rental != null
-                        && rental.driver().equals(driver)
-                        && rentals.remove(id, rental);
-        if (cancelled) {
-            closed.put(id, ReservationStatus.CANCELLED);
+        if (reservation.getStatus() != ReservationStatus.CONFIRMED) {
+            throw new CarRentalException(
+                "Reservation is not in CONFIRMED status: " + reservation.getStatus());
         }
-        return cancelled;
+
+        List<Vehicle> vehiclesAtLocation = locationVehicles
+            .getOrDefault(reservation.getPickupLocationId(), Collections.emptyList());
+        Vehicle vehicle = vehiclesAtLocation.stream()
+            .filter(v -> v.getVehicleType() == reservation.getVehicleType()
+                && v.getStatus() == VehicleStatus.AVAILABLE)
+            .findFirst()
+            .orElseThrow(() -> new CarRentalException(
+                "No available " + reservation.getVehicleType()
+                + " at pickup location"));
+
+        vehicle.setStatus(VehicleStatus.RENTED);
+        reservation.assignVehicle(vehicle);
+        reservation.activate();
+
+        notifyVehiclePickedUp(reservation);
+
+        return vehicle;
     }
 
-    private final Map<String, Location> locations = new TreeMap<>();
-    private final Map<String, Long> active = new HashMap<>();
-    private final Map<String, Integer> points = new HashMap<>();
-    private final Map<String, List<Damage>> reports = new TreeMap<>();
-    private final List<RentalObserver> observers = new CopyOnWriteArrayList<>();
-    private PricingStrategy pricing = new StandardPricingStrategy();
-
-    public record Damage(String description, long fee) {
-        public Damage {
-            if (fee < 0) {
-                throw new IllegalArgumentException();
-            }
+    public synchronized Bill returnVehicle(String reservationId,
+            String returnLocationId, LocalDate actualReturnDate) {
+        Reservation reservation = reservations.get(reservationId);
+        if (reservation == null) {
+            throw new CarRentalException("Reservation not found: " + reservationId);
         }
-    }
 
-    public synchronized void pricing(PricingStrategy strategy) {
-        pricing = Objects.requireNonNull(strategy);
-    }
-
-    public void observe(RentalObserver listener) {
-        observers.add(listener);
-    }
-
-    public synchronized void transfer(String car, Location destination) {
-        if (!fleet.containsKey(car)
-                || rentals.values().stream().anyMatch(r -> r.car().equals(car))) {
-            throw new IllegalStateException("Vehicle unavailable");
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            throw new CarRentalException(
+                "Reservation is not ACTIVE: " + reservation.getStatus());
         }
-        locations.put(car, destination);
-    }
 
-    public synchronized List<String> at(Location site) {
-        return locations.keySet().stream()
-                .filter(c -> site.equals(locations.get(c)) && !active.containsKey(c))
-                .toList();
-    }
+        Vehicle vehicle = reservation.getAssignedVehicle();
 
-    public synchronized void pickup(long id, Location site, LocalDate today) {
-        var r = rentals.get(id);
-        if (r == null
-                || today.isBefore(r.start())
-                || !today.isBefore(r.end())
-                || !site.equals(locations.get(r.car()))
-                || active.putIfAbsent(r.car(), id) != null) {
-            throw new IllegalStateException("Pickup unavailable");
+        final int rentalDays = Math.max(1, (int) (reservation.getReturnDate().toEpochDay()
+            - reservation.getPickupDate().toEpochDay()));
+
+        double baseCost = pricingStrategy.calculateCost(
+            vehicle.getDailyRate(), rentalDays);
+
+        double equipmentCost = reservation.getEquipment().stream()
+            .mapToDouble(e -> e.getDailyRate() * rentalDays)
+            .sum();
+
+        double lateFee = 0;
+        if (actualReturnDate.isAfter(reservation.getReturnDate())) {
+            int lateDays = (int) (actualReturnDate.toEpochDay()
+                - reservation.getReturnDate().toEpochDay());
+            lateFee = lateDays * LATE_FEE_PER_DAY;
         }
-    }
 
-    public Bill finish(long id, Location destination, Damage damage) {
-        Bill bill;
-        synchronized (this) {
-            var r = rentals.get(id);
-            if (r == null || !Objects.equals(active.get(r.car()), id)) {
-                throw new IllegalStateException();
-            }
-            bill = new Bill(r.price(), damage.fee());
-            bill.total();
-            points.merge(r.driver(), Math.toIntExact(r.price() / 100), Math::addExact);
-            if (damage.fee() > 0) {
-                reports.computeIfAbsent(r.car(), k -> new ArrayList<>()).add(damage);
-            }
-            active.remove(r.car());
-            rentals.remove(id);
-            closed.put(id, ReservationStatus.RETURNED);
-            locations.put(r.car(), destination);
+        Bill bill = new Bill(reservation, baseCost, equipmentCost, lateFee);
+
+        vehicle.setStatus(VehicleStatus.AVAILABLE);
+
+        if (!vehicle.getLocationId().equals(returnLocationId)) {
+            locationVehicles.get(vehicle.getLocationId()).remove(vehicle);
+            vehicle.setLocationId(returnLocationId);
+            locationVehicles.computeIfAbsent(returnLocationId,
+                k -> new ArrayList<>()).add(vehicle);
         }
-        observers.forEach(o -> o.onEvent(bill));
+
+        reservation.complete(bill.getTotalCost());
+
+        notifyVehicleReturned(reservation, bill);
+
         return bill;
     }
 
-    public synchronized int points(String driver) {
-        return points.getOrDefault(driver, 0);
+    public synchronized void cancelReservation(String reservationId) {
+        Reservation reservation = reservations.get(reservationId);
+        if (reservation == null) {
+            throw new CarRentalException("Reservation not found: " + reservationId);
+        }
+
+        reservation.cancel();
     }
 
-    public synchronized List<Damage> history(String car) {
-        return List.copyOf(reports.getOrDefault(car, List.of()));
+    public synchronized void setPricingStrategy(PricingStrategy strategy) {
+        this.pricingStrategy = strategy;
     }
 
-    private final Map<Long, ReservationStatus> closed = new HashMap<>();
+    public void addObserver(RentalObserver observer) {
+        observers.add(observer);
+    }
 
-    public synchronized ReservationStatus status(long id) {
-        if (closed.containsKey(id)) {
-            return closed.get(id);
+    public void removeObserver(RentalObserver observer) {
+        observers.remove(observer);
+    }
+
+    private void notifyReservationCreated(Reservation reservation) {
+        for (RentalObserver observer : observers) {
+            try {
+                observer.onReservationCreated(reservation);
+            } catch (Exception e) {
+                System.err.println("Observer notification failed: " + e.getMessage());
+            }
         }
-        if (!rentals.containsKey(id)) {
-            throw new CarRentalException("Unknown booking");
+    }
+
+    private void notifyVehiclePickedUp(Reservation reservation) {
+        for (RentalObserver observer : observers) {
+            try {
+                observer.onVehiclePickedUp(reservation);
+            } catch (Exception e) {
+                System.err.println("Observer notification failed: " + e.getMessage());
+            }
         }
-        return active.containsValue(id) ? ReservationStatus.ACTIVE : ReservationStatus.RESERVED;
+    }
+
+    private void notifyVehicleReturned(Reservation reservation, Bill bill) {
+        for (RentalObserver observer : observers) {
+            try {
+                observer.onVehicleReturned(reservation, bill);
+            } catch (Exception e) {
+                System.err.println("Observer notification failed: " + e.getMessage());
+            }
+        }
     }
 }

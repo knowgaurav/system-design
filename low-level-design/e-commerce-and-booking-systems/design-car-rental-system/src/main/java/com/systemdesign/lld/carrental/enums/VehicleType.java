@@ -1,7 +1,9 @@
-package com.systemdesign.lld.carrental.enums;
+package com.systemdesign.lld.carrental;
 
-public enum VehicleType {
-    VAN,
+enum VehicleType {
+    ECONOMY,
     COMPACT,
-    SEDAN
+    SUV,
+    LUXURY,
+    VAN
 }

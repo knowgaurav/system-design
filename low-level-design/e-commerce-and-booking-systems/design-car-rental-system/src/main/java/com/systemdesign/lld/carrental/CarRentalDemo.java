@@ -1,20 +1,66 @@
 package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.models.Location;
-
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
 
-public final class CarRentalDemo {
-    public static void main(String[] args) throws Exception {
-        var fleet = new CarRentalSystem();
-        fleet.register("A", 2000);
-        var hub = new Location("North");
-        fleet.transfer("A", hub);
-        var r = fleet.book("A", "Lee", LocalDate.EPOCH, LocalDate.EPOCH.plusDays(1));
-        fleet.pickup(r.id(), hub, LocalDate.EPOCH);
-        System.out.println(
-                fleet.finish(
-                        r.id(), new Location("South"), new CarRentalSystem.Damage("scratch", 200)));
-        System.out.println(fleet.points("Lee"));
+public class CarRentalDemo {
+    public static void main(String[] args) {
+        CarRentalSystem system = CarRentalSystem.getInstance();
+
+        system.addObserver(new EmailNotificationObserver());
+        system.addObserver(new InvoiceObserver());
+
+        Location jfk = new Location("L1", "JFK Airport", "JFK Airport, NY");
+        Location downtown = new Location("L2", "Downtown Manhattan", "123 Main St, NY");
+        system.addLocation(jfk);
+        system.addLocation(downtown);
+
+        system.addVehicle(new Vehicle("V1", "ABC-1234", VehicleType.ECONOMY, 40.0, "L1"));
+        system.addVehicle(new Vehicle("V2", "DEF-5678", VehicleType.ECONOMY, 40.0, "L1"));
+        system.addVehicle(new Vehicle("V3", "GHI-9012", VehicleType.SUV, 75.0, "L1"));
+        system.addVehicle(new Vehicle("V4", "JKL-3456", VehicleType.LUXURY, 150.0, "L2"));
+
+        Customer alice = new Customer("C1", "Alice", "alice@email.com", "DL-001");
+        Customer bob = new Customer("C2", "Bob", "bob@email.com", "DL-002");
+
+        Equipment gps = new Equipment(EquipmentType.GPS, 10.0);
+        Equipment childSeat = new Equipment(EquipmentType.CHILD_SEAT, 8.0);
+
+        System.out.println("========== SCENARIO 1: Reserve + Pickup (Standard Pricing) ==========");
+        system.setPricingStrategy(new StandardPricingStrategy());
+        Reservation res1 = system.makeReservation(alice, VehicleType.ECONOMY,
+            "L1", "L1", LocalDate.of(2025, 3, 10), LocalDate.of(2025, 3, 13),
+            Arrays.asList(gps));
+        System.out.println("Reserved: " + res1);
+
+        Vehicle pickup1 = system.pickupVehicle(res1.getId());
+        System.out.println("Picked up: " + pickup1);
+
+        System.out.println("\n========== SCENARIO 2: Return On Time ==========");
+        Bill bill1 = system.returnVehicle(res1.getId(), "L1", LocalDate.of(2025, 3, 13));
+        System.out.println("Bill: " + bill1);
+
+        System.out.println("\n========== SCENARIO 3: Reserve with Weekend Pricing ==========");
+        system.setPricingStrategy(new WeekendPricingStrategy(1.5));
+        Reservation res2 = system.makeReservation(bob, VehicleType.SUV,
+            "L1", "L2", LocalDate.of(2025, 3, 15), LocalDate.of(2025, 3, 17),
+            Arrays.asList(gps, childSeat));
+        System.out.println("Reserved: " + res2);
+
+        Vehicle pickup2 = system.pickupVehicle(res2.getId());
+        System.out.println("Picked up: " + pickup2);
+
+        System.out.println("\n========== SCENARIO 4: Late Return (1 day late) ==========");
+        Bill bill2 = system.returnVehicle(res2.getId(), "L2", LocalDate.of(2025, 3, 18));
+        System.out.println("Bill: " + bill2);
+
+        System.out.println("\n========== SCENARIO 5: Cancel Reservation ==========");
+        Reservation res3 = system.makeReservation(alice, VehicleType.LUXURY,
+            "L2", "L2", LocalDate.of(2025, 4, 1), LocalDate.of(2025, 4, 5),
+            Collections.emptyList());
+        System.out.println("Reserved: " + res3);
+        system.cancelReservation(res3.getId());
+        System.out.println("Cancelled. Status: " + res3.getStatus());
     }
 }

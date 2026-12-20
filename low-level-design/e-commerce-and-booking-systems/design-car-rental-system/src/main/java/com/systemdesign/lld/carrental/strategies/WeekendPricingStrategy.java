@@ -1,14 +1,14 @@
-package com.systemdesign.lld.carrental.strategies;
+package com.systemdesign.lld.carrental;
 
-import java.time.LocalDate;
+class WeekendPricingStrategy implements PricingStrategy {
+    private final double weekendMultiplier;
 
-public final class WeekendPricingStrategy implements PricingStrategy {
-    public long quote(long rate, LocalDate start, LocalDate end, int busy, int total) {
-        long price =
-                start.datesUntil(end)
-                        .mapToLong(
-                                day -> day.getDayOfWeek().getValue() >= 6 ? rate + rate / 4 : rate)
-                        .reduce(0L, Math::addExact);
-        return busy * 2 >= total ? Math.addExact(price, price / 5) : price;
+    public WeekendPricingStrategy(double weekendMultiplier) {
+        this.weekendMultiplier = weekendMultiplier;
+    }
+
+    @Override
+    public double calculateCost(double dailyRate, int days) {
+        return dailyRate * days * weekendMultiplier;
     }
 }

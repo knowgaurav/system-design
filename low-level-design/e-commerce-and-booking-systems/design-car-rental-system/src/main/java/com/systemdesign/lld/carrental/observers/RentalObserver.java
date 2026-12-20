@@ -1,8 +1,7 @@
-package com.systemdesign.lld.carrental.observers;
+package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.models.Bill;
-
-@FunctionalInterface
-public interface RentalObserver {
-    void onEvent(Bill event);
+interface RentalObserver {
+    void onReservationCreated(Reservation reservation);
+    void onVehiclePickedUp(Reservation reservation);
+    void onVehicleReturned(Reservation reservation, Bill bill);
 }

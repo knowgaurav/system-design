@@ -1,8 +1,6 @@
-package com.systemdesign.lld.carrental.exceptions;
+package com.systemdesign.lld.carrental;
 
-public final class CarRentalException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class CarRentalException extends RuntimeException {
     public CarRentalException(String message) {
         super(message);
     }

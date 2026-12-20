@@ -1,5 +1,17 @@
-package com.systemdesign.lld.carrental.models;
+package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.enums.EquipmentType;
+class Equipment {
+    private final EquipmentType type;
+    private final double dailyRate;
 
-public record Equipment(EquipmentType type, int daily) {}
+    public Equipment(EquipmentType type, double dailyRate) {
+        this.type = type;
+        this.dailyRate = dailyRate;
+    }
+
+    public EquipmentType getType() { return type; }
+    public double getDailyRate() { return dailyRate; }
+
+    @Override
+    public String toString() { return type + " ($" + dailyRate + "/day)"; }
+}

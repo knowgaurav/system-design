@@ -1,10 +1,8 @@
-package com.systemdesign.lld.carrental.strategies;
+package com.systemdesign.lld.carrental;
 
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
-
-public final class StandardPricingStrategy implements PricingStrategy {
-    public long quote(long rate, LocalDate start, LocalDate end, int busy, int total) {
-        return Math.multiplyExact(rate, ChronoUnit.DAYS.between(start, end));
+class StandardPricingStrategy implements PricingStrategy {
+    @Override
+    public double calculateCost(double dailyRate, int days) {
+        return dailyRate * days;
     }
 }

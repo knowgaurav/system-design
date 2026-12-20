@@ -1,6 +1,5 @@
-package com.systemdesign.lld.carrental.enums;
+package com.systemdesign.lld.carrental;
 
-public enum PaymentMethod {
-    CASH,
-    CARD
+enum PaymentMethod {
+    CREDIT_CARD, DEBIT_CARD, CASH
 }

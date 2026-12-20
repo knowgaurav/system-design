@@ -1,6 +1,7 @@
-package com.systemdesign.lld.carrental.enums;
+package com.systemdesign.lld.carrental;
 
-public enum EquipmentType {
+enum EquipmentType {
     GPS,
-    CHILD_SEAT
+    CHILD_SEAT,
+    INSURANCE
 }

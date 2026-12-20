@@ -1,25 +1,30 @@
-package com.systemdesign.lld.carrental.models;
+package com.systemdesign.lld.carrental;
 
-import com.systemdesign.lld.carrental.enums.PaymentMethod;
-import com.systemdesign.lld.carrental.exceptions.CarRentalException;
+class Bill {
+    private final Reservation reservation;
+    private final double baseCost;
+    private final double equipmentCost;
+    private final double lateFee;
+    private final double totalCost;
 
-import java.util.List;
-import java.util.Objects;
-
-public record Bill(long rental, long damage) {
-    public long total() {
-        return Math.addExact(rental, damage);
+    public Bill(Reservation reservation, double baseCost,
+                double equipmentCost, double lateFee) {
+        this.reservation = reservation;
+        this.baseCost = baseCost;
+        this.equipmentCost = equipmentCost;
+        this.lateFee = lateFee;
+        this.totalCost = baseCost + equipmentCost + lateFee;
     }
 
-    public long total(List<Equipment> items, int days, PaymentMethod payment) {
-        Objects.requireNonNull(payment);
-        if (days < 1) {
-            throw new CarRentalException("Invalid duration");
-        }
-        long price = total();
-        for (var item : items) {
-            price = Math.addExact(price, Math.multiplyExact((long) item.daily(), days));
-        }
-        return price;
+    public Reservation getReservation() { return reservation; }
+    public double getBaseCost() { return baseCost; }
+    public double getEquipmentCost() { return equipmentCost; }
+    public double getLateFee() { return lateFee; }
+    public double getTotalCost() { return totalCost; }
+
+    @Override
+    public String toString() {
+        return String.format("Bill{base=$%.2f, equipment=$%.2f, lateFee=$%.2f, total=$%.2f}",
+            baseCost, equipmentCost, lateFee, totalCost);
     }
 }

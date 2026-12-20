@@ -1,7 +1,8 @@
-package com.systemdesign.lld.carrental.enums;
+package com.systemdesign.lld.carrental;
 
-public enum VehicleStatus {
+enum VehicleStatus {
     AVAILABLE,
+    RESERVED,
     RENTED,
-    MAINTENANCE
+    UNDER_MAINTENANCE
 }
