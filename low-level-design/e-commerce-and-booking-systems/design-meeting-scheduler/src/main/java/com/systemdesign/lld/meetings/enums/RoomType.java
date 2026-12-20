@@ -1,6 +1,7 @@
-package com.systemdesign.lld.meetings.enums;
+package com.systemdesign.lld.meetings;
 
-public enum RoomType {
+enum RoomType {
     CONFERENCE,
-    HUDDLE
+    BOARD_ROOM,
+    HUDDLE_SPACE
 }

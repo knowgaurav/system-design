@@ -1,6 +1,7 @@
-package com.systemdesign.lld.meetings.enums;
+package com.systemdesign.lld.meetings;
 
-public enum MeetingStatus {
-    BOOKED,
-    CANCELLED
+enum MeetingStatus {
+    SCHEDULED,
+    CANCELLED,
+    COMPLETED
 }

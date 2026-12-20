@@ -1,18 +1,16 @@
-package com.systemdesign.lld.meetings.observers;
+package com.systemdesign.lld.meetings;
 
-import com.systemdesign.lld.meetings.models.Meeting;
-
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public final class CalendarNotificationObserver implements MeetingObserver {
-    private final Consumer<Meeting> sink;
-
-    public CalendarNotificationObserver(Consumer<Meeting> sink) {
-        this.sink = Objects.requireNonNull(sink);
+class CalendarNotificationObserver implements MeetingObserver {
+    @Override
+    public void onMeetingScheduled(Meeting meeting) {
+        System.out.println("[Calendar] Meeting added to calendar: \""
+            + meeting.getSubject() + "\" in " + meeting.getRoom().getName()
+            + " (" + meeting.getTimeSlot() + ")");
     }
 
-    public void onEvent(Meeting event) {
-        sink.accept(event);
+    @Override
+    public void onMeetingCancelled(Meeting meeting) {
+        System.out.println("[Calendar] Meeting removed from calendar: \""
+            + meeting.getSubject() + "\" in " + meeting.getRoom().getName());
     }
 }

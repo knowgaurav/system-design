@@ -1,182 +1,139 @@
 package com.systemdesign.lld.meetings;
 
-import com.systemdesign.lld.meetings.enums.MeetingStatus;
-import com.systemdesign.lld.meetings.exceptions.MeetingSchedulerException;
-import com.systemdesign.lld.meetings.models.Meeting;
-import com.systemdesign.lld.meetings.models.TimeSlot;
-import com.systemdesign.lld.meetings.observers.MeetingObserver;
-import com.systemdesign.lld.meetings.strategies.BestFitStrategy;
-import com.systemdesign.lld.meetings.strategies.RoomSelectionStrategy;
-
-import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Schedule a meeting in the smallest available room that fits everyone and query each attendee’s
- * agenda.
- */
-public final class MeetingScheduler {
-    private final Map<String, Integer> rooms;
-    private final Map<Long, Meeting> meetings = new HashMap<>();
-    private long sequence;
+class MeetingScheduler {
+    private static volatile MeetingScheduler instance;
+    private static final Object lock = new Object();
 
-    public MeetingScheduler(Map<String, Integer> capacities) {
-        rooms = Map.copyOf(capacities);
+    private final ConcurrentHashMap<String, Room> rooms;
+    private final ConcurrentHashMap<String, Meeting> meetings;
+
+    private final ConcurrentHashMap<String, List<Meeting>> roomMeetings;
+    private final CopyOnWriteArrayList<MeetingObserver> observers;
+    private RoomSelectionStrategy roomSelectionStrategy;
+    private final AtomicInteger meetingCounter;
+
+    private MeetingScheduler() {
+        this.rooms = new ConcurrentHashMap<>();
+        this.meetings = new ConcurrentHashMap<>();
+        this.roomMeetings = new ConcurrentHashMap<>();
+        this.observers = new CopyOnWriteArrayList<>();
+        this.roomSelectionStrategy = new FirstAvailableStrategy();
+        this.meetingCounter = new AtomicInteger(0);
     }
 
-    public synchronized Meeting schedule(Set<String> attendees, Instant start, Instant end) {
-        return reserve(attendees, start, end, Set.of());
+    public static MeetingScheduler getInstance() {
+        if (instance == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    instance = new MeetingScheduler();
+                }
+            }
+        }
+        return instance;
     }
 
-    private Meeting reserve(
-            Set<String> attendees, Instant start, Instant end, Set<String> required) {
-        Set<String> guests = Set.copyOf(attendees);
-        if (guests.isEmpty() || !start.isBefore(end)) {
-            throw new IllegalArgumentException("Invalid meeting");
+    public synchronized void addRoom(Room room) {
+        rooms.put(room.getId(), room);
+        roomMeetings.putIfAbsent(room.getId(), new ArrayList<>());
+    }
+
+    public synchronized Meeting scheduleMeeting(String subject, User organizer,
+                                                 List<User> participants,
+                                                 TimeSlot timeSlot,
+                                                 int requiredCapacity) {
+
+        List<Room> availableRooms = getAvailableRooms(timeSlot, requiredCapacity);
+
+        Room selectedRoom = roomSelectionStrategy.selectRoom(
+            availableRooms, requiredCapacity);
+
+        if (selectedRoom == null) {
+            throw new MeetingSchedulerException(
+                "No available room found for capacity " + requiredCapacity
+                + " during " + timeSlot);
         }
-        Set<String> busy = new HashSet<>();
-        for (var meeting : meetings.values()) {
-            if (meeting.overlaps(start.minus(buffer), end.plus(buffer))) {
-                busy.add(meeting.room());
-            }
-            if (!meeting.overlaps(start, end)) {
-                continue;
-            }
-            if (!Collections.disjoint(guests, meeting.attendees())) {
-                throw new IllegalStateException("Attendee unavailable");
-            }
-            busy.add(meeting.room());
-        }
-        String room =
-                rooms.keySet().stream()
-                        .filter(
-                                r ->
-                                        equipment.getOrDefault(r, Set.of()).containsAll(required)
-                                                && !busy.contains(r)
-                                                && rooms.get(r) >= guests.size())
-                        .min(policy.order(rooms))
-                        .orElseThrow(() -> new IllegalStateException("No free room"));
-        Meeting meeting = new Meeting(++sequence, room, guests, start, end);
-        meetings.put(sequence, meeting);
+
+        String meetingId = "MTG-" + meetingCounter.incrementAndGet();
+        Meeting meeting = new Meeting(meetingId, subject, organizer,
+            participants, selectedRoom, timeSlot);
+
+        meetings.put(meetingId, meeting);
+        roomMeetings.get(selectedRoom.getId()).add(meeting);
+
+        notifyMeetingScheduled(meeting);
+
         return meeting;
     }
 
-    public synchronized boolean cancel(long id) {
-        if (meetings.remove(id) == null) {
-            return false;
+    public synchronized void cancelMeeting(String meetingId) {
+        Meeting meeting = meetings.get(meetingId);
+        if (meeting == null) {
+            throw new MeetingSchedulerException(
+                "Meeting not found: " + meetingId);
         }
-        cancelled.add(id);
-        return true;
+
+        meeting.cancel();
+
+        roomMeetings.get(meeting.getRoom().getId()).remove(meeting);
+
+        notifyMeetingCancelled(meeting);
     }
 
-    public synchronized List<Meeting> agenda(String user) {
-        return meetings.values().stream()
-                .filter(m -> m.attendees().contains(user))
-                .sorted(Comparator.comparing(Meeting::start))
-                .toList();
-    }
-
-    private Duration buffer = Duration.ZERO;
-    private final Map<String, Set<String>> equipment = new HashMap<>();
-    private final List<Request> waiting = new ArrayList<>();
-    private final List<MeetingObserver> observers = new CopyOnWriteArrayList<>();
-    private RoomSelectionStrategy policy = new BestFitStrategy();
-
-    public record Request(Set<String> guests, TimeSlot slot, Set<String> needs) {
-        public Request {
-            guests = Set.copyOf(guests);
-            needs = Set.copyOf(needs);
-        }
-    }
-
-    public synchronized void setup(Duration gap, RoomSelectionStrategy policy) {
-        if (gap.isNegative() || !meetings.isEmpty()) {
-            throw new IllegalArgumentException();
-        }
-        buffer = gap;
-        this.policy = policy;
-    }
-
-    public synchronized void equip(String id, Set<String> features) {
-        if (!rooms.containsKey(id)) {
-            throw new MeetingSchedulerException("Unknown room");
-        }
-        equipment.put(id, Set.copyOf(features));
-    }
-
-    public void observe(MeetingObserver listener) {
-        observers.add(listener);
-    }
-
-    public List<Meeting> series(Request r, int count, Duration every) {
-        if (count < 1 || !every.isPositive()) {
-            throw new IllegalArgumentException();
-        }
-        List<Meeting> booked = new ArrayList<>();
-        synchronized (this) {
-            try {
-                for (int i = 0; i < count; i++) {
-                    Duration delta = every.multipliedBy(i);
-                    booked.add(
-                            reserve(
-                                    r.guests,
-                                    r.slot.from().plus(delta),
-                                    r.slot.until().plus(delta),
-                                    r.needs));
-                }
-            } catch (RuntimeException conflict) {
-                booked.forEach(m -> meetings.remove(m.id()));
-                throw conflict;
-            }
-        }
-        booked.forEach(m -> observers.forEach(o -> o.onEvent(m)));
-        return List.copyOf(booked);
-    }
-
-    public synchronized void waitForRoom(Request request) {
-        if (request.guests.isEmpty()) {
-            throw new IllegalArgumentException();
-        }
-        waiting.add(request);
-    }
-
-    public synchronized Optional<Meeting> release(long id) {
-        if (!cancel(id)) {
-            return Optional.empty();
-        }
-        var iterator = waiting.iterator();
-        while (iterator.hasNext()) {
-            var r = iterator.next();
-            try {
-                var booking = reserve(r.guests, r.slot.from(), r.slot.until(), r.needs);
-                iterator.remove();
-                return Optional.of(booking);
-            } catch (IllegalStateException conflict) {
+    public synchronized List<Room> getAvailableRooms(TimeSlot timeSlot,
+                                                      int requiredCapacity) {
+        List<Room> available = new ArrayList<>();
+        for (Room room : rooms.values()) {
+            if (room.getCapacity() < requiredCapacity) {
                 continue;
             }
+
+            List<Meeting> existingMeetings = roomMeetings
+                .getOrDefault(room.getId(), Collections.emptyList());
+            boolean hasConflict = existingMeetings.stream()
+                .anyMatch(m -> m.getTimeSlot().overlaps(timeSlot));
+            if (!hasConflict) {
+                available.add(room);
+            }
         }
-        return Optional.empty();
+        return available;
     }
 
-    private final Set<Long> cancelled = new HashSet<>();
+    public synchronized void setRoomSelectionStrategy(RoomSelectionStrategy strategy) {
+        this.roomSelectionStrategy = strategy;
+    }
 
-    public synchronized MeetingStatus status(long id) {
-        if (meetings.containsKey(id)) {
-            return MeetingStatus.BOOKED;
+    public void addObserver(MeetingObserver observer) {
+        observers.add(observer);
+    }
+
+    public void removeObserver(MeetingObserver observer) {
+        observers.remove(observer);
+    }
+
+    private void notifyMeetingScheduled(Meeting meeting) {
+        for (MeetingObserver observer : observers) {
+            try {
+                observer.onMeetingScheduled(meeting);
+            } catch (Exception e) {
+                System.err.println("Observer notification failed: " + e.getMessage());
+            }
         }
-        if (cancelled.contains(id)) {
-            return MeetingStatus.CANCELLED;
+    }
+
+    private void notifyMeetingCancelled(Meeting meeting) {
+        for (MeetingObserver observer : observers) {
+            try {
+                observer.onMeetingCancelled(meeting);
+            } catch (Exception e) {
+                System.err.println("Observer notification failed: " + e.getMessage());
+            }
         }
-        throw new MeetingSchedulerException("Unknown meeting");
     }
 }

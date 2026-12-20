@@ -1,8 +1,6 @@
-package com.systemdesign.lld.meetings.exceptions;
+package com.systemdesign.lld.meetings;
 
-public final class MeetingSchedulerException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class MeetingSchedulerException extends RuntimeException {
     public MeetingSchedulerException(String message) {
         super(message);
     }

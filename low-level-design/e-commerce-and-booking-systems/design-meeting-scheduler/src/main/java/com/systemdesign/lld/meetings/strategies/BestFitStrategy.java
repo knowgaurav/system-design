@@ -1,10 +1,13 @@
-package com.systemdesign.lld.meetings.strategies;
+package com.systemdesign.lld.meetings;
 
 import java.util.Comparator;
-import java.util.Map;
+import java.util.List;
 
-public final class BestFitStrategy implements RoomSelectionStrategy {
-    public Comparator<String> order(Map<String, Integer> rooms) {
-        return Comparator.<String>comparingInt(rooms::get).thenComparing(s -> s);
+class BestFitStrategy implements RoomSelectionStrategy {
+    @Override
+    public Room selectRoom(List<Room> availableRooms, int requiredCapacity) {
+        return availableRooms.stream()
+            .min(Comparator.comparingInt(Room::getCapacity))
+            .orElse(null);
     }
 }

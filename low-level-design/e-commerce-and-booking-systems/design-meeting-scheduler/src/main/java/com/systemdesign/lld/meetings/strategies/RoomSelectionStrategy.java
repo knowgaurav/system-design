@@ -1,9 +1,7 @@
-package com.systemdesign.lld.meetings.strategies;
+package com.systemdesign.lld.meetings;
 
-import java.util.Comparator;
-import java.util.Map;
+import java.util.List;
 
-@FunctionalInterface
-public interface RoomSelectionStrategy {
-    Comparator<String> order(Map<String, Integer> capacities);
+interface RoomSelectionStrategy {
+    Room selectRoom(List<Room> availableRooms, int requiredCapacity);
 }

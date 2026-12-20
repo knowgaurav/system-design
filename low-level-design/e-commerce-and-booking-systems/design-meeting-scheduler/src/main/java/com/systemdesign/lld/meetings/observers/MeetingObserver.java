@@ -1,8 +1,6 @@
-package com.systemdesign.lld.meetings.observers;
+package com.systemdesign.lld.meetings;
 
-import com.systemdesign.lld.meetings.models.Meeting;
-
-@FunctionalInterface
-public interface MeetingObserver {
-    void onEvent(Meeting event);
+interface MeetingObserver {
+    void onMeetingScheduled(Meeting meeting);
+    void onMeetingCancelled(Meeting meeting);
 }
