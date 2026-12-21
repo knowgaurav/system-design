@@ -4,7 +4,7 @@
 
 `AuctionService` coordinates listing and closure. `Auction` owns its deadline, bids and state. `AuctionObserver` lets interested users receive updates when the auction changes.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-online-auction-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The auction is scheduled for ten seconds. The demo waits about 3.5 seconds befor
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -124,7 +124,7 @@ design-online-auction-system/
     │   ├── observer/
     │   │   └── AuctionObserver.java  # onUpdate()
     │   ├── AuctionService.java       # createUser(), createAuction()
-    │   └── AuctionSystemDemo.java    # Run the course scenarios
+    │   └── AuctionSystemDemo.java    # Run the demo scenarios
     └── test/java/com/systemdesign/lld/auction/
         └── AuctionTest.java          # Winning bid after explicit close
 ```
@@ -146,11 +146,9 @@ design-online-auction-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-online-auction-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-online-auction-system#5-run-and-test)
-
 The local test closes the auction explicitly before checking the winner.
 
-From this folder, run the local check for **winning bid after explicit close** and then the course demo with JDK 25.
+From this folder, run the local check for **winning bid after explicit close** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -241,8 +239,6 @@ Message: Auction for 'Vintage Laptop' has ended. Winner is Bob with a bid of $20
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-auction-system#6-concurrency-and-thread-safety)
-
 `placeBid` and `endAuction` share the auction monitor. The closing operation and a final bid must agree on the winner before subscribers receive the result.
 
 <details>
@@ -297,9 +293,7 @@ private void notifyAllObservers(String message) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-auction-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Proxy (Automatic) Bidding</summary>
