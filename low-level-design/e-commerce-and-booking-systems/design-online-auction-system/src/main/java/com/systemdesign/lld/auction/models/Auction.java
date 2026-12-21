@@ -1,124 +1,114 @@
-package com.systemdesign.lld.auction.models;
+package com.systemdesign.lld.auction;
 
-import com.systemdesign.lld.auction.enums.AuctionState;
-import com.systemdesign.lld.auction.observer.AuctionObserver;
-
-import java.time.Instant;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Ascending bids with a fixed deadline and a private reserve. */
-public final class Auction {
-    private final String seller;
-    private final long reserve;
-    private final Instant deadline;
-    private final List<Bid> bids = new ArrayList<>();
-    private boolean closed;
+class Auction {
+    private final String id;
+    private final String itemName;
+    private final String description;
+    private final BigDecimal startingPrice;
+    private final LocalDateTime endTime;
 
-    public Auction(String seller, long reserve, Instant deadline) {
-        if (seller.isBlank() || reserve < 1) {
-            throw new IllegalArgumentException("Invalid auction");
-        }
-        this.seller = seller;
-        this.reserve = reserve;
-        this.deadline = Objects.requireNonNull(deadline);
+    private final List<Bid> bids;
+    private final Set<AuctionObserver> observers;
+    private AuctionState state;
+    private Bid winningBid;
+
+    public Auction(String itemName, String description, BigDecimal startingPrice, LocalDateTime endTime) {
+        this.id = UUID.randomUUID().toString();
+        this.itemName = itemName;
+        this.description = description;
+        this.startingPrice = startingPrice;
+        this.endTime = endTime;
+        this.bids = new ArrayList<>();
+        this.observers = ConcurrentHashMap.newKeySet();
+        this.state = AuctionState.ACTIVE;
     }
 
-    public void bid(String bidder, long amount, Instant now) {
-        Bid placed;
-        synchronized (this) {
-            if (closed || !now.isBefore(deadline)) {
-                throw new IllegalStateException("Auction ended");
-            }
-            if (bidder.isBlank() || seller.equals(bidder) || amount < 1) {
-                throw new IllegalArgumentException("Invalid bidder or amount");
-            }
-            if (!bids.isEmpty()
-                    && (amount <= bids.getLast().amount()
-                            || now.isBefore(bids.getLast().placed()))) {
-                throw new IllegalArgumentException("Stale bid");
-            }
-            if (!maxima.isEmpty()) {
-                throw new IllegalStateException("Use proxy bidding for this auction");
-            }
-            placed = new Bid(bidder, amount, now);
-            bids.add(placed);
+    public synchronized void placeBid(User bidder, BigDecimal amount) {
+        if (state != AuctionState.ACTIVE) {
+            throw new IllegalStateException("Auction is not active.");
         }
-        for (var observer : observers) {
-            observer.onEvent(placed);
+        if (LocalDateTime.now().isAfter(endTime)) {
+            endAuction();
+            throw new IllegalStateException("Auction has already ended.");
+        }
+
+        Bid highestBid = getHighestBid();
+        BigDecimal currentMaxAmount = (highestBid == null) ? startingPrice : highestBid.getAmount();
+
+        if (amount.compareTo(currentMaxAmount) <= 0) {
+            throw new IllegalArgumentException("Bid must be higher than the current highest bid.");
+        }
+
+        User previousHighestBidder = (highestBid != null) ? highestBid.getBidder() : null;
+
+        Bid newBid = new Bid(bidder, amount);
+        bids.add(newBid);
+        addObserver(bidder);
+
+        System.out.printf("SUCCESS: %s placed a bid of $%.2f on '%s'.\n", bidder.getName(), amount, itemName);
+
+        if (previousHighestBidder != null && !previousHighestBidder.equals(bidder)) {
+            notifyObserver(previousHighestBidder, String.format("You have been outbid on '%s'! The new highest bid is $%.2f.", itemName, amount));
         }
     }
 
-    public synchronized List<Bid> history() {
-        return List.copyOf(bids);
+    public synchronized void endAuction() {
+        if (state != AuctionState.ACTIVE) {
+            return;
+        }
+
+        this.state = AuctionState.CLOSED;
+        this.winningBid = getHighestBid();
+
+        String endMessage;
+        if (winningBid != null) {
+            endMessage = String.format("Auction for '%s' has ended. Winner is %s with a bid of $%.2f!",
+                    itemName, winningBid.getBidder().getName(), winningBid.getAmount());
+        } else {
+            endMessage = String.format("Auction for '%s' has ended. There were no bids.", itemName);
+        }
+
+        System.out.println("\n" + endMessage.toUpperCase());
+        notifyAllObservers(endMessage);
     }
 
-    public synchronized Optional<Bid> close(Instant now) {
-        if (now.isBefore(deadline)) {
-            throw new IllegalStateException("Auction still open");
+    public Bid getHighestBid() {
+        if (bids.isEmpty()) {
+            return null;
         }
-        closed = true;
-        if (bids.isEmpty() || bids.getLast().amount() < reserve) {
-            return Optional.empty();
-        }
-        return Optional.of(bids.getLast());
+        return Collections.max(bids);
     }
 
-    private final Map<String, Long> maxima = new LinkedHashMap<>();
-    private final List<AuctionObserver> observers = new CopyOnWriteArrayList<>();
+    public boolean isActive() {
+        return state == AuctionState.ACTIVE;
+    }
 
-    public void observe(AuctionObserver observer) {
+    private void addObserver(AuctionObserver observer) {
         observers.add(observer);
     }
 
-    public Bid proxy(String bidder, long maximum, Instant now) {
-        Bid result;
-        synchronized (this) {
-            if (maxima.isEmpty() && !bids.isEmpty()) {
-                throw new IllegalStateException("Manual auction");
-            }
-            if (closed || !now.isBefore(deadline)) {
-                throw new IllegalStateException("Closed");
-            }
-            if (seller.equals(bidder)
-                    || bidder.isBlank()
-                    || maximum <= maxima.getOrDefault(bidder, 0L)
-                    || !bids.isEmpty()
-                            && (maximum <= bids.getLast().amount()
-                                    || now.isBefore(bids.getLast().placed()))) {
-                throw new IllegalArgumentException("Invalid maximum");
-            }
-            maxima.put(bidder, maximum);
-            var ranked =
-                    maxima.entrySet().stream()
-                            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                            .toList();
-            var best = ranked.getFirst();
-            long second = ranked.size() > 1 ? ranked.get(1).getValue() : 0;
-            long price = Math.min(best.getValue(), second == Long.MAX_VALUE ? second : second + 1);
-            if (best.getValue() >= reserve) {
-                price = Math.max(price, reserve);
-            }
-            if (!bids.isEmpty()) {
-                price = Math.max(price, bids.getLast().amount());
-            }
-            result = new Bid(best.getKey(), price, now);
-            if (bids.isEmpty() || price > bids.getLast().amount()) {
-                bids.add(result);
-            }
+    private void notifyAllObservers(String message) {
+        for (AuctionObserver observer : observers) {
+            observer.onUpdate(this, message);
         }
-        for (var listener : observers) {
-            listener.onEvent(result);
-        }
-        return result;
     }
 
-    public synchronized AuctionState state() {
-        return closed ? AuctionState.CLOSED : AuctionState.OPEN;
+    private void notifyObserver(AuctionObserver observer, String message) {
+        observer.onUpdate(this, message);
     }
+
+    public String getId() { return id; }
+    public String getItemName() { return itemName; }
+    public List<Bid> getBidHistory() { return Collections.unmodifiableList(bids); }
+    public AuctionState getState() { return state; }
+    public Bid getWinningBid() { return winningBid; }
 }

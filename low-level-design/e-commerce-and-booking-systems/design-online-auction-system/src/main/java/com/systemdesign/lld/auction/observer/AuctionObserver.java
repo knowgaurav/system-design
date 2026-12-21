@@ -1,8 +1,5 @@
-package com.systemdesign.lld.auction.observer;
+package com.systemdesign.lld.auction;
 
-import com.systemdesign.lld.auction.models.Bid;
-
-@FunctionalInterface
-public interface AuctionObserver {
-    void onEvent(Bid event);
+interface AuctionObserver {
+    void onUpdate(Auction auction, String message);
 }

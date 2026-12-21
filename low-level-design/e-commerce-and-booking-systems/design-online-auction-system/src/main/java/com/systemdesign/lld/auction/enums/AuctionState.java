@@ -1,6 +1,6 @@
-package com.systemdesign.lld.auction.enums;
+package com.systemdesign.lld.auction;
 
-public enum AuctionState {
-    OPEN,
+enum AuctionState {
+    ACTIVE,
     CLOSED
 }
