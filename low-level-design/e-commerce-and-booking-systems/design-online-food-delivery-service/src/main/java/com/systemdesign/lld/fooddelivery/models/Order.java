@@ -1,31 +1,64 @@
-package com.systemdesign.lld.fooddelivery.models;
+package com.systemdesign.lld.fooddelivery;
 
-import com.systemdesign.lld.fooddelivery.enums.OrderStatus;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
-import java.util.Map;
+class Order {
+    private final String id;
+    private final Customer customer;
+    private final Restaurant restaurant;
+    private final List<OrderItem> items;
+    private OrderStatus status;
+    private DeliveryAgent deliveryAgent;
+    private final List<OrderObserver> observers = new ArrayList<>();
 
-public record Order(
-        long id,
-        String customer,
-        String restaurant,
-        Map<String, Integer> items,
-        long total,
-        String courier,
-        Stage stage) {
-    public enum Stage {
-        PLACED,
-        PREPARING,
-        READY,
-        IN_TRANSIT,
-        DELIVERED,
-        CANCELLED
+    public Order(Customer customer, Restaurant restaurant, List<OrderItem> items) {
+        this.id = UUID.randomUUID().toString();
+        this.customer = customer;
+        this.restaurant = restaurant;
+        this.items = items;
+        this.status = OrderStatus.PENDING;
+        addObserver(customer);
+        addObserver(restaurant);
+        notifyObservers();
     }
 
-    public Order {
-        items = Map.copyOf(items);
+    public void addObserver(OrderObserver observer) { observers.add(observer); }
+    private void notifyObservers() { observers.forEach(o -> o.onUpdate(this)); }
+
+    public void setStatus(OrderStatus newStatus) {
+        if (this.status != newStatus) {
+            this.status = newStatus;
+            if (newStatus == OrderStatus.DELIVERED && deliveryAgent != null) {
+                deliveryAgent.setAvailable(true);
+            }
+            notifyObservers();
+        }
     }
 
-    public OrderStatus status() {
-        return OrderStatus.valueOf(stage.name());
+    public boolean cancel() {
+
+        if (this.status == OrderStatus.PENDING || this.status == OrderStatus.CONFIRMED) {
+            setStatus(OrderStatus.CANCELLED);
+            return true;
+        }
+        return false;
+    }
+
+    public void assignDeliveryAgent(DeliveryAgent agent) {
+        this.deliveryAgent = agent;
+        addObserver(agent);
+        agent.setAvailable(false);
+    }
+
+    public String getId() { return id; }
+    public OrderStatus getStatus() { return status; }
+    public Customer getCustomer() { return customer; }
+    public Restaurant getRestaurant() { return restaurant; }
+    public DeliveryAgent getDeliveryAgent() { return deliveryAgent; }
+
+    public double getTotalAmount() {
+        return items.stream().mapToDouble(OrderItem::getSubtotal).sum();
     }
 }

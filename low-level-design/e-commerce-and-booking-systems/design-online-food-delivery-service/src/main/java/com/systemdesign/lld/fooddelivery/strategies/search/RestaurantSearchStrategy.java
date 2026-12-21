@@ -1,17 +1,58 @@
-package com.systemdesign.lld.fooddelivery.strategies.search;
+package com.systemdesign.lld.fooddelivery;
 
-import com.systemdesign.lld.fooddelivery.models.Restaurant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
-import java.util.Locale;
+interface RestaurantSearchStrategy {
+    List<Restaurant> filter(List<Restaurant> allRestaurants);
+}
 
-@FunctionalInterface
-public interface RestaurantSearchStrategy {
-    boolean matches(Restaurant restaurant, String query);
+class SearchByCityStrategy implements RestaurantSearchStrategy {
+    private final String city;
 
-    RestaurantSearchStrategy BY_NAME =
-            (restaurant, query) ->
-                    restaurant
-                            .name()
-                            .toLowerCase(Locale.ROOT)
-                            .contains(query.toLowerCase(Locale.ROOT));
+    public SearchByCityStrategy(String city) {
+        this.city = city;
+    }
+
+    @Override
+    public List<Restaurant> filter(List<Restaurant> allRestaurants) {
+        return allRestaurants.stream()
+                .filter(r -> r.getAddress().getCity().equalsIgnoreCase(city))
+                .collect(Collectors.toList());
+    }
+}
+
+class SearchByMenuKeywordStrategy implements RestaurantSearchStrategy {
+    private final String keyword;
+
+    public SearchByMenuKeywordStrategy(String keyword) {
+        this.keyword = keyword.toLowerCase();
+    }
+
+    @Override
+    public List<Restaurant> filter(List<Restaurant> allRestaurants) {
+        return allRestaurants.stream()
+                .filter(r -> r.getMenu().getItems().values().stream()
+                        .anyMatch(item -> item.getName().toLowerCase().contains(keyword)))
+                .collect(Collectors.toList());
+    }
+}
+
+class SearchByProximityStrategy implements RestaurantSearchStrategy {
+    private final Address userLocation;
+    private final double maxDistance;
+
+    public SearchByProximityStrategy(Address userLocation, double maxDistance) {
+        this.userLocation = userLocation;
+        this.maxDistance = maxDistance;
+    }
+
+    @Override
+    public List<Restaurant> filter(List<Restaurant> allRestaurants) {
+        return allRestaurants.stream()
+                .filter(r -> userLocation.distanceTo(r.getAddress()) <= maxDistance)
+                .sorted(Comparator.comparingDouble(r -> userLocation.distanceTo(r.getAddress())))
+                .collect(Collectors.toList());
+    }
 }

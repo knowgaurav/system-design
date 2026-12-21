@@ -1,210 +1,144 @@
 package com.systemdesign.lld.fooddelivery;
 
-import com.systemdesign.lld.fooddelivery.models.Address;
-import com.systemdesign.lld.fooddelivery.models.DeliveryAgent;
-import com.systemdesign.lld.fooddelivery.models.Order;
-import com.systemdesign.lld.fooddelivery.models.Restaurant;
-import com.systemdesign.lld.fooddelivery.observer.OrderObserver;
-import com.systemdesign.lld.fooddelivery.strategies.assignment.DeliveryAssignmentStrategy;
-
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.NoSuchElementException;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Place an order from one restaurant, track preparation, assign a courier at pickup and confirm
- * delivery.
- */
-public final class FoodDeliveryService {
-    private final Map<String, Map<String, Integer>> menus = new HashMap<>();
-    private final Map<Long, Order> orders = new HashMap<>();
-    private final Set<String> busy = new HashSet<>();
-    private long sequence;
+class FoodDeliveryService {
+    private static volatile FoodDeliveryService instance;
+    private final Map<String, Customer> customers = new ConcurrentHashMap<>();
+    private final Map<String, Restaurant> restaurants = new ConcurrentHashMap<>();
+    private final Map<String, DeliveryAgent> deliveryAgents = new ConcurrentHashMap<>();
+    private final Map<String, Order> orders = new ConcurrentHashMap<>();
+    private DeliveryAssignmentStrategy assignmentStrategy = new NearestAvailableAgentStrategy();
 
-    public synchronized void menu(String restaurant, Map<String, Integer> prices) {
-        var copy = Map.copyOf(prices);
-        if (restaurant.isBlank() || copy.values().stream().anyMatch(p -> p < 1)) {
-            throw new IllegalArgumentException("Invalid menu");
-        }
-        menus.put(restaurant, copy);
-    }
+    private FoodDeliveryService() {}
 
-    public synchronized Order place(
-            String customer, String restaurant, Map<String, Integer> basket) {
-        return place(customer, restaurant, basket, 0);
-    }
-
-    public synchronized Order place(
-            String customer, String restaurant, Map<String, Integer> basket, int distance) {
-        if (distance < 0) {
-            throw new IllegalArgumentException();
-        }
-        var items = Map.copyOf(basket);
-        var menu = menus.get(restaurant);
-        if (customer.isBlank() || items.isEmpty() || menu == null) {
-            throw new IllegalArgumentException("Incomplete order");
-        }
-        long total = distance == 0 ? 0 : Math.multiplyExact(25L + 5L * busy.size(), distance);
-        for (var item : items.entrySet()) {
-            if (!menu.containsKey(item.getKey()) || item.getValue() <= 0) {
-                throw new IllegalArgumentException("Invalid item");
+    public static FoodDeliveryService getInstance() {
+        if (instance == null) {
+            synchronized (FoodDeliveryService.class) {
+                if (instance == null) instance = new FoodDeliveryService();
             }
-            total = Math.addExact(total, (long) menu.get(item.getKey()) * item.getValue());
         }
-        var inventory = stock.get(restaurant);
-        if (inventory != null) {
-            for (var line : items.entrySet()) {
-                if (inventory.getOrDefault(line.getKey(), 0) < line.getValue()) {
-                    throw new IllegalStateException("Insufficient ingredients");
-                }
-            }
-            items.forEach((sku, n) -> inventory.merge(sku, -n, Integer::sum));
-        }
-        return save(
-                new Order(
-                        ++sequence, customer, restaurant, items, total, null, Order.Stage.PLACED));
+        return instance;
     }
 
-    private Order save(Order order) {
-        orders.put(order.id(), order);
+    public void setAssignmentStrategy(DeliveryAssignmentStrategy assignmentStrategy) {
+        this.assignmentStrategy = assignmentStrategy;
+    }
+
+    public Customer registerCustomer(String name, String phone, Address address) {
+        Customer customer = new Customer(name, phone, address);
+        customers.put(customer.getId(), customer);
+        return customer;
+    }
+
+    public Restaurant registerRestaurant(String name, Address address) {
+        Restaurant restaurant = new Restaurant(name, address);
+        restaurants.put(restaurant.getId(), restaurant);
+        return restaurant;
+    }
+
+    public DeliveryAgent registerDeliveryAgent(String name, String phone, Address initialLocation) {
+        DeliveryAgent deliveryAgent = new DeliveryAgent(name, phone, initialLocation);
+        deliveryAgents.put(deliveryAgent.getId(), deliveryAgent);
+        return deliveryAgent;
+    }
+
+    public Order placeOrder(String customerId, String restaurantId, List<OrderItem> items) {
+        Customer customer = customers.get(customerId);
+        Restaurant restaurant = restaurants.get(restaurantId);
+        if (customer == null || restaurant == null) throw new NoSuchElementException("Customer or Restaurant not found.");
+        if (items == null || items.isEmpty())
+            throw new IllegalArgumentException("Order must contain at least one item.");
+        for (OrderItem orderItem : items) {
+            if (orderItem.getQuantity() <= 0)
+                throw new IllegalArgumentException("Item quantity must be positive.");
+            if (!orderItem.getItem().isAvailable())
+                throw new IllegalStateException(orderItem.getItem().getName() + " is not available.");
+        }
+
+        Order order = new Order(customer, restaurant, items);
+        orders.put(order.getId(), order);
+        customer.addOrderToHistory(order);
+        System.out.printf("Order %s placed by %s at %s.\n", order.getId(), customer.getName(), restaurant.getName());
+
+        order.setStatus(OrderStatus.PENDING);
         return order;
     }
 
-    public synchronized Order track(long id) {
-        var order = orders.get(id);
+    private static final Map<OrderStatus, Set<OrderStatus>> VALID_TRANSITIONS = Map.of(
+            OrderStatus.PENDING, Set.of(OrderStatus.CONFIRMED, OrderStatus.CANCELLED),
+            OrderStatus.CONFIRMED, Set.of(OrderStatus.PREPARING, OrderStatus.CANCELLED),
+            OrderStatus.PREPARING, Set.of(OrderStatus.READY_FOR_PICKUP),
+            OrderStatus.READY_FOR_PICKUP, Set.of(OrderStatus.OUT_FOR_DELIVERY),
+            OrderStatus.OUT_FOR_DELIVERY, Set.of(OrderStatus.DELIVERED),
+            OrderStatus.DELIVERED, Set.of(),
+            OrderStatus.CANCELLED, Set.of());
+
+    public void updateOrderStatus(String orderId, OrderStatus newStatus) {
+        Order order = orders.get(orderId);
+        if (order == null)
+            throw new NoSuchElementException("Order not found.");
+
+        if (!VALID_TRANSITIONS.getOrDefault(order.getStatus(), Set.of()).contains(newStatus))
+            throw new IllegalStateException("Invalid transition: " + order.getStatus() + " -> " + newStatus);
+
+        order.setStatus(newStatus);
+
+        if (newStatus == OrderStatus.READY_FOR_PICKUP) {
+            assignDelivery(order);
+        }
+    }
+
+    public void cancelOrder(String orderId) {
+        Order order = orders.get(orderId);
         if (order == null) {
-            throw new IllegalArgumentException("Unknown order");
+            System.out.println("ERROR: Order with ID " + orderId + " not found.");
+            return;
         }
-        return order;
-    }
 
-    public synchronized Order advance(long id, String actor) {
-        var order = track(id);
-        String courier = order.courier();
-        Order.Stage next;
-        switch (order.stage()) {
-            case PLACED, PREPARING -> {
-                if (!order.restaurant().equals(actor)) {
-                    throw new IllegalArgumentException("Wrong restaurant");
-                }
-                next =
-                        order.stage() == Order.Stage.PLACED
-                                ? Order.Stage.PREPARING
-                                : Order.Stage.READY;
-            }
-            case READY -> {
-                if (actor.isBlank() || !busy.add(actor)) {
-                    throw new IllegalStateException("Courier unavailable");
-                }
-                courier = actor;
-                next = Order.Stage.IN_TRANSIT;
-            }
-            case IN_TRANSIT -> {
-                if (!courier.equals(actor)) {
-                    throw new IllegalArgumentException("Wrong courier");
-                }
-                busy.remove(courier);
-                next = Order.Stage.DELIVERED;
-            }
-            default -> throw new IllegalStateException("Order closed");
-        }
-        return save(
-                new Order(
-                        id,
-                        order.customer(),
-                        order.restaurant(),
-                        order.items(),
-                        order.total(),
-                        courier,
-                        next));
-    }
-
-    public synchronized void cancel(long id, String customer) {
-        var order = track(id);
-        if (!order.customer().equals(customer) || order.stage() != Order.Stage.PLACED) {
-            throw new IllegalStateException("Cannot cancel");
-        }
-        if (stock.containsKey(order.restaurant())) {
-            order.items()
-                    .forEach((sku, n) -> stock.get(order.restaurant()).merge(sku, n, Integer::sum));
-        }
-        save(
-                new Order(
-                        id,
-                        customer,
-                        order.restaurant(),
-                        order.items(),
-                        order.total(),
-                        null,
-                        Order.Stage.CANCELLED));
-    }
-
-    private final Map<String, Map<String, Integer>> stock = new HashMap<>();
-    private final Map<Long, Address> tracking = new HashMap<>();
-    private final List<OrderObserver> observers = new CopyOnWriteArrayList<>();
-    private final Map<Long, Review> reviews = new HashMap<>();
-
-    public record Review(int stars, String text) {}
-
-    public synchronized void supply(String restaurant, String item, int units) {
-        if (units < 1) {
-            throw new IllegalArgumentException();
-        }
-        stock.computeIfAbsent(restaurant, k -> new HashMap<>()).merge(item, units, Math::addExact);
-    }
-
-    public void observe(OrderObserver observer) {
-        observers.add(observer);
-    }
-
-    public void locate(long id, String courier, Address position) {
-        synchronized (this) {
-            var o = track(id);
-            if (o.stage() != Order.Stage.IN_TRANSIT || !o.courier().equals(courier)) {
-                throw new IllegalStateException();
-            }
-            tracking.put(id, position);
-        }
-        observers.forEach(o -> o.location(id, position));
-    }
-
-    public synchronized Optional<Address> location(long id) {
-        return Optional.ofNullable(tracking.get(id));
-    }
-
-    public synchronized void review(long id, String author, int stars, String text) {
-        var order = track(id);
-        if (stars < 1
-                || stars > 5
-                || !author.equals(order.customer())
-                || order.stage() != Order.Stage.DELIVERED
-                || reviews.putIfAbsent(id, new Review(stars, text)) != null) {
-            throw new IllegalArgumentException();
+        if (order.cancel()) {
+            System.out.println("SUCCESS: Order " + orderId + " has been successfully canceled.");
+        } else {
+            System.out.println("FAILED: Order " + orderId + " could not be canceled. Its status is: " + order.getStatus());
         }
     }
 
-    public synchronized double rating(String restaurant) {
-        return reviews.entrySet().stream()
-                .filter(e -> track(e.getKey()).restaurant().equals(restaurant))
-                .mapToInt(e -> e.getValue().stars)
-                .average()
-                .orElse(0);
+    private void assignDelivery(Order order) {
+        List<DeliveryAgent> availableAgents = new ArrayList<>(deliveryAgents.values());
+
+        assignmentStrategy.findAgent(order, availableAgents).ifPresentOrElse(
+                agent -> {
+                    order.assignDeliveryAgent(agent);
+                    System.out.printf("Agent %s (dist: %.2f) assigned to order %s.\n",
+                            agent.getName(),
+                            agent.getCurrentLocation().distanceTo(order.getRestaurant().getAddress()),
+                            order.getId());
+                    order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+                },
+                () -> System.out.println("No available delivery agents found for order " + order.getId())
+        );
     }
 
-    public synchronized Order assign(
-            long id,
-            Restaurant restaurant,
-            List<DeliveryAgent> agents,
-            DeliveryAssignmentStrategy strategy) {
-        var order = track(id);
-        if (!order.restaurant().equals(restaurant.name()) || order.stage() != Order.Stage.READY) {
-            throw new IllegalStateException();
+    public List<Restaurant> searchRestaurants(List<RestaurantSearchStrategy> strategies) {
+        List<Restaurant> results = new ArrayList<>(restaurants.values());
+
+        for (RestaurantSearchStrategy strategy : strategies) {
+            results = strategy.filter(results);
         }
-        var free = agents.stream().filter(a -> !busy.contains(a.name())).toList();
-        return advance(id, strategy.select(free, restaurant.location()).orElseThrow().name());
+
+        return results;
+    }
+
+    public Menu getRestaurantMenu(String restaurantId) {
+        Restaurant restaurant = restaurants.get(restaurantId);
+        if (restaurant == null) {
+            throw new NoSuchElementException("Restaurant with ID " + restaurantId + " not found.");
+        }
+        return restaurant.getMenu();
     }
 }

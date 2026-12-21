@@ -1,10 +1,11 @@
-package com.systemdesign.lld.fooddelivery.enums;
+package com.systemdesign.lld.fooddelivery;
 
-public enum OrderStatus {
-    PLACED,
+enum OrderStatus {
+    PENDING,
+    CONFIRMED,
     PREPARING,
-    READY,
-    IN_TRANSIT,
+    READY_FOR_PICKUP,
+    OUT_FOR_DELIVERY,
     DELIVERED,
     CANCELLED
 }

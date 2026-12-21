@@ -1,15 +1,16 @@
-package com.systemdesign.lld.fooddelivery.models;
+package com.systemdesign.lld.fooddelivery;
 
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-public record Menu(List<MenuItem> items) {
-    public Menu {
-        items = List.copyOf(items);
+class Menu {
+    private final Map<String, MenuItem> items = new HashMap<>();
+
+    public void addItem(MenuItem item) {
+        items.put(item.getId(), item);
     }
 
-    public Map<String, Integer> prices() {
-        return items.stream().collect(Collectors.toMap(MenuItem::name, MenuItem::price));
-    }
+    public MenuItem getItem(String id) { return items.get(id); }
+
+    public Map<String, MenuItem> getItems() { return items; }
 }

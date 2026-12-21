@@ -1,8 +1,5 @@
-package com.systemdesign.lld.fooddelivery.observer;
+package com.systemdesign.lld.fooddelivery;
 
-import com.systemdesign.lld.fooddelivery.models.Address;
-
-@FunctionalInterface
-public interface OrderObserver {
-    void location(long id, Address address);
+interface OrderObserver {
+    void onUpdate(Order order);
 }
