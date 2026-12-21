@@ -4,7 +4,7 @@
 
 `FoodDeliveryService` finds restaurants and places orders. `RestaurantSearchStrategy` selects matches by location or menu. `DeliveryAssignmentStrategy` chooses an available `DeliveryAgent`, and `Order` reports changes to its observers.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-online-food-delivery-service#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The city search returns two restaurants. Filtering for pizza selects Pizza Palac
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -231,7 +231,7 @@ design-online-food-delivery-service/
     │   │   └── search/
     │   │       └── RestaurantSearchStrategy.java    # RestaurantSearchStrategy, SearchByCityStrategy, SearchByMenuKeywordStrategy, SearchByProximityStrategy
     │   ├── FoodDeliveryService.java                 # registerCustomer(), registerRestaurant()
-    │   └── FoodDeliveryServiceDemo.java             # Run the course scenarios
+    │   └── FoodDeliveryServiceDemo.java             # Run the demo scenarios
     └── test/java/com/systemdesign/lld/fooddelivery/
         └── FoodDeliveryTest.java                    # Distance between delivery addresses
 ```
@@ -255,9 +255,7 @@ design-online-food-delivery-service/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-online-food-delivery-service#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-online-food-delivery-service#5-run-and-test)
-
-From this folder, run the local check for **distance between delivery addresses** and then the course demo with JDK 25.
+From this folder, run the local check for **distance between delivery addresses** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -373,8 +371,6 @@ Agent Bob (dist: 0.01) assigned to order cf21ede3-2107-4373-82ec-82036e15c2b5.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-food-delivery-service#6-concurrency-and-thread-safety)
-
 A concurrent registry protects individual entries. Selecting the nearest available agent and marking that agent busy must agree across orders.
 
 <details>
@@ -431,9 +427,7 @@ private void notifyObservers() {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-online-food-delivery-service#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Real-Time Order Tracking</summary>
