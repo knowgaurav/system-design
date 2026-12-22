@@ -1,9 +1,9 @@
-package com.systemdesign.lld.ridehailing.enums;
+package com.systemdesign.lld.ridehailing;
 
-public enum TripStatus {
+enum TripStatus {
     REQUESTED,
     ASSIGNED,
-    STARTED,
-    FINISHED,
+    IN_PROGRESS,
+    COMPLETED,
     CANCELLED
 }

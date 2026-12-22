@@ -1,11 +1,21 @@
-package com.systemdesign.lld.ridehailing.states;
+package com.systemdesign.lld.ridehailing;
 
-public final class AssignedState implements TripState {
-    public String name() {
-        return "Assigned";
+class AssignedState implements TripState {
+    @Override
+    public TripStatus getStatus() { return TripStatus.ASSIGNED; }
+
+    @Override
+    public void assign(Trip trip, Driver driver) {
+        System.out.println("Trip is already assigned. To re-assign, cancel first.");
     }
 
-    public boolean allows(TripState next) {
-        return next instanceof InProgressState;
+    @Override
+    public void start(Trip trip) {
+        trip.setState(new InProgressState());
+    }
+
+    @Override
+    public void end(Trip trip) {
+        System.out.println("Cannot end a trip that has not started.");
     }
 }

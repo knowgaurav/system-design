@@ -1,176 +1,142 @@
 package com.systemdesign.lld.ridehailing;
 
-import com.systemdesign.lld.ridehailing.enums.RideType;
-import com.systemdesign.lld.ridehailing.models.Location;
-import com.systemdesign.lld.ridehailing.models.Rider;
-import com.systemdesign.lld.ridehailing.models.Trip;
-import com.systemdesign.lld.ridehailing.observer.TripObserver;
-import com.systemdesign.lld.ridehailing.strategies.pricing.FlatRatePricingStrategy;
-import com.systemdesign.lld.ridehailing.strategies.pricing.PricingStrategy;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Queue;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.NoSuchElementException;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Dispatch by Manhattan distance. Drivers can serve one active trip at a time. */
-public final class RideSharingService {
-    private final Map<String, Location> locations = new TreeMap<>();
-    private final Set<String> busy = new HashSet<>();
-    private final Map<Long, Trip> rides = new HashMap<>();
+class RideSharingService {
+    private static volatile RideSharingService instance;
+    private final Map<String, Rider> riders = new ConcurrentHashMap<>();
+    private final Map<String, Driver> drivers = new ConcurrentHashMap<>();
+    private final Map<String, Trip> trips = new ConcurrentHashMap<>();
+    private PricingStrategy pricingStrategy;
+    private DriverMatchingStrategy driverMatchingStrategy;
 
-    public synchronized void online(String driver, Location position) {
-        if (driver.isBlank() || busy.contains(driver)) {
-            throw new IllegalArgumentException("Driver unavailable");
-        }
-        locations.put(driver, Objects.requireNonNull(position));
+    private RideSharingService() {
+        this.pricingStrategy = new VehicleBasedPricingStrategy();
+        this.driverMatchingStrategy = new NearestDriverMatchingStrategy();
     }
 
-    public synchronized Trip request(String rider, Location pickup, Location destination) {
-        if (rider.isBlank() || pickup.equals(destination)) {
-            throw new IllegalArgumentException("Invalid request");
+    public static synchronized RideSharingService getInstance() {
+        if (instance == null) {
+            instance = new RideSharingService();
         }
-        String driver =
-                locations.keySet().stream()
-                        .filter(d -> !busy.contains(d))
-                        .min(Comparator.comparingLong(d -> locations.get(d).distance(pickup)))
-                        .orElseThrow(() -> new IllegalStateException("No drivers"));
-        long fare = pricing.fare(pickup.distance(destination), busy.size(), locations.size());
-        Trip ride =
-                new Trip(
-                        rides.size() + 1L,
-                        rider,
-                        driver,
-                        pickup,
-                        destination,
-                        fare,
-                        Trip.Status.ASSIGNED);
-        busy.add(driver);
-        rides.put(ride.id(), ride);
-        passengers.put(ride.id(), new ArrayList<>(List.of(rider)));
-        return ride;
+        return instance;
     }
 
-    public synchronized Trip update(long id, Trip.Status next) {
-        var ride = rides.get(id);
-        if (ride == null) {
-            throw new IllegalArgumentException("Unknown ride");
-        }
-        boolean valid =
-                switch (ride.status()) {
-                    case ASSIGNED -> next == Trip.Status.STARTED || next == Trip.Status.CANCELLED;
-                    case STARTED -> next == Trip.Status.FINISHED;
-                    default -> false;
-                };
-        if (!valid) {
-            throw new IllegalStateException("Invalid ride transition");
-        }
-        if (next == Trip.Status.FINISHED) {
-            locations.put(ride.driver(), ride.destination());
-        }
-        if (next != Trip.Status.STARTED) {
-            busy.remove(ride.driver());
-        }
-        Trip updated =
-                new Trip(
-                        id,
-                        ride.rider(),
-                        ride.driver(),
-                        ride.pickup(),
-                        ride.destination(),
-                        ride.fare(),
-                        next);
-        rides.put(id, updated);
-        events.add(updated);
-        return updated;
+    public void setPricingStrategy(PricingStrategy pricingStrategy) {
+        this.pricingStrategy = pricingStrategy;
     }
 
-    private PricingStrategy pricing = new FlatRatePricingStrategy();
-    private final Map<Long, List<String>> passengers = new TreeMap<>();
-    private final Map<Long, Map<String, Integer>> reviews = new HashMap<>();
-    private final Queue<Trip> events = new ConcurrentLinkedQueue<>();
-    private final List<TripObserver> observers = new CopyOnWriteArrayList<>();
-    private final Set<Long> shared = new TreeSet<>();
-
-    public synchronized void pricing(PricingStrategy strategy) {
-        pricing = Objects.requireNonNull(strategy);
+    public void setDriverMatchingStrategy(DriverMatchingStrategy driverMatchingStrategy) {
+        this.driverMatchingStrategy = driverMatchingStrategy;
     }
 
-    public void observe(TripObserver listener) {
-        observers.add(listener);
+    public Rider registerRider(String name, String contact) {
+        Rider rider = new Rider(name, contact);
+        riders.put(rider.getId(), rider);
+        return rider;
     }
 
-    public void dispatchEvents() {
-        for (Trip trip; (trip = events.poll()) != null; ) {
-            for (var listener : observers) {
-                listener.onEvent(trip);
-            }
+    public Driver registerDriver(String name, String contact, Vehicle vehicle, Location initialLocation) {
+        Driver driver = new Driver(name, contact, vehicle, initialLocation);
+        drivers.put(driver.getId(), driver);
+        return driver;
+    }
+
+    public void goOnline(String driverId) {
+        Driver driver = drivers.get(driverId);
+        if (driver == null)
+            throw new NoSuchElementException("Driver not found");
+        driver.setStatus(DriverStatus.ONLINE);
+    }
+
+    public void goOffline(String driverId) {
+        Driver driver = drivers.get(driverId);
+        if (driver == null)
+            throw new NoSuchElementException("Driver not found");
+        driver.setStatus(DriverStatus.OFFLINE);
+    }
+
+    public Trip requestRide(String riderId, Location pickup, Location dropoff, RideType rideType) {
+        Rider rider = riders.get(riderId);
+        if (rider == null)
+            throw new NoSuchElementException("Rider not found");
+
+        System.out.println("\n--- New Ride Request from " + rider.getName() + " ---");
+
+        List<Driver> availableDrivers = driverMatchingStrategy.findDrivers(List.copyOf(drivers.values()), pickup, rideType);
+
+        if (availableDrivers.isEmpty()) {
+            System.out.println("No drivers available for your request. Please try again later.");
+            return null;
+        }
+
+        System.out.println("Found " + availableDrivers.size() + " available driver(s).");
+
+        double fare = pricingStrategy.calculateFare(pickup, dropoff, rideType);
+        System.out.printf("Estimated fare: $%.2f%n", fare);
+
+        Trip trip = new Trip.TripBuilder()
+                .withRider(rider)
+                .withPickupLocation(pickup)
+                .withDropoffLocation(dropoff)
+                .withFare(fare)
+                .build();
+
+        trips.put(trip.getId(), trip);
+
+        System.out.println("Notifying nearby drivers of the new ride request...");
+        for (Driver driver : availableDrivers) {
+            System.out.println(" > Notifying " + driver.getName() + " at " + driver.getCurrentLocation());
+            driver.onUpdate(trip);
+        }
+
+        return trip;
+    }
+
+    public void acceptRide(String driverId, String tripId) {
+        Driver driver = drivers.get(driverId);
+        Trip trip = trips.get(tripId);
+        if (driver == null || trip == null)
+            throw new NoSuchElementException("Driver or Trip not found");
+
+        System.out.println("\n--- Driver " + driver.getName() + " accepted the ride ---");
+
+        trip.assignDriver(driver);
+        if (trip.getDriver() == driver) {
+            driver.setStatus(DriverStatus.IN_TRIP);
         }
     }
 
-    public synchronized Trip pool(String rider, Location start, Location end) {
-        if (rider.isBlank()) {
-            throw new IllegalArgumentException();
-        }
-        for (long id : shared) {
-            Trip r = rides.get(id);
-            var people = passengers.get(id);
-            if (r.status() == Trip.Status.ASSIGNED
-                    && r.pickup().equals(start)
-                    && r.destination().equals(end)
-                    && people.size() < 4) {
-                if (!people.contains(rider)) {
-                    people.add(rider);
-                }
-                return r;
-            }
-        }
-        Trip created = request(rider, start, end);
-        shared.add(created.id());
-        return created;
+    public void startTrip(String tripId) {
+        Trip trip = trips.get(tripId);
+        if (trip == null)
+            throw new NoSuchElementException("Trip not found");
+        System.out.println("\n--- Trip " + trip.getId() + " is starting ---");
+        trip.startTrip();
     }
 
-    public synchronized long share(long id, String rider) {
-        var list = passengers.get(id);
-        int index = list.indexOf(rider);
-        if (index < 0) {
-            throw new IllegalArgumentException();
+    public void endTrip(String tripId) {
+        Trip trip = trips.get(tripId);
+        if (trip == null)
+            throw new NoSuchElementException("Trip not found");
+        System.out.println("\n--- Trip " + trip.getId() + " is ending ---");
+        trip.endTrip();
+
+        if (trip.getStatus() != TripStatus.COMPLETED) {
+            return;
         }
-        long fare = rides.get(id).fare();
-        return fare / list.size() + (index < fare % list.size() ? 1 : 0);
-    }
 
-    public synchronized void rate(long id, String rider, int stars) {
-        if (stars < 1
-                || stars > 5
-                || rides.get(id).status() != Trip.Status.FINISHED
-                || !passengers.get(id).contains(rider)) {
-            throw new IllegalArgumentException();
-        }
-        reviews.computeIfAbsent(id, k -> new HashMap<>()).put(rider, stars);
-    }
+        Driver driver = trip.getDriver();
+        driver.setStatus(DriverStatus.ONLINE);
+        driver.setCurrentLocation(trip.getDropoffLocation());
 
-    public synchronized double rating(String driver) {
-        return reviews.entrySet().stream()
-                .filter(e -> rides.get(e.getKey()).driver().equals(driver))
-                .flatMap(e -> e.getValue().values().stream())
-                .mapToInt(Integer::intValue)
-                .average()
-                .orElse(0);
-    }
+        Rider rider = trip.getRider();
+        driver.addTripToHistory(trip);
+        rider.addTripToHistory(trip);
 
-    public synchronized Trip request(Rider rider, Location start, Location end, RideType type) {
-        return type == RideType.POOL
-                ? pool(rider.name(), start, end)
-                : request(rider.name(), start, end);
+        System.out.println("Driver " + driver.getName() + " is now back online at " + driver.getCurrentLocation());
     }
 }

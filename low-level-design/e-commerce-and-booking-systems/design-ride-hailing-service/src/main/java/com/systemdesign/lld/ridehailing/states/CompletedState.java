@@ -1,11 +1,21 @@
-package com.systemdesign.lld.ridehailing.states;
+package com.systemdesign.lld.ridehailing;
 
-public final class CompletedState implements TripState {
-    public String name() {
-        return "Completed";
+class CompletedState implements TripState {
+    @Override
+    public TripStatus getStatus() { return TripStatus.COMPLETED; }
+
+    @Override
+    public void assign(Trip trip, Driver driver) {
+        System.out.println("Cannot assign a driver to a completed trip.");
     }
 
-    public boolean allows(TripState next) {
-        return false;
+    @Override
+    public void start(Trip trip) {
+        System.out.println("Cannot start a completed trip.");
+    }
+
+    @Override
+    public void end(Trip trip) {
+        System.out.println("Trip is already completed.");
     }
 }

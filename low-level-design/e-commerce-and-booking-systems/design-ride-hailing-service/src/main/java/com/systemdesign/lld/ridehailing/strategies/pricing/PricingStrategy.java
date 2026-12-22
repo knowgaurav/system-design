@@ -1,6 +1,5 @@
-package com.systemdesign.lld.ridehailing.strategies.pricing;
+package com.systemdesign.lld.ridehailing;
 
-@FunctionalInterface
-public interface PricingStrategy {
-    long fare(long distance, int busy, int drivers);
+interface PricingStrategy {
+    double calculateFare(Location pickup, Location dropoff, RideType rideType);
 }

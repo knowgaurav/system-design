@@ -1,7 +1,7 @@
-package com.systemdesign.lld.ridehailing.enums;
+package com.systemdesign.lld.ridehailing;
 
-public enum DriverStatus {
-    AVAILABLE,
-    ASSIGNED,
+enum DriverStatus {
+    ONLINE,
+    IN_TRIP,
     OFFLINE
 }

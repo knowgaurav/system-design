@@ -1,7 +1,12 @@
-package com.systemdesign.lld.ridehailing.strategies.pricing;
+package com.systemdesign.lld.ridehailing;
 
-public final class FlatRatePricingStrategy implements PricingStrategy {
-    public long fare(long distance, int busy, int drivers) {
-        return 150 + 25 * distance;
+class FlatRatePricingStrategy implements PricingStrategy {
+    private static final double BASE_FARE = 5.0;
+    private static final double FLAT_RATE = 1.5;
+
+    @Override
+    public double calculateFare(Location pickup, Location dropoff, RideType rideType) {
+        double distance = pickup.distanceTo(dropoff);
+        return BASE_FARE + distance * FLAT_RATE;
     }
 }

@@ -1,20 +1,24 @@
-package com.systemdesign.lld.ridehailing.strategies.matching;
-
-import com.systemdesign.lld.ridehailing.enums.DriverStatus;
-import com.systemdesign.lld.ridehailing.models.Driver;
-import com.systemdesign.lld.ridehailing.models.Location;
+package com.systemdesign.lld.ridehailing;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.stream.Collectors;
 
-@FunctionalInterface
-public interface DriverMatchingStrategy {
-    Optional<Driver> choose(Location pickup, List<Driver> drivers);
+interface DriverMatchingStrategy {
+    List<Driver> findDrivers(List<Driver> allDrivers, Location pickupLocation, RideType rideType);
+}
 
-    DriverMatchingStrategy NEAREST =
-            (p, drivers) ->
-                    drivers.stream()
-                            .filter(d -> d.status() == DriverStatus.AVAILABLE)
-                            .min(Comparator.comparingLong(d -> d.position().distance(p)));
+class NearestDriverMatchingStrategy implements DriverMatchingStrategy {
+    private static final double MAX_DISTANCE = 5.0;
+
+    @Override
+    public List<Driver> findDrivers(List<Driver> allDrivers, Location pickupLocation, RideType rideType) {
+        System.out.println("Finding nearest drivers for ride type: " + rideType);
+        return allDrivers.stream()
+                .filter(driver -> driver.getStatus() == DriverStatus.ONLINE)
+                .filter(driver -> driver.getVehicle().getType() == rideType)
+                .filter(driver -> pickupLocation.distanceTo(driver.getCurrentLocation()) <= MAX_DISTANCE)
+                .sorted(Comparator.comparingDouble(driver -> pickupLocation.distanceTo(driver.getCurrentLocation())))
+                .collect(Collectors.toList());
+    }
 }

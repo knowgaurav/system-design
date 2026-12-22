@@ -1,7 +1,8 @@
-package com.systemdesign.lld.ridehailing.states;
+package com.systemdesign.lld.ridehailing;
 
-public interface TripState {
-    String name();
-
-    boolean allows(TripState next);
+interface TripState {
+    TripStatus getStatus();
+    void assign(Trip trip, Driver driver);
+    void start(Trip trip);
+    void end(Trip trip);
 }

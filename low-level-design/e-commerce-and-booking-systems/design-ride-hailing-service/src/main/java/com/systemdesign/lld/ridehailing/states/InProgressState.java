@@ -1,11 +1,21 @@
-package com.systemdesign.lld.ridehailing.states;
+package com.systemdesign.lld.ridehailing;
 
-public final class InProgressState implements TripState {
-    public String name() {
-        return "InProgress";
+class InProgressState implements TripState {
+    @Override
+    public TripStatus getStatus() { return TripStatus.IN_PROGRESS; }
+
+    @Override
+    public void assign(Trip trip, Driver driver) {
+        System.out.println("Cannot assign a new driver while trip is in progress.");
     }
 
-    public boolean allows(TripState next) {
-        return next instanceof CompletedState;
+    @Override
+    public void start(Trip trip) {
+        System.out.println("Trip is already in progress.");
+    }
+
+    @Override
+    public void end(Trip trip) {
+        trip.setState(new CompletedState());
     }
 }

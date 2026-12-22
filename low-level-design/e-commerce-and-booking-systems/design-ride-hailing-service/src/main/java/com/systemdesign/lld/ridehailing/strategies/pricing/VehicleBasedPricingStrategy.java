@@ -1,14 +1,17 @@
-package com.systemdesign.lld.ridehailing.strategies.pricing;
+package com.systemdesign.lld.ridehailing;
 
-public record VehicleBasedPricingStrategy(int perUnit) implements PricingStrategy {
-    public VehicleBasedPricingStrategy {
-        if (perUnit < 0) {
-            throw new IllegalArgumentException();
-        }
-    }
+import java.util.Map;
 
-    public long fare(long distance, int busy, int drivers) {
-        long price = Math.addExact(150, Math.multiplyExact(distance, perUnit));
-        return busy * 2 >= drivers ? Math.addExact(price, price / 2) : price;
+class VehicleBasedPricingStrategy implements PricingStrategy {
+    private static final double BASE_FARE = 2.50;
+    private static final Map<RideType, Double> RATE_PER_KM = Map.of(
+            RideType.SEDAN, 1.50,
+            RideType.SUV, 2.00,
+            RideType.AUTO, 1.00
+    );
+
+    @Override
+    public double calculateFare(Location pickup, Location dropoff, RideType rideType) {
+        return BASE_FARE + RATE_PER_KM.get(rideType) * pickup.distanceTo(dropoff);
     }
 }

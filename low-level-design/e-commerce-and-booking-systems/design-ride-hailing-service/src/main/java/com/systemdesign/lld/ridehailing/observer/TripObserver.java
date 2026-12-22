@@ -1,8 +1,5 @@
-package com.systemdesign.lld.ridehailing.observer;
+package com.systemdesign.lld.ridehailing;
 
-import com.systemdesign.lld.ridehailing.models.Trip;
-
-@FunctionalInterface
-public interface TripObserver {
-    void onEvent(Trip event);
+interface TripObserver {
+    void onUpdate(Trip trip);
 }

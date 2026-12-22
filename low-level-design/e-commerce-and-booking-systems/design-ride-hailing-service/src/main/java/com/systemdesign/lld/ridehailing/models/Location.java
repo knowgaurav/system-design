@@ -1,7 +1,22 @@
-package com.systemdesign.lld.ridehailing.models;
+package com.systemdesign.lld.ridehailing;
 
-public record Location(int x, int y) {
-    public long distance(Location other) {
-        return Math.abs((long) x - other.x) + Math.abs((long) y - other.y);
+class Location {
+    private final double latitude;
+    private final double longitude;
+
+    public Location(double latitude, double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public double distanceTo(Location other) {
+        double dx = this.latitude - other.latitude;
+        double dy = this.longitude - other.longitude;
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    @Override
+    public String toString() {
+        return "Location(" + latitude + ", " + longitude + ")";
     }
 }

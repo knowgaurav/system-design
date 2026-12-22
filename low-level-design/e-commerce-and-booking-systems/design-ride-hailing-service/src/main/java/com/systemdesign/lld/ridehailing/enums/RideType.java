@@ -1,6 +1,7 @@
-package com.systemdesign.lld.ridehailing.enums;
+package com.systemdesign.lld.ridehailing;
 
-public enum RideType {
-    PRIVATE,
-    POOL
+enum RideType {
+    SEDAN,
+    SUV,
+    AUTO
 }
