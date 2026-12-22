@@ -1,7 +1,25 @@
-package com.systemdesign.lld.logging.entities;
+package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.enums.LogLevel;
+import java.time.LocalDateTime;
 
-import java.time.Instant;
+final class LogMessage {
+    private final LocalDateTime timestamp;
+    private final LogLevel level;
+    private final String loggerName;
+    private final String threadName;
+    private final String message;
 
-public record LogMessage(Instant timestamp, LogLevel level, String message) {}
+    public LogMessage(LogLevel level, String loggerName, String message) {
+        this.timestamp = LocalDateTime.now();
+        this.level = level;
+        this.loggerName = loggerName;
+        this.message = message;
+        this.threadName = Thread.currentThread().getName();
+    }
+
+    public LocalDateTime getTimestamp() { return timestamp; }
+    public LogLevel getLevel() { return level; }
+    public String getLoggerName() { return loggerName; }
+    public String getThreadName() { return threadName; }
+    public String getMessage() { return message; }
+}

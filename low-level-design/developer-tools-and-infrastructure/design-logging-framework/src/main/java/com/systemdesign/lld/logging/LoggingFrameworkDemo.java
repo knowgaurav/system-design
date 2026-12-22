@@ -1,21 +1,30 @@
 package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.enums.LogLevel;
-import com.systemdesign.lld.logging.strategies.appender.LogAppender;
-import com.systemdesign.lld.logging.strategies.formatter.LogFormatter;
+public class LoggingFrameworkDemo {
+    public static void main(String[] args) {
+        LogManager logManager = LogManager.getInstance();
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+        Logger logger = logManager.getLogger("com.example.Main");
+        logger.setLevel(LogLevel.INFO);
+        logger.addAppender(new ConsoleAppender());
+        logger.info("Application starting up.");
+        logger.debug("This is a debug message, it should NOT appear.");
+        logger.warn("This is a warning message.");
 
-public final class LoggingFrameworkDemo {
-    public static void main(String[] args) throws Exception {
-        var logger = new Logger(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
-        try (var async =
-                new AsyncLogProcessor(
-                        event -> System.out.println(LogFormatter.JSON.format(event)))) {
-            logger.add(LogLevel.INFO, LogAppender.filter("order", async));
-            logger.log(LogLevel.INFO, () -> "order \"A\"");
+        Logger serviceLogger = logManager.getLogger("com.example.UserService");
+        serviceLogger.setLevel(LogLevel.DEBUG);
+        serviceLogger.addAppender(new ConsoleAppender());
+        serviceLogger.info("User service starting.");
+        serviceLogger.debug("Detailed debug output for the user service.");
+
+        logger.setLevel(LogLevel.DEBUG);
+        logger.debug("This debug message should now be visible.");
+
+        try {
+            Thread.sleep(500);
+            logManager.shutdown();
+        } catch (Exception e) {
+            System.out.println("Caught exception");
         }
     }
 }

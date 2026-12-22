@@ -1,40 +1,22 @@
-package com.systemdesign.lld.logging.strategies.formatter;
+package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.entities.LogMessage;
+import java.time.format.DateTimeFormatter;
 
-@FunctionalInterface
-public interface LogFormatter {
-    String format(LogMessage event);
+interface LogFormatter {
+    String format(LogMessage logMessage);
+}
 
-    static String quote(String input) {
-        StringBuilder b = new StringBuilder();
-        b.append((char) 34);
-        for (char c : input.toCharArray()) {
-            if (c == 34 || c == 92) {
-                b.append((char) 92);
-            }
-            if (c < 32) {
-                b.append((char) 92).append(String.format("u%04x", (int) c));
-            } else {
-                b.append(c);
-            }
-        }
-        return b.append((char) 34).toString();
+class SimpleTextFormatter implements LogFormatter {
+    private static final DateTimeFormatter DATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+
+    @Override
+    public String format(LogMessage logMessage) {
+        return String.format("%s [%s] %s - %s: %s\n",
+                logMessage.getTimestamp().format(DATE_TIME_FORMATTER),
+                logMessage.getThreadName(),
+                logMessage.getLevel(),
+                logMessage.getLoggerName(),
+                logMessage.getMessage());
     }
-
-    LogFormatter JSON =
-            e ->
-                    "{"
-                            + quote("time")
-                            + ":"
-                            + quote(e.timestamp().toString())
-                            + ","
-                            + quote("level")
-                            + ":"
-                            + quote(e.level().name())
-                            + ","
-                            + quote("message")
-                            + ":"
-                            + quote(e.message())
-                            + "}";
 }

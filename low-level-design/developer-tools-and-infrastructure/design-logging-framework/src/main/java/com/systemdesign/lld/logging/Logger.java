@@ -1,54 +1,57 @@
 package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.entities.LogMessage;
-import com.systemdesign.lld.logging.enums.LogLevel;
-import com.systemdesign.lld.logging.strategies.appender.LogAppender;
-
-import java.time.Clock;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Supplier;
 
-/** Each output has its own severity threshold. Registration is infrequent. */
-public final class Logger {
-    private record Output(LogLevel minimum, LogAppender appender) {}
+class Logger {
+    private final String name;
+    private LogLevel level;
+    private final List<LogAppender> appenders;
 
-    private final List<Output> outputs = new CopyOnWriteArrayList<>();
-    private final Clock clock;
-
-    public Logger(Clock clock) {
-        this.clock = Objects.requireNonNull(clock);
+    Logger(String name) {
+        this.name = name;
+        this.level = LogLevel.INFO;
+        this.appenders = new CopyOnWriteArrayList<>();
     }
 
-    public void add(LogLevel minimum, LogAppender appender) {
-        outputs.add(new Output(Objects.requireNonNull(minimum), Objects.requireNonNull(appender)));
+    public void addAppender(LogAppender appender) {
+        appenders.add(appender);
     }
 
-    /** Evaluate the message once, only if an output accepts this level. */
-    public void log(LogLevel level, Supplier<String> message) {
-        LogMessage event = null;
-        RuntimeException failure = null;
-        for (Output output : outputs) {
-            if (level.compareTo(output.minimum()) < 0) {
-                continue;
-            }
-            if (event == null) {
-                event = new LogMessage(clock.instant(), level, message.get());
-            }
-            try {
-                synchronized (output.appender()) {
-                    output.appender().append(event);
-                }
-            } catch (RuntimeException e) {
-                if (failure == null) {
-                    failure = new IllegalStateException("Log delivery failed");
-                }
-                failure.addSuppressed(e);
-            }
+    public List<LogAppender> getAppenders() {
+        return appenders;
+    }
+
+    public void setLevel(LogLevel level) {
+        this.level = level;
+    }
+
+    public void log(LogLevel messageLevel, String message) {
+        if (messageLevel.isGreaterOrEqual(level)) {
+            LogMessage logMessage = new LogMessage(messageLevel, this.name, message);
+            callAppenders(logMessage);
         }
-        if (failure != null) {
-            throw failure;
+    }
+
+    private void callAppenders(LogMessage logMessage) {
+        if (!appenders.isEmpty()) {
+            LogManager.getInstance().getProcessor().process(logMessage, this.appenders);
         }
+    }
+
+    public void debug(String message) {
+        log(LogLevel.DEBUG, message);
+    }
+    public void info(String message) {
+        log(LogLevel.INFO, message);
+    }
+    public void warn(String message) {
+        log(LogLevel.WARN, message);
+    }
+    public void error(String message) {
+        log(LogLevel.ERROR, message);
+    }
+    public void fatal(String message) {
+        log(LogLevel.FATAL, message);
     }
 }

@@ -1,39 +1,37 @@
 package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.enums.LogLevel;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class LogManager {
-    private record Route(Logger logger, boolean additive) {}
+class LogManager {
+    private static final LogManager INSTANCE = new LogManager();
+    private final Map<String, Logger> loggers = new ConcurrentHashMap<>();
+    private final AsyncLogProcessor processor;
 
-    private final Map<String, Route> routes = new HashMap<>();
-
-    public synchronized void register(String path, Logger logger, boolean additive) {
-        routes.put(path, new Route(logger, additive));
+    private LogManager() {
+        this.processor = new AsyncLogProcessor();
     }
 
-    public void write(String path, LogLevel level, String line) {
-        List<Logger> dispatch = new ArrayList<>();
-        synchronized (this) {
-            while (true) {
-                Route r = routes.get(path);
-                if (r != null) {
-                    dispatch.add(r.logger);
-                    if (!r.additive) {
-                        break;
-                    }
-                }
-                if (path.isEmpty()) {
-                    break;
-                }
-                int end = path.lastIndexOf('.');
-                path = end < 0 ? "" : path.substring(0, end);
-            }
-        }
-        dispatch.forEach(logger -> logger.log(level, () -> line));
+    public static LogManager getInstance() {
+        return INSTANCE;
+    }
+
+    public Logger getLogger(String name) {
+        return loggers.computeIfAbsent(name, Logger::new);
+    }
+
+    AsyncLogProcessor getProcessor() {
+        return processor;
+    }
+
+    public void shutdown() {
+
+        processor.stop();
+
+        loggers.values().stream()
+                .flatMap(logger -> logger.getAppenders().stream())
+                .distinct()
+                .forEach(LogAppender::close);
+        System.out.println("Logging framework shut down gracefully.");
     }
 }

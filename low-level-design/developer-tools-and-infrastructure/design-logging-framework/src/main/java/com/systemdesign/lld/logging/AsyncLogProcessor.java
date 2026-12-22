@@ -1,63 +1,47 @@
 package com.systemdesign.lld.logging;
 
-import com.systemdesign.lld.logging.entities.LogMessage;
-import com.systemdesign.lld.logging.strategies.appender.LogAppender;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
-import java.util.Optional;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+class AsyncLogProcessor {
+    private final ExecutorService executor;
 
-public final class AsyncLogProcessor implements LogAppender, AutoCloseable {
-    private final BlockingQueue<Optional<LogMessage>> queue = new LinkedBlockingQueue<>();
-    private final Thread worker;
-    private boolean closed;
-    private volatile RuntimeException failure;
-
-    public AsyncLogProcessor(LogAppender sink) {
-        worker =
-                Thread.startVirtualThread(
-                        () -> {
-                            try {
-                                while (true) {
-                                    var next = queue.take();
-                                    if (next.isEmpty()) {
-                                        return;
-                                    }
-                                    try {
-                                        sink.append(next.get());
-                                    } catch (RuntimeException problem) {
-                                        failure = problem;
-                                    }
-                                }
-                            } catch (InterruptedException interrupted) {
-                                Thread.currentThread().interrupt();
-                                failure = new IllegalStateException(interrupted);
-                            }
-                        });
+    public AsyncLogProcessor() {
+        this.executor = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "AsyncLogProcessor");
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
-    public synchronized void append(LogMessage event) {
-        if (closed) {
-            throw new IllegalStateException("Closed");
+    public void process(LogMessage logMessage, List<LogAppender> appenders) {
+        if (executor.isShutdown()) {
+            System.err.println("Logger is shut down. Cannot process log message.");
+            return;
         }
-        queue.add(Optional.of(event));
-    }
 
-    public void close() {
-        synchronized (this) {
-            if (!closed) {
-                closed = true;
-                queue.add(Optional.empty());
+        executor.submit(() -> {
+            for (LogAppender appender : appenders) {
+                appender.append(logMessage);
             }
-        }
+        });
+    }
+
+    public void stop() {
+
+        executor.shutdown();
         try {
-            worker.join();
+            if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
+                System.err.println("Logger executor did not terminate in the specified time.");
+
+                executor.shutdownNow();
+            }
         } catch (InterruptedException e) {
+            executor.shutdownNow();
+
             Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
-        if (failure != null) {
-            throw failure;
         }
     }
 }
