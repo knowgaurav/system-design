@@ -4,7 +4,7 @@
 
 `RideSharingService` coordinates riders, drivers and trips. `TripBuilder` collects the request. `DriverMatchingStrategy` selects a driver, `PricingStrategy` calculates the fare and `TripState` controls the legal sequence of actions.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-uber#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Follow the accepted trip through its completion notification. Charlie then becom
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -244,7 +244,7 @@ design-ride-hailing-service/
     │   │       ├── PricingStrategy.java              # calculateFare()
     │   │       └── VehicleBasedPricingStrategy.java  # PricingStrategy · calculateFare()
     │   ├── RideSharingService.java                   # registerRider(), registerDriver()
-    │   └── RideSharingServiceDemo.java               # Run the course scenarios
+    │   └── RideSharingServiceDemo.java               # Run the demo scenarios
     └── test/java/com/systemdesign/lld/ridehailing/
         └── RideServiceTest.java                      # Pickup and destination distance
 ```
@@ -269,11 +269,9 @@ design-ride-hailing-service/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-uber#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-uber#5-run-and-test)
-
 In Java, the builder is nested as `Trip.TripBuilder`.
 
-From this folder, run the local check for **pickup and destination distance** and then the course demo with JDK 25.
+From this folder, run the local check for **pickup and destination distance** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -402,8 +400,6 @@ Driver Charlie is now back online at Location(8.0, 8.0)
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-uber#6-concurrency-and-thread-safety)
-
 Singleton creation is synchronized. Driver selection and acceptance are separate decisions. Two trips must never both transition to active with the same driver.
 
 <details>
@@ -474,9 +470,7 @@ class Trip {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-uber#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Surge Pricing</summary>
