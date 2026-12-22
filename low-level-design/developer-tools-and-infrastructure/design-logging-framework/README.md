@@ -4,7 +4,7 @@
 
 `LogManager` keeps named `Logger` instances. A logger checks severity and creates a `LogMessage`. `AsyncLogProcessor` dispatches work to the chosen `LogAppender` objects. `LogFormatter` controls the output representation.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-logging-framework#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Compare the debug lines from `UserService` and `Main`. Changing the configured l
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -158,7 +158,7 @@ design-logging-framework/
     │   │       └── LogFormatter.java  # LogFormatter, SimpleTextFormatter
     │   ├── AsyncLogProcessor.java     # process(), stop()
     │   ├── Logger.java                # addAppender(), log()
-    │   ├── LoggingFrameworkDemo.java  # Run the course scenarios
+    │   ├── LoggingFrameworkDemo.java  # Run the demo scenarios
     │   └── LogManager.java            # shutdown()
     └── test/java/com/systemdesign/lld/logging/
         └── LoggerTest.java            # Rendered severity, logger and message
@@ -182,9 +182,7 @@ design-logging-framework/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-logging-framework#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-logging-framework#5-run-and-test)
-
-From this folder, run the local check for **rendered severity, logger and message** and then the course demo with JDK 25.
+From this folder, run the local check for **rendered severity, logger and message** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -213,8 +211,6 @@ Logging framework shut down gracefully.
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-logging-framework#6-concurrency-and-thread-safety)
 
 `FileAppender.append` serializes writes on that appender. An asynchronous worker also needs to drain accepted messages before shutdown.
 
@@ -278,9 +274,7 @@ public void stop() {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-logging-framework#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Log Rotation by Size and Time</summary>
