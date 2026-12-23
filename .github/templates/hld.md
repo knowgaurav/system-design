@@ -1,6 +1,6 @@
 # <Topic Title>
 
-> **Track:** High-Level Design · **Category:** `<category>` · **Key Concepts:** `<e.g., Consistent Hashing, Write-Through Cache, Backpressure>`
+> **Track:** High-Level Design · **Stack:** Java 25 · **Key Concepts:** `<e.g., Consistent Hashing, Write-Through Cache, Backpressure>`
 
 One-to-two sentence summary of the system/building block and the scale or reliability problem it addresses.
 
@@ -38,11 +38,11 @@ flowchart LR
 
 ---
 
-## Prototype / Experiment *(optional)*
+## Java Prototype / Experiment *(optional)*
 
 ```bash
-make run
-make test
+# Run (Maven/Gradle wrapper or plain JDK)
+./mvnw test
 ```
 
 ### Observed Results

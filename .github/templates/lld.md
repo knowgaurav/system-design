@@ -1,8 +1,8 @@
 # <Topic Title>
 
-> **Track:** Low-Level Design · **Category:** `<category>` · **Key Concepts:** `<e.g., Strategy Pattern, Thread-Safe State, SOLID>`
+> **Track:** Low-Level Design · **Stack:** Java 25 · **Key Concepts:** `<e.g., Strategy Pattern, Interfaces, Thread-Safe State>`
 
-One-to-two sentence summary of the problem solved and what this implementation demonstrates.
+One-to-two sentence summary of the problem solved and what this Java implementation demonstrates.
 
 ---
 
@@ -26,21 +26,22 @@ classDiagram
 | Decision | Choice Made | Trade-off / Alternative Considered |
 |---|---|---|
 | Extensibility | | |
-| State / Concurrency | | |
+| State & Thread Safety | | |
 
 ---
 
 ## Quickstart
 
 ```bash
-make run
-make test
+# Run (plain JDK or Maven/Gradle wrapper — keep the one used by this project)
+./mvnw test
+# or: javac -d out src/main/java/**/*.java && java -cp out Main
 ```
 
 ### Verified Output
 
 ```text
-# Paste concise sample output or test summary here so readers can verify behavior without cloning.
+# Paste concise sample output or JUnit summary here so readers can verify behavior without cloning.
 ```
 
 ---

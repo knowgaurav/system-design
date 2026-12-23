@@ -1,8 +1,8 @@
 # <Topic Title>
 
-> **Track:** Concurrency · **Category:** `<category>` · **Key Concepts:** `<e.g., Condition Variables, Lock Ordering, Backpressure>`
+> **Track:** Concurrency · **Stack:** Java 25 · **Key Concepts:** `<e.g., ReentrantLock, Condition, AtomicReference, Virtual Threads>`
 
-One-to-two sentence summary of the concurrency challenge, invariant, and synchronization solution demonstrated here.
+One-to-two sentence summary of the concurrency challenge, invariant, and Java synchronization solution demonstrated here.
 
 ---
 
@@ -13,13 +13,13 @@ sequenceDiagram
     participant Producer
     participant Buffer as Shared State (Guarded)
     participant Consumer
-    Producer->>Buffer: acquire & mutate
+    Producer->>Buffer: lock & mutate
     Buffer-->>Consumer: signal condition
 ```
 
 - **Shared mutable state:** 
-- **Safety invariants:** (what must never happen: lost updates, torn reads, invariant violations)
-- **Liveness guarantees:** (deadlock-free, bounded waiting / starvation handling)
+- **Safety invariants:** (what must never happen: lost updates, visibility bugs, broken invariants)
+- **Liveness guarantees:** (deadlock-free, fairness / bounded waiting, cancellation handling)
 
 ---
 
@@ -27,8 +27,8 @@ sequenceDiagram
 
 | Decision | Choice Made | Why / Alternative Considered |
 |---|---|---|
-| Primitive | | |
-| Contention / Granularity | | |
+| Primitive (`synchronized` / `ReentrantLock` / `Atomic*` / etc.) | | |
+| Contention & Memory Visibility | | |
 | Deadlock / Starvation Risk | | |
 
 ---
@@ -36,14 +36,15 @@ sequenceDiagram
 ## Quickstart & Stress Verification
 
 ```bash
-make run
-make test
+# Run stress tests / demo
+./mvnw test
+# or: javac -d out src/main/java/**/*.java && java -cp out Main
 ```
 
-### Stress / Race-Detector Results
+### Stress / Contention Results
 
 ```text
-# Paste race-detector output, broken-vs-fixed comparison, or contention benchmark results here.
+# Paste broken-vs-fixed comparison, stress-test pass counts, or throughput numbers here.
 ```
 
 ---

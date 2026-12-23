@@ -1,6 +1,6 @@
-# Concurrency & Multithreading
+# Concurrency & Multithreading (Java)
 
-Synchronization primitives, concurrency patterns, classic synchronization problems, and deterministic stress/race tests.
+Java synchronization primitives, `java.util.concurrent` patterns, classic multithreading problems, and deterministic contention/stress tests.
 
 ← [Back to Repository Overview](../README.md)
 
@@ -8,9 +8,9 @@ Synchronization primitives, concurrency patterns, classic synchronization proble
 
 ## Structure
 
-- **`01-primitives/`** — Mutexes, semaphores, condition variables, read-write locks, atomics, memory models, event loops
-- **`02-patterns/`** — Producer-Consumer, Thread Pool, Reader-Writer, Actor, Fan-out/Fan-in, Structured Concurrency
-- **`03-problems/`** — Bounded Blocking Queue, Dining Philosophers, Token Bucket, Concurrent Web Crawler, Lock-Free Structures
+- **`01-primitives/`** — `synchronized`, `ReentrantLock`, `ReadWriteLock`, `Semaphore`, `Condition`, `volatile` & Java Memory Model, `Atomic*` / CAS
+- **`02-patterns/`** — Producer-Consumer, Thread Pools (`ExecutorService`), `CompletableFuture`, Virtual Threads & Structured Concurrency, Reader-Writer
+- **`03-problems/`** — Bounded Blocking Queue, Dining Philosophers, Token Bucket Rate Limiter, Concurrent Web Crawler, Lock-Free Structures
 
 ---
 
