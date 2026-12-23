@@ -4,7 +4,7 @@
 
 `URLShortenerService` delegates key creation to `KeyGenerationStrategy`. `URLRepository` maps the key to a `ShortenedURL` and supports reverse lookup. `AnalyticsService` receives events through `Observer`.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-url-shortener#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Resolve the same short key twice. The destination stays the same while the analy
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -149,7 +149,7 @@ design-url-shortener/
     │   │   ├── RandomStrategy.java         # KeyGenerationStrategy · generateKey()
     │   │   └── UUIDStrategy.java           # KeyGenerationStrategy · generateKey()
     │   ├── ShortenedURL.java               # longURL, shortKey, creationDate, this
-    │   ├── URLShortenerDemo.java           # Run the course scenarios
+    │   ├── URLShortenerDemo.java           # Run the demo scenarios
     │   └── URLShortenerService.java        # configure(), shorten()
     └── test/java/com/systemdesign/lld/urlshortener/
         └── UrlShortenerTest.java           # Unique generated keys
@@ -173,9 +173,7 @@ design-url-shortener/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-url-shortener#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-url-shortener#5-run-and-test)
-
-From this folder, run the local check for **unique generated keys** and then the course demo with JDK 25.
+From this folder, run the local check for **unique generated keys** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -223,8 +221,6 @@ No original URL found for http://short.ly/nonexistent
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-url-shortener#6-concurrency-and-thread-safety)
-
 Atomic identifiers and click counters cover individual updates. Publishing the short code and reverse lookup for one URL spans two maps.
 
 <details>
@@ -267,9 +263,7 @@ public long getNextId() {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-url-shortener#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Custom Aliases</summary>
