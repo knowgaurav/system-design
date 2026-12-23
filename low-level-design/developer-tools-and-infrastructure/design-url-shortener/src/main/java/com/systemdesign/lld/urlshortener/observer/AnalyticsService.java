@@ -1,20 +1,26 @@
-package com.systemdesign.lld.urlshortener.observer;
+package com.systemdesign.lld.urlshortener;
 
-import com.systemdesign.lld.urlshortener.extensions.Click;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
-public final class AnalyticsService implements Observer {
-    private final Map<String, List<Click>> data = new HashMap<>();
+class AnalyticsService implements Observer {
+    private final Map<String, AtomicLong> clickCounts = new ConcurrentHashMap<>();
 
-    public synchronized void onEvent(Click click) {
-        data.computeIfAbsent(click.code(), k -> new ArrayList<>()).add(click);
-    }
-
-    public synchronized List<Click> clicks(String code) {
-        return List.copyOf(data.getOrDefault(code, List.of()));
+    @Override
+    public void update(EventType type, ShortenedURL url) {
+        switch (type) {
+            case URL_CREATED:
+                clickCounts.put(url.getShortKey(), new AtomicLong(0));
+                System.out.printf("[Analytics] URL Created: Key=%s, Original=%s%n",
+                        url.getShortKey(), url.getLongURL());
+                break;
+            case URL_ACCESSED:
+                AtomicLong count = clickCounts.computeIfAbsent(url.getShortKey(), k -> new AtomicLong(0));
+                count.incrementAndGet();
+                System.out.printf("[Analytics] URL Accessed: Key=%s, Clicks=%d%n",
+                        url.getShortKey(), count.get());
+                break;
+        }
     }
 }

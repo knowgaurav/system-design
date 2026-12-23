@@ -1,6 +1,5 @@
-package com.systemdesign.lld.urlshortener.strategy;
+package com.systemdesign.lld.urlshortener;
 
-@FunctionalInterface
-public interface KeyGenerationStrategy {
-    String key(long sequence);
+interface KeyGenerationStrategy {
+    String generateKey(long id);
 }

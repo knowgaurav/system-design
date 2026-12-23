@@ -1,18 +1,39 @@
-package com.systemdesign.lld.urlshortener.repository;
-
-import com.systemdesign.lld.urlshortener.ShortenedURL;
+package com.systemdesign.lld.urlshortener;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
-public final class InMemoryURLRepository implements URLRepository {
-    private final Map<String, ShortenedURL> data = new ConcurrentHashMap<>();
+class InMemoryURLRepository implements URLRepository {
+    private final Map<String, ShortenedURL> keyToUrlMap = new ConcurrentHashMap<>();
+    private final Map<String, String> longUrlToKeyMap = new ConcurrentHashMap<>();
+    private final AtomicLong idCounter = new AtomicLong(1);
 
-    public ShortenedURL get(String key) {
-        return data.get(key);
+    @Override
+    public void save(ShortenedURL url) {
+        keyToUrlMap.put(url.getShortKey(), url);
+        longUrlToKeyMap.put(url.getLongURL(), url.getShortKey());
     }
 
-    public ShortenedURL putIfAbsent(String code, ShortenedURL target) {
-        return data.putIfAbsent(code, target);
+    @Override
+    public Optional<ShortenedURL> findByKey(String key) {
+        ShortenedURL url = keyToUrlMap.get(key);
+        return Optional.ofNullable(url);
+    }
+
+    @Override
+    public Optional<String> findKeyByLongURL(String longURL) {
+        return Optional.ofNullable(longUrlToKeyMap.get(longURL));
+    }
+
+    @Override
+    public long getNextId() {
+        return idCounter.getAndIncrement();
+    }
+
+    @Override
+    public boolean existsByKey(String key) {
+        return keyToUrlMap.containsKey(key);
     }
 }

@@ -1,9 +1,24 @@
-package com.systemdesign.lld.urlshortener.strategy;
+package com.systemdesign.lld.urlshortener;
 
-import com.systemdesign.lld.urlshortener.URLShortenerService;
+class Base62Strategy implements KeyGenerationStrategy {
+    private static final String BASE62_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final int BASE = 62;
 
-public final class Base62Strategy implements KeyGenerationStrategy {
-    public String key(long sequence) {
-        return URLShortenerService.encode(sequence);
+    private static final long MIN_6_CHAR_ID_OFFSET = 916_132_832L;
+
+    @Override
+    public String generateKey(long id) {
+        if (id == 0) {
+            return String.valueOf(BASE62_CHARS.charAt(0));
+        }
+
+        long idWithOffset = id + MIN_6_CHAR_ID_OFFSET;
+
+        StringBuilder sb = new StringBuilder();
+        while (idWithOffset > 0) {
+            sb.append(BASE62_CHARS.charAt((int) (idWithOffset % BASE)));
+            idWithOffset /= BASE;
+        }
+        return sb.reverse().toString();
     }
 }

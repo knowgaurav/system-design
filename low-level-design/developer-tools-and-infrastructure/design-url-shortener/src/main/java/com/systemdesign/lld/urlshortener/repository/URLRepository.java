@@ -1,13 +1,11 @@
-package com.systemdesign.lld.urlshortener.repository;
+package com.systemdesign.lld.urlshortener;
 
-import com.systemdesign.lld.urlshortener.ShortenedURL;
+import java.util.Optional;
 
-public interface URLRepository {
-    ShortenedURL get(String code);
-
-    ShortenedURL putIfAbsent(String code, ShortenedURL target);
-
-    default boolean containsKey(String code) {
-        return get(code) != null;
-    }
+interface URLRepository {
+    void save(ShortenedURL url);
+    Optional<ShortenedURL> findByKey(String key);
+    Optional<String> findKeyByLongURL(String longURL);
+    long getNextId();
+    boolean existsByKey(String key);
 }

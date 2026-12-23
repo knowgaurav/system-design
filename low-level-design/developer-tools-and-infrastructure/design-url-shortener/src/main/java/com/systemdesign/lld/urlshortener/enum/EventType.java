@@ -1,7 +1,6 @@
-package com.systemdesign.lld.urlshortener.enums;
+package com.systemdesign.lld.urlshortener;
 
-public enum EventType {
-    CREATED,
-    CLICKED,
-    EXPIRED
+enum EventType {
+    URL_CREATED,
+    URL_ACCESSED
 }

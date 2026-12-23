@@ -1,9 +1,15 @@
-package com.systemdesign.lld.urlshortener.strategy;
+package com.systemdesign.lld.urlshortener;
 
 import java.util.UUID;
 
-public final class UUIDStrategy implements KeyGenerationStrategy {
-    public String key(long sequence) {
-        return UUID.randomUUID().toString();
+class UUIDStrategy implements KeyGenerationStrategy {
+    private static final int KEY_LENGTH = 6;
+
+    @Override
+    public String generateKey(long id) {
+
+        String uuid = UUID.randomUUID().toString().replace("-", "");
+
+        return uuid.substring(0, KEY_LENGTH);
     }
 }

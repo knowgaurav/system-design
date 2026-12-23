@@ -1,13 +1,18 @@
-package com.systemdesign.lld.urlshortener.strategy;
-
-import com.systemdesign.lld.urlshortener.URLShortenerService;
+package com.systemdesign.lld.urlshortener;
 
 import java.util.Random;
 
-public final class RandomStrategy implements KeyGenerationStrategy {
+class RandomStrategy implements KeyGenerationStrategy {
+    private static final String CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final int KEY_LENGTH = 6;
     private final Random random = new Random();
 
-    public String key(long sequence) {
-        return URLShortenerService.encode(random.nextLong(1, Long.MAX_VALUE));
+    @Override
+    public String generateKey(long id) {
+        StringBuilder sb = new StringBuilder(KEY_LENGTH);
+        for (int i = 0; i < KEY_LENGTH; i++) {
+            sb.append(CHARACTERS.charAt(random.nextInt(CHARACTERS.length())));
+        }
+        return sb.toString();
     }
 }

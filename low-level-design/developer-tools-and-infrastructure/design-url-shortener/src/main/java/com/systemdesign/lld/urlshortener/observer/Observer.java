@@ -1,8 +1,5 @@
-package com.systemdesign.lld.urlshortener.observer;
+package com.systemdesign.lld.urlshortener;
 
-import com.systemdesign.lld.urlshortener.extensions.Click;
-
-@FunctionalInterface
-public interface Observer {
-    void onEvent(Click event);
+interface Observer {
+    void update(EventType type, ShortenedURL url);
 }
