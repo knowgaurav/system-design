@@ -4,7 +4,7 @@
 
 `RateLimiterService` applies a `RateLimitingStrategy`. `FixedWindowStrategy` stores a count and window start for each user. `TokenBucketStrategy` keeps available tokens and a last-refill time.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-rate-limiter#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ The fixed window admits five consecutive requests for one user and rejects the s
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -110,7 +110,7 @@ design-rate-limiter/
     │   │   ├── FixedWindowStrategy.java   # RateLimitingStrategy · allowRequest()
     │   │   ├── RateLimitingStrategy.java  # allowRequest()
     │   │   └── TokenBucketStrategy.java   # RateLimitingStrategy · allowRequest()
-    │   └── RateLimiterDemo.java           # Run the course scenarios
+    │   └── RateLimiterDemo.java           # Run the demo scenarios
     └── test/java/com/systemdesign/lld/ratelimiter/
         └── RateLimiterTest.java           # Concurrent quota and client isolation
 ```
@@ -131,9 +131,7 @@ design-rate-limiter/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-rate-limiter#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-rate-limiter#5-run-and-test)
-
-From this folder, run the local check for **concurrent quota and client isolation** and then the course demo with JDK 25.
+From this folder, run the local check for **concurrent quota and client isolation** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -179,8 +177,6 @@ Request from user user123 is rejected: Rate limit exceeded
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-rate-limiter#6-concurrency-and-thread-safety)
 
 Fixed windows synchronize on the client’s request record. Token buckets synchronize on the bucket. Refill and consumption must be one decision for that client.
 
@@ -234,9 +230,7 @@ UserRequestInfo requestInfo = userRequestMap.get(userId);
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-rate-limiter#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Sliding Window Log Algorithm</summary>
