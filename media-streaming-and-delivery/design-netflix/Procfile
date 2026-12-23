@@ -1,9 +1,0 @@
-gateway: SERVICE=api_gateway INSTANCE_ID=1 uv run uvicorn design_netflix.api_gateway.app:app --port 8000 --no-access-log
-upload: SERVICE=upload_service INSTANCE_ID=1 uv run uvicorn design_netflix.upload_service.app:app --port 8100 --no-access-log
-worker_1: SERVICE=transcoding_worker INSTANCE_ID=worker_1 uv run uvicorn design_netflix.transcoding_worker.app:app --port 8200 --no-access-log
-worker_2: SERVICE=transcoding_worker INSTANCE_ID=worker_2 uv run uvicorn design_netflix.transcoding_worker.app:app --port 8201 --no-access-log
-catalog: SERVICE=catalog_service INSTANCE_ID=1 uv run uvicorn design_netflix.catalog_service.app:app --port 8300 --no-access-log
-recommendation: SERVICE=recommendation_service INSTANCE_ID=1 uv run uvicorn design_netflix.recommendation_service.app:app --port 8400 --no-access-log
-edge_us_east: SERVICE=cdn_edge INSTANCE_ID=edge_us_east EDGE_REGION=us-east EDGE_ISP=comcast uv run uvicorn design_netflix.cdn_edge.app:app --port 8600 --no-access-log
-edge_us_west: SERVICE=cdn_edge INSTANCE_ID=edge_us_west EDGE_REGION=us-west EDGE_ISP=att uv run uvicorn design_netflix.cdn_edge.app:app --port 8601 --no-access-log
-origin: SERVICE=origin_storage INSTANCE_ID=1 uv run uvicorn design_netflix.origin_storage.app:app --port 8700 --no-access-log

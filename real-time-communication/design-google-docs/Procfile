@@ -1,5 +1,0 @@
-documents: INSTANCE_ID=1 .venv/bin/uvicorn design_google_docs.document_service.app:app --host 127.0.0.1 --port 8000 --log-level warning --no-access-log
-websocket_server_1: INSTANCE_ID=1 .venv/bin/uvicorn design_google_docs.websocket_server.app:app --host 127.0.0.1 --port 8101 --log-level warning --no-access-log
-websocket_server_2: INSTANCE_ID=2 .venv/bin/uvicorn design_google_docs.websocket_server.app:app --host 127.0.0.1 --port 8102 --log-level warning --no-access-log
-collaboration_service_1: INSTANCE_ID=1 SHARD=0 .venv/bin/uvicorn design_google_docs.collaboration_service.app:app --host 127.0.0.1 --port 8201 --log-level warning --no-access-log
-collaboration_service_2: INSTANCE_ID=2 SHARD=1 .venv/bin/uvicorn design_google_docs.collaboration_service.app:app --host 127.0.0.1 --port 8202 --log-level warning --no-access-log
