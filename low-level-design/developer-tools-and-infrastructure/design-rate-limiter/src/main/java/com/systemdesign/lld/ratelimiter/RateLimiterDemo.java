@@ -1,16 +1,39 @@
 package com.systemdesign.lld.ratelimiter;
 
-import com.systemdesign.lld.ratelimiter.service.RateLimiterService;
-import com.systemdesign.lld.ratelimiter.strategies.TokenBucketStrategy;
+public class RateLimiterDemo {
+    public static void main(String[] args) {
+        String userId = "user123";
 
-import java.time.Duration;
+        System.out.println("=== Fixed Window Demo ===");
+        runFixedWindowDemo(userId);
 
-public final class RateLimiterDemo {
-    public static void main(String[] args) throws Exception {
-        var service = new RateLimiterService(2, Duration.ofSeconds(1), () -> 0L);
-        service.tier("trial", new TokenBucketStrategy(1, Duration.ofSeconds(1)));
-        service.assign("Sam", "trial");
-        System.out.println("First call = " + service.request("Sam"));
-        System.out.println("Burst = " + service.request("Sam"));
+        System.out.println("\n=== Token Bucket Demo ===");
+        runTokenBucketDemo(userId);
+    }
+
+    private static void runFixedWindowDemo(String userId) {
+        int maxRequests = 5;
+        int windowSeconds = 10;
+
+        RateLimitingStrategy fixedWindowStrategy = new FixedWindowStrategy(maxRequests, windowSeconds);
+        RateLimiterService service = RateLimiterService.getInstance();
+        service.setRateLimitingStrategy(fixedWindowStrategy);
+
+        for (int i = 0; i < 10; i++) {
+            service.handleRequest(userId);
+        }
+    }
+
+    private static void runTokenBucketDemo(String userId) {
+        int capacity = 5;
+        int refillRate = 1;
+
+        RateLimitingStrategy tokenBucketStrategy = new TokenBucketStrategy(capacity, refillRate);
+        RateLimiterService service = RateLimiterService.getInstance();
+        service.setRateLimitingStrategy(tokenBucketStrategy);
+
+        for (int i = 0; i < 10; i++) {
+            service.handleRequest(userId);
+        }
     }
 }

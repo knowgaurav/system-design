@@ -1,29 +1,56 @@
-package com.systemdesign.lld.ratelimiter.strategies;
+package com.systemdesign.lld.ratelimiter;
 
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class TokenBucketStrategy implements RateLimitingStrategy {
-    private record Bucket(long time, double tokens) {}
-
-    private final Map<String, Bucket> data = new HashMap<>();
+class TokenBucketStrategy implements RateLimitingStrategy {
     private final int capacity;
-    private final double perNano;
+    private final int refillRatePerSecond;
+    private final Map<String, TokenBucket> userBuckets = new ConcurrentHashMap<>();
 
-    public TokenBucketStrategy(int capacity, Duration duration) {
-        if (capacity < 1 || !duration.isPositive()) {
-            throw new IllegalArgumentException();
-        }
+    public TokenBucketStrategy(int capacity, int refillRatePerSecond) {
         this.capacity = capacity;
-        perNano = (double) capacity / duration.toNanos();
+        this.refillRatePerSecond = refillRatePerSecond;
     }
 
-    public synchronized boolean allow(String key, long now) {
-        var b = data.getOrDefault(key, new Bucket(now, capacity));
-        double available = Math.min(capacity, b.tokens + Math.max(0, now - b.time) * perNano);
-        boolean accepted = available >= 1;
-        data.put(key, new Bucket(now, available - (accepted ? 1 : 0)));
-        return accepted;
+    @Override
+    public boolean allowRequest(String userId) {
+        long currentTime = System.currentTimeMillis();
+        userBuckets.putIfAbsent(userId, new TokenBucket(capacity, refillRatePerSecond, currentTime));
+        TokenBucket bucket = userBuckets.get(userId);
+
+        synchronized (bucket) {
+            bucket.refill(currentTime);
+            if (bucket.tokens > 0) {
+                bucket.tokens--;
+                return true;
+            } else {
+                return false;
+            }
+        }
+    }
+
+    private static class TokenBucket {
+        int tokens;
+        final int capacity;
+        final int refillRatePerSecond;
+        long lastRefillTimestamp;
+
+        public TokenBucket(int capacity, int refillRatePerSecond, long currentTimeMillis) {
+            this.capacity = capacity;
+            this.refillRatePerSecond = refillRatePerSecond;
+            this.tokens = capacity;
+            this.lastRefillTimestamp = currentTimeMillis;
+        }
+
+        public void refill(long currentTime) {
+            long elapsedTime = currentTime - lastRefillTimestamp;
+            int tokensToAdd = (int) ((elapsedTime / 1000.0) * refillRatePerSecond);
+
+            if (tokensToAdd > 0) {
+                tokens = Math.min(capacity, tokens + tokensToAdd);
+                lastRefillTimestamp = currentTime;
+            }
+        }
     }
 }

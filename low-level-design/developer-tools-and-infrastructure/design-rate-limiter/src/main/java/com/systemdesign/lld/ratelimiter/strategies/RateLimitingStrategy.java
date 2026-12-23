@@ -1,6 +1,5 @@
-package com.systemdesign.lld.ratelimiter.strategies;
+package com.systemdesign.lld.ratelimiter;
 
-@FunctionalInterface
-public interface RateLimitingStrategy {
-    boolean allow(String key, long now);
+interface RateLimitingStrategy {
+    boolean allowRequest(String userId);
 }

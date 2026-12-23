@@ -1,32 +1,51 @@
-package com.systemdesign.lld.ratelimiter.strategies;
+package com.systemdesign.lld.ratelimiter;
 
-import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class FixedWindowStrategy implements RateLimitingStrategy {
-    private record Window(long slot, int used) {}
+class FixedWindowStrategy implements RateLimitingStrategy {
+    private final int maxRequests;
+    private final long windowSizeInMillis;
+    private final Map<String, UserRequestInfo> userRequestMap = new ConcurrentHashMap<>();
 
-    private final Map<String, Window> data = new HashMap<>();
-    private final int max;
-    private final long nanos;
-
-    public FixedWindowStrategy(int max, Duration window) {
-        if (max <= 0 || !window.isPositive()) {
-            throw new IllegalArgumentException();
-        }
-        this.max = max;
-        nanos = window.toNanos();
+    public FixedWindowStrategy(int maxRequests, long windowSizeInSeconds) {
+        this.maxRequests = maxRequests;
+        this.windowSizeInMillis = windowSizeInSeconds * 1000;
     }
 
-    public synchronized boolean allow(String key, long now) {
-        long slot = Math.floorDiv(now, nanos);
-        var old = data.get(key);
-        int used = old == null || slot != old.slot ? 0 : old.used;
-        if (used >= max) {
-            return false;
+    @Override
+    public boolean allowRequest(String userId) {
+        long currentTime = System.currentTimeMillis();
+        userRequestMap.putIfAbsent(userId, new UserRequestInfo(currentTime));
+
+        UserRequestInfo requestInfo = userRequestMap.get(userId);
+
+        synchronized (requestInfo) {
+            if (currentTime - requestInfo.windowStart >= windowSizeInMillis) {
+                requestInfo.reset(currentTime);
+            }
+
+            if (requestInfo.requestCount < maxRequests) {
+                requestInfo.requestCount++;
+                return true;
+            } else {
+                return false;
+            }
         }
-        data.put(key, new Window(slot, used + 1));
-        return true;
+    }
+
+    private static class UserRequestInfo {
+        long windowStart;
+        int requestCount;
+
+        UserRequestInfo(long startTime) {
+            this.windowStart = startTime;
+            this.requestCount = 0;
+        }
+
+        void reset(long newStart) {
+            this.windowStart = newStart;
+            this.requestCount = 0;
+        }
     }
 }
