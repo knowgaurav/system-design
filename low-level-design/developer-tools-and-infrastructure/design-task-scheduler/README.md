@@ -4,7 +4,7 @@
 
 `Task` describes the work. `ScheduledTask` adds its next execution time, sequence and status. `TaskSchedulerService` coordinates workers. `SchedulingStrategy` decides whether another execution is due.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-task-scheduler#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -32,7 +32,7 @@ The one-time message and backup each have one deadline. The recurring message ge
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -162,7 +162,7 @@ design-task-scheduler/
     │   │   ├── PrintMessageTask.java             # Task · execute()
     │   │   └── Task.java                         # execute()
     │   ├── ScheduledTask.java                    # Task, schedule and next execution
-    │   ├── TaskSchedulerDemo.java                # Run the course scenarios
+    │   ├── TaskSchedulerDemo.java                # Run the demo scenarios
     │   └── TaskSchedulerService.java             # Queue and worker lifecycle
     └── test/java/com/systemdesign/lld/taskscheduler/
         └── TaskSchedulerTest.java                # One-time and recurring execution
@@ -187,11 +187,9 @@ design-task-scheduler/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-task-scheduler#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-task-scheduler#5-run-and-test)
-
 The solved demo starts ten workers and sleeps for six seconds despite printing ten seconds. The single-worker priority example belongs to the exercise.
 
-From this folder, run the local check for **one-time and recurring execution** and then the course demo with JDK 25.
+From this folder, run the local check for **one-time and recurring execution** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -231,8 +229,6 @@ Scheduler shut down.
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-task-scheduler#6-concurrency-and-thread-safety)
 
 The queue lock coordinates insertion and removal. Wake the waiting worker when an earlier deadline arrives. Do not hold the queue lock while running the task.
 
@@ -290,9 +286,7 @@ public String schedule(Task task, SchedulingStrategy strategy) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-task-scheduler#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Cron-Based and Calendar Schedules</summary>
