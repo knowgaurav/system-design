@@ -4,7 +4,7 @@
 
 `Directory` and `File` implement `FileSystemNode`. `FileSystem` owns navigation and tree updates. `Shell` parses input into `Command` objects, while `ListingStrategy` determines how to display a directory.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-in-memory-file-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Start at the root, create `/home/user`, then create `file1.txt` below it. Listin
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -194,7 +194,7 @@ design-in-memory-file-system/
     │   │   ├── IListingStrategy.java         # list()
     │   │   └── SimpleListingStrategy.java    # ListingStrategy · list()
     │   ├── FileSystem.java                   # createDirectory(), createFile()
-    │   ├── FileSystemDemo.java               # Run the course scenarios
+    │   ├── FileSystemDemo.java               # Run the demo scenarios
     │   └── Shell.java                        # executeCommand()
     └── test/java/com/systemdesign/lld/filesystem/
         └── FileSystemTest.java               # Directory lookup and file content
@@ -217,11 +217,9 @@ design-in-memory-file-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-in-memory-file-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-in-memory-file-system#5-run-and-test)
-
 The files `ICommand.java` and `IListingStrategy.java` declare `Command` and `ListingStrategy` respectively.
 
-From this folder, run the local check for **directory lookup and file content** and then the course demo with JDK 25.
+From this folder, run the local check for **directory lookup and file content** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -306,8 +304,6 @@ Error: '/nonexistent/path' is not a directory.
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-in-memory-file-system#6-concurrency-and-thread-safety)
-
 The directory map supports concurrent entry operations. Resolving a path and modifying its target spans several lookups. A removal can invalidate an earlier lookup.
 
 <details>
@@ -375,9 +371,7 @@ public void list(Directory dir) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-in-memory-file-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>File Permissions and Ownership</summary>
