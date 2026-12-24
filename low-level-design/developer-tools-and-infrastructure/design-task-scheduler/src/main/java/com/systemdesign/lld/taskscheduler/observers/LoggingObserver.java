@@ -1,10 +1,24 @@
-package com.systemdesign.lld.taskscheduler.observers;
+package com.systemdesign.lld.taskscheduler;
 
-import com.systemdesign.lld.taskscheduler.ScheduledTask;
-import com.systemdesign.lld.taskscheduler.enums.TaskStatus;
+class LoggingObserver implements TaskExecutionObserver {
+    @Override
+    public void onTaskStarted(ScheduledTask task) {
 
-public final class LoggingObserver implements TaskExecutionObserver {
-    public void onEvent(ScheduledTask job, TaskStatus status) {
-        System.out.println(job.key() + " " + status);
+        System.out.printf("[%s] Task '%s' started%n",
+            Thread.currentThread().getName(), task.getTask().getName());
+    }
+
+    @Override
+    public void onTaskCompleted(ScheduledTask task) {
+        System.out.printf("[%s] Task '%s' completed%n",
+            Thread.currentThread().getName(), task.getTask().getName());
+    }
+
+    @Override
+    public void onTaskFailed(ScheduledTask task, Exception exception) {
+
+        System.err.printf("[%s] Task '%s' failed: %s%n",
+            Thread.currentThread().getName(), task.getTask().getName(),
+            exception.getMessage());
     }
 }

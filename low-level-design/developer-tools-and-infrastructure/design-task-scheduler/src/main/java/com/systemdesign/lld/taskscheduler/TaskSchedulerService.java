@@ -1,125 +1,216 @@
 package com.systemdesign.lld.taskscheduler;
 
-import com.systemdesign.lld.taskscheduler.extensions.DurableQueue;
-import com.systemdesign.lld.taskscheduler.observers.TaskExecutionObserver;
-import com.systemdesign.lld.taskscheduler.strategies.SchedulingStrategy;
-import com.systemdesign.lld.taskscheduler.tasks.Task;
-
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.time.LocalDateTime;
+import java.util.Iterator;
+import java.util.List;
 import java.util.PriorityQueue;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
-/** A caller-driven scheduler. Deadlines are ordered by time, then submission order. */
-public final class TaskSchedulerService {
-    private record Job(long id, Instant due, Runnable action) {}
+class TaskSchedulerService {
 
-    private final PriorityQueue<Job> queue =
-            new PriorityQueue<>(Comparator.comparing(Job::due).thenComparingLong(Job::id));
-    private long sequence;
+    private static volatile TaskSchedulerService instance;
+    private static final Object instanceLock = new Object();
 
-    public synchronized long schedule(Instant due, Runnable task) {
-        queue.add(new Job(++sequence, Objects.requireNonNull(due), Objects.requireNonNull(task)));
-        return sequence;
+    private final PriorityQueue<ScheduledTask> taskQueue;
+    private final Object queueLock;
+    private final List<TaskExecutionObserver> observers;
+    private Thread[] workers;
+    private volatile boolean running;
+    private final AtomicLong sequenceCounter;
+
+    private TaskSchedulerService() {
+        this.taskQueue = new PriorityQueue<>();
+        this.queueLock = new Object();
+
+        this.observers = new CopyOnWriteArrayList<>();
+        this.running = false;
+        this.sequenceCounter = new AtomicLong(0);
     }
-
-    public synchronized boolean cancel(long id) {
-        return queue.removeIf(job -> job.id() == id);
-    }
-
-    public synchronized Optional<Instant> next() {
-        return Optional.ofNullable(queue.peek()).map(Job::due);
-    }
-
-    /**
-     * Claim a batch under lock, then execute user code outside it. New jobs wait for the next poll.
-     */
-    public Map<Long, RuntimeException> runDue(Instant now) {
-        var batch = new ArrayList<Job>();
-        synchronized (this) {
-            while (!queue.isEmpty() && !queue.element().due().isAfter(now)) {
-                batch.add(queue.remove());
-            }
-        }
-        Map<Long, RuntimeException> failures = new LinkedHashMap<>();
-        for (var job : batch) {
-            try {
-                job.action().run();
-            } catch (RuntimeException e) {
-                failures.put(job.id(), e);
-            }
-        }
-        return Map.copyOf(failures);
-    }
-
-    public synchronized int pending() {
-        return queue.size();
-    }
-
-    public ScheduledExecutorService start(
-            DurableQueue jobs, Clock clock, int workers, Duration interval) {
-        if (workers < 1 || interval.toMillis() < 1) {
-            throw new IllegalArgumentException();
-        }
-        var pool = Executors.newScheduledThreadPool(workers);
-        for (int i = 0; i < workers; i++) {
-            pool.scheduleWithFixedDelay(
-                    () -> jobs.runOne(clock.instant()),
-                    0,
-                    interval.toMillis(),
-                    TimeUnit.MILLISECONDS);
-        }
-        return pool;
-    }
-
-    private static final TaskSchedulerService INSTANCE = new TaskSchedulerService();
 
     public static TaskSchedulerService getInstance() {
-        return INSTANCE;
+
+        if (instance == null) {
+            synchronized (instanceLock) {
+
+                if (instance == null) {
+                    instance = new TaskSchedulerService();
+                }
+            }
+        }
+        return instance;
     }
 
-    private final DurableQueue jobs = new DurableQueue();
-    private ScheduledExecutorService workers;
-    private boolean closed;
+    public void initialize(int workerCount) {
+        if (workerCount <= 0) {
+            throw new IllegalArgumentException("Worker count must be positive");
+        }
+        if (running) {
+            throw new TaskSchedulerException("Scheduler is already running");
+        }
+
+        this.running = true;
+        this.workers = new Thread[workerCount];
+        for (int i = 0; i < workerCount; i++) {
+            workers[i] = new Thread(this::runWorker, "Scheduler-Worker-" + i);
+
+            workers[i].setDaemon(true);
+            workers[i].start();
+        }
+        System.out.printf("Started %d worker threads%n", workerCount);
+    }
+
+    public String schedule(Task task, SchedulingStrategy strategy) {
+        if (task == null || strategy == null) {
+            throw new IllegalArgumentException("Task and strategy must not be null");
+        }
+        if (!running) {
+            throw new TaskSchedulerException("Scheduler is not running");
+        }
+
+        ScheduledTask scheduledTask = new ScheduledTask(
+            task, strategy, sequenceCounter.getAndIncrement());
+
+        synchronized (queueLock) {
+            taskQueue.add(scheduledTask);
+
+            queueLock.notifyAll();
+        }
+        return scheduledTask.getId();
+    }
+
+    public boolean cancel(String taskId) {
+        synchronized (queueLock) {
+
+            Iterator<ScheduledTask> iterator = taskQueue.iterator();
+            while (iterator.hasNext()) {
+                ScheduledTask task = iterator.next();
+                if (task.getId().equals(taskId)) {
+                    task.setStatus(TaskStatus.CANCELLED);
+                    iterator.remove();
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     public void addObserver(TaskExecutionObserver observer) {
-        jobs.observe(Objects.requireNonNull(observer));
+
+        observers.add(observer);
     }
 
-    public synchronized void initialize(int count) {
-        if (closed || workers != null) {
-            throw new IllegalStateException("Workers already started or stopped");
+    public void shutdown() {
+        running = false;
+
+        synchronized (queueLock) {
+            queueLock.notifyAll();
         }
-        workers = start(jobs, Clock.systemUTC(), count, Duration.ofMillis(10));
-    }
 
-    public synchronized long submit(
-            String name,
-            Task task,
-            Instant due,
-            int priority,
-            int retries,
-            SchedulingStrategy recurrence) {
-        if (closed) {
-            throw new IllegalStateException("Stopped");
+        for (Thread worker : workers) {
+            if (worker != null) {
+                worker.interrupt();
+            }
         }
-        return jobs.submit(name, task, due, priority, retries, recurrence);
+        System.out.println("Scheduler shut down.");
     }
 
-    public synchronized void shutdown() {
-        closed = true;
-        jobs.shutdown();
-        if (workers != null) {
-            workers.shutdown();
+    private void runWorker() {
+        while (running) {
+            ScheduledTask task = null;
+
+            synchronized (queueLock) {
+                while (running) {
+
+                    if (taskQueue.isEmpty()) {
+                        try {
+
+                            queueLock.wait();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        continue;
+                    }
+
+                    ScheduledTask next = taskQueue.peek();
+                    long delayMs = Duration.between(LocalDateTime.now(),
+                        next.getNextExecutionTime()).toMillis();
+
+                    if (delayMs <= 0) {
+
+                        task = taskQueue.poll();
+                        break;
+                    } else {
+
+                        try {
+                            queueLock.wait(delayMs);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+
+                    }
+                }
+            }
+
+            if (task != null && task.getStatus() != TaskStatus.CANCELLED) {
+                executeTask(task);
+            }
+        }
+    }
+
+    private void executeTask(ScheduledTask scheduledTask) {
+        scheduledTask.setStatus(TaskStatus.RUNNING);
+        notifyObservers(scheduledTask, "started");
+
+        try {
+            scheduledTask.getTask().execute();
+            scheduledTask.setStatus(TaskStatus.COMPLETED);
+            notifyObservers(scheduledTask, "completed");
+        } catch (Exception e) {
+
+            scheduledTask.setStatus(TaskStatus.FAILED);
+            notifyObserversFailed(scheduledTask, e);
+        }
+
+        scheduledTask.updateForNextExecution();
+        if (scheduledTask.getNextExecutionTime() != null) {
+            scheduledTask.setStatus(TaskStatus.SCHEDULED);
+            synchronized (queueLock) {
+                taskQueue.add(scheduledTask);
+
+                queueLock.notifyAll();
+            }
+        }
+    }
+
+    private void notifyObservers(ScheduledTask task, String event) {
+        for (TaskExecutionObserver observer : observers) {
+            try {
+                if ("started".equals(event)) observer.onTaskStarted(task);
+                else if ("completed".equals(event)) observer.onTaskCompleted(task);
+            } catch (Exception e) {
+
+            }
+        }
+    }
+
+    private void notifyObserversFailed(ScheduledTask task, Exception exception) {
+        for (TaskExecutionObserver observer : observers) {
+            try {
+                observer.onTaskFailed(task, exception);
+            } catch (Exception e) {
+
+            }
+        }
+    }
+
+    public static void resetInstance() {
+        synchronized (instanceLock) {
+            instance = null;
         }
     }
 }

@@ -1,7 +1,20 @@
-package com.systemdesign.lld.taskscheduler.tasks;
+package com.systemdesign.lld.taskscheduler;
 
-public record PrintMessageTask(String description) implements Task {
-    public void run() {
-        System.out.println(description);
+import java.time.LocalTime;
+
+class PrintMessageTask implements Task {
+    private final String message;
+
+    public PrintMessageTask(String message) {
+        this.message = message;
+    }
+
+    @Override
+    public String getName() { return message; }
+
+    @Override
+    public void execute() {
+
+        System.out.printf("[%s] %s%n", LocalTime.now().withNano(0), message);
     }
 }

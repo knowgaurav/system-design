@@ -1,21 +1,26 @@
-package com.systemdesign.lld.taskscheduler.strategies;
+package com.systemdesign.lld.taskscheduler;
 
 import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
-public record RecurringSchedulingStrategy(Duration interval) implements SchedulingStrategy {
-    public RecurringSchedulingStrategy {
-        if (!interval.isPositive()) {
-            throw new IllegalArgumentException();
+class RecurringSchedulingStrategy implements SchedulingStrategy {
+    private final Duration interval;
+
+    public RecurringSchedulingStrategy(Duration interval) {
+
+        if (interval.isNegative() || interval.isZero()) {
+            throw new IllegalArgumentException("Interval must be positive");
         }
+        this.interval = interval;
     }
 
-    public Optional<Instant> next(Instant last) {
-        return Optional.of(last.plus(interval));
-    }
+    @Override
+    public Optional<LocalDateTime> getNextExecutionTime(LocalDateTime lastExecutionTime) {
 
-    public String encoded() {
-        return interval.toString();
+        LocalDateTime baseTime = (lastExecutionTime != null)
+            ? lastExecutionTime
+            : LocalDateTime.now();
+        return Optional.of(baseTime.plus(interval));
     }
 }

@@ -1,9 +1,11 @@
-package com.systemdesign.lld.taskscheduler.exceptions;
+package com.systemdesign.lld.taskscheduler;
 
-public final class TaskSchedulerException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
+class TaskSchedulerException extends RuntimeException {
     public TaskSchedulerException(String message) {
         super(message);
+    }
+
+    public TaskSchedulerException(String message, Throwable cause) {
+        super(message, cause);
     }
 }

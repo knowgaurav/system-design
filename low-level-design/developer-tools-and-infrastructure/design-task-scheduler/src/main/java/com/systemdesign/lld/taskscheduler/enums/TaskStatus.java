@@ -1,10 +1,9 @@
-package com.systemdesign.lld.taskscheduler.enums;
+package com.systemdesign.lld.taskscheduler;
 
-public enum TaskStatus {
-    PENDING,
+enum TaskStatus {
+    SCHEDULED,
     RUNNING,
     COMPLETED,
     FAILED,
-    RETRYING,
     CANCELLED
 }

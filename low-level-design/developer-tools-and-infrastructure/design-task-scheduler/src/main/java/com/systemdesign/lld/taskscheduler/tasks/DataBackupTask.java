@@ -1,21 +1,30 @@
-package com.systemdesign.lld.taskscheduler.tasks;
+package com.systemdesign.lld.taskscheduler;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.LocalTime;
 
-public record DataBackupTask(Path from, Path to) implements Task {
-    public String description() {
-        return "Backup " + from.getFileName();
+class DataBackupTask implements Task {
+    private final String source;
+    private final String destination;
+
+    public DataBackupTask(String source, String destination) {
+        this.source = source;
+        this.destination = destination;
     }
 
-    public void run() {
+    @Override
+    public String getName() { return "DataBackupTask"; }
+
+    @Override
+    public void execute() {
+        System.out.printf("[%s] Starting backup: %s -> %s%n",
+            LocalTime.now().withNano(0), source, destination);
         try {
-            Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
         }
+        System.out.printf("[%s] Backup completed: %s -> %s%n",
+            LocalTime.now().withNano(0), source, destination);
     }
 }

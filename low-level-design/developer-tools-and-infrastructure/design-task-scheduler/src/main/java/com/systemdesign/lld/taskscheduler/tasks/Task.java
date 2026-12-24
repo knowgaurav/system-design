@@ -1,5 +1,6 @@
-package com.systemdesign.lld.taskscheduler.tasks;
+package com.systemdesign.lld.taskscheduler;
 
-public interface Task extends Runnable {
-    String description();
+interface Task {
+    String getName();
+    void execute();
 }

@@ -1,41 +1,33 @@
 package com.systemdesign.lld.taskscheduler;
 
-import com.systemdesign.lld.taskscheduler.extensions.Cron;
-import com.systemdesign.lld.taskscheduler.extensions.DurableQueue;
-import com.systemdesign.lld.taskscheduler.observers.LoggingObserver;
-import com.systemdesign.lld.taskscheduler.strategies.OneTimeSchedulingStrategy;
-import com.systemdesign.lld.taskscheduler.tasks.PrintMessageTask;
+import java.time.Duration;
+import java.time.LocalDateTime;
 
-import java.time.Instant;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+public class TaskSchedulerDemo {
+    public static void main(String[] args) throws InterruptedException {
 
-public final class TaskSchedulerDemo {
-    public static void main(String[] args) throws Exception {
-        var queue = new DurableQueue();
-        queue.observe(new LoggingObserver());
-        queue.bind("report", new PrintMessageTask("Generating report"));
-        queue.add("report", Instant.EPOCH, 5, 2, new Cron("0 8 * * 1"));
-        queue.runOne(Instant.EPOCH);
-        System.out.println("Scheduled again = " + queue.size());
-        System.out.println(new Cron("0 8 * * 1").next(Instant.EPOCH));
-
-        var scheduler = TaskSchedulerService.getInstance();
-        var finished = new CountDownLatch(3);
+        TaskSchedulerService scheduler = TaskSchedulerService.getInstance();
         scheduler.addObserver(new LoggingObserver());
-        scheduler.addObserver((job, status) -> finished.countDown());
-        var once = new OneTimeSchedulingStrategy();
-        var due = Instant.EPOCH;
-        scheduler.submit("archive", new PrintMessageTask("Archiving reports"), due, 1, 0, once);
-        scheduler.submit("alert", new PrintMessageTask("Sending urgent alert"), due, 5, 0, once);
-        scheduler.submit("summary", new PrintMessageTask("Sending summary"), due, 1, 0, once);
-        scheduler.initialize(1);
-        try {
-            if (!finished.await(5, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("Worker timeout");
-            }
-        } finally {
-            scheduler.shutdown();
-        }
+
+        scheduler.initialize(10);
+
+        Task oneTimeTask = new PrintMessageTask("This is a one-time task.");
+        SchedulingStrategy oneTimeStrategy = new OneTimeSchedulingStrategy(LocalDateTime.now().plusSeconds(1));
+
+        Task recurringTask = new PrintMessageTask("This is a recurring task.");
+        SchedulingStrategy recurringStrategy = new RecurringSchedulingStrategy(Duration.ofSeconds(2));
+
+        Task backupTask = new DataBackupTask("/data/source", "/data/backup");
+        SchedulingStrategy longRunningRecurringStrategy = new OneTimeSchedulingStrategy(LocalDateTime.now().plusSeconds(3));
+
+        System.out.println("Scheduling tasks...");
+        scheduler.schedule(oneTimeTask, oneTimeStrategy);
+        scheduler.schedule(recurringTask, recurringStrategy);
+        scheduler.schedule(backupTask, longRunningRecurringStrategy);
+
+        System.out.println("Scheduler is running. Waiting for tasks to execute... (Demo will run for 10 seconds)");
+        Thread.sleep(6000);
+
+        scheduler.shutdown();
     }
 }

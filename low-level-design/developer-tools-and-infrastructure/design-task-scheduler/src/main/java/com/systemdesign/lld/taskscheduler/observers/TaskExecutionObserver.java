@@ -1,9 +1,7 @@
-package com.systemdesign.lld.taskscheduler.observers;
+package com.systemdesign.lld.taskscheduler;
 
-import com.systemdesign.lld.taskscheduler.ScheduledTask;
-import com.systemdesign.lld.taskscheduler.enums.TaskStatus;
-
-@FunctionalInterface
-public interface TaskExecutionObserver {
-    void onEvent(ScheduledTask job, TaskStatus status);
+interface TaskExecutionObserver {
+    void onTaskStarted(ScheduledTask task);
+    void onTaskCompleted(ScheduledTask task);
+    void onTaskFailed(ScheduledTask task, Exception exception);
 }
