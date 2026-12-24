@@ -1,9 +1,19 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class CatCommand implements Command {
+    private final FileSystem fs;
+    private final String path;
 
-public final class CatCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        return s.fs().read(s.path(a[1]));
+    public CatCommand(FileSystem fs, String path) {
+        this.fs = fs;
+        this.path = path;
+    }
+
+    @Override
+    public void execute() {
+        String content = fs.readFile(path);
+        if (content != null && !content.isEmpty()) {
+            System.out.println(content);
+        }
     }
 }

@@ -1,8 +1,5 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
-
-@FunctionalInterface
-public interface ICommand {
-    String execute(Shell shell, String[] args);
+interface Command {
+    void execute();
 }

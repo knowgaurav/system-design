@@ -1,9 +1,14 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class PwdCommand implements Command {
+    private final FileSystem fs;
 
-public final class PwdCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        return s.cwd();
+    public PwdCommand(FileSystem fs) {
+        this.fs = fs;
+    }
+
+    @Override
+    public void execute() {
+        System.out.println(fs.getWorkingDirectory());
     }
 }

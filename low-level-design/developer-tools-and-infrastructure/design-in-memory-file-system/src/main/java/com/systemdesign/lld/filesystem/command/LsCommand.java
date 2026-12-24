@@ -1,9 +1,22 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class LsCommand implements Command {
+    private final FileSystem fs;
+    private final String path;
+    private final ListingStrategy strategy;
 
-public final class LsCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        return s.fs().list(s.cwd()).toString();
+    public LsCommand(FileSystem fs, String path, ListingStrategy strategy) {
+        this.fs = fs;
+        this.path = path;
+        this.strategy = strategy;
+    }
+
+    @Override
+    public void execute() {
+        if (path == null) {
+            fs.listContents(strategy);
+        } else {
+            fs.listContents(path, strategy);
+        }
     }
 }

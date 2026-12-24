@@ -1,37 +1,25 @@
-package com.systemdesign.lld.filesystem.composite;
+package com.systemdesign.lld.filesystem;
 
-import java.util.List;
+import java.util.Collections;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class Directory extends FileSystemNode {
-    private final Map<String, FileSystemNode> entries = new TreeMap<>();
+class Directory extends FileSystemNode {
+    private final Map<String, FileSystemNode> children = new ConcurrentHashMap<>();
 
-    public Directory(String owner) {
-        super(owner);
+    public Directory(String name, Directory parent) {
+        super(name, parent);
     }
 
-    public FileSystemNode get(String name) {
-        return entries.get(name);
+    public void addChild(FileSystemNode node) {
+        children.put(node.getName(), node);
     }
 
-    public List<String> names() {
-        return List.copyOf(entries.keySet());
+    public Map<String, FileSystemNode> getChildren() {
+        return Collections.unmodifiableMap(children);
     }
 
-    public void put(String name, FileSystemNode node) {
-        if (entries.putIfAbsent(name, node) != null) {
-            throw new IllegalArgumentException("Name taken");
-        }
-    }
-
-    public FileSystemNode remove(String name) {
-        return entries.remove(name);
-    }
-
-    public boolean contains(Directory node) {
-        return this == node
-                || entries.values().stream()
-                        .anyMatch(n -> n instanceof Directory d && d.contains(node));
+    public FileSystemNode getChild(String name) {
+        return children.get(name);
     }
 }

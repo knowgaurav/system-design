@@ -1,17 +1,16 @@
-package com.systemdesign.lld.filesystem.composite;
+package com.systemdesign.lld.filesystem;
 
-public final class File extends FileSystemNode {
-    private final StringBuilder text = new StringBuilder();
+class File extends FileSystemNode {
+    private String content;
 
-    public File(String owner) {
-        super(owner);
+    public File(String name, Directory parent) {
+        super(name, parent);
+        this.content = "";
     }
 
-    public String text() {
-        return text.toString();
-    }
+    public String getContent() { return content; }
 
-    public void append(String data) {
-        text.append(data);
+    public void setContent(String content) {
+        this.content = content;
     }
 }

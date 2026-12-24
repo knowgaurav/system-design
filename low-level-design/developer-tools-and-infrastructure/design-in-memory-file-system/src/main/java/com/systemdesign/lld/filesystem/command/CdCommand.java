@@ -1,10 +1,14 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class CdCommand implements Command {
+    private final FileSystem fs;
+    private final String path;
 
-public final class CdCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        s.cd(s.path(a[1]));
-        return s.cwd();
+    public CdCommand(FileSystem fs, String path) {
+        this.fs = fs; this.path = path;
+    }
+
+    @Override public void execute() {
+        fs.changeDirectory(path);
     }
 }

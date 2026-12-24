@@ -1,9 +1,9 @@
-package com.systemdesign.lld.filesystem.strategy;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.composite.FileSystemNode;
-
-public final class SimpleListingStrategy implements IListingStrategy {
-    public String describe(String name, FileSystemNode node) {
-        return name;
+class SimpleListingStrategy implements ListingStrategy {
+    @Override
+    public void list(Directory directory) {
+        directory.getChildren().keySet().forEach(name -> System.out.print(name + "  "));
+        System.out.println();
     }
 }

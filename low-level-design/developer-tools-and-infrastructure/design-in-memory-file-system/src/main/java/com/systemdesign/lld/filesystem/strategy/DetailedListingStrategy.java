@@ -1,9 +1,11 @@
-package com.systemdesign.lld.filesystem.strategy;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.composite.FileSystemNode;
-
-public final class DetailedListingStrategy implements IListingStrategy {
-    public String describe(String name, FileSystemNode node) {
-        return node.getClass().getSimpleName() + " " + node.owner() + " " + name;
+class DetailedListingStrategy implements ListingStrategy {
+    @Override
+    public void list(Directory directory) {
+        for (FileSystemNode node : directory.getChildren().values()) {
+            char type = (node instanceof Directory) ? 'd' : 'f';
+            System.out.println(type + "\t" + node.getName() + "\t" + node.getCreatedTime());
+        }
     }
 }

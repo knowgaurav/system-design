@@ -1,63 +1,71 @@
 package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.command.CatCommand;
-import com.systemdesign.lld.filesystem.command.CdCommand;
-import com.systemdesign.lld.filesystem.command.EchoCommand;
-import com.systemdesign.lld.filesystem.command.ICommand;
-import com.systemdesign.lld.filesystem.command.LsCommand;
-import com.systemdesign.lld.filesystem.command.MkdirCommand;
-import com.systemdesign.lld.filesystem.command.PwdCommand;
-import com.systemdesign.lld.filesystem.command.TouchCommand;
+import java.util.Arrays;
 
-import java.util.Map;
-
-public final class Shell {
+class Shell {
     private final FileSystem fs;
-    private String cwd = "/";
-    private final Map<String, ICommand> commands =
-            Map.of(
-                    "cat",
-                    new CatCommand(),
-                    "cd",
-                    new CdCommand(),
-                    "echo",
-                    new EchoCommand(),
-                    "ls",
-                    new LsCommand(),
-                    "mkdir",
-                    new MkdirCommand(),
-                    "pwd",
-                    new PwdCommand(),
-                    "touch",
-                    new TouchCommand());
 
-    public Shell(FileSystem fs) {
-        this.fs = fs;
+    public Shell() {
+        this.fs = FileSystem.getInstance();
     }
 
-    public FileSystem fs() {
-        return fs;
-    }
+    public void executeCommand(String input) {
+        String[] parts = input.trim().split("\\s+");
+        String commandName = parts[0];
 
-    public String cwd() {
-        return cwd;
-    }
+        Command command;
 
-    public void cd(String path) {
-        fs.list(path);
-        cwd = path;
-    }
-
-    public String path(String name) {
-        return name.startsWith("/") ? name : (cwd.equals("/") ? "" : cwd) + "/" + name;
-    }
-
-    public String run(String input) {
-        String[] args = input.strip().split("\\s+", 3);
-        var command = commands.get(args[0]);
-        if (command == null) {
-            throw new IllegalArgumentException("Unknown command");
+        try {
+            command = switch (commandName) {
+                case "mkdir" -> new MkdirCommand(fs, parts[1]);
+                case "touch" -> new TouchCommand(fs, parts[1]);
+                case "cd" -> new CdCommand(fs, parts[1]);
+                case "ls" -> new LsCommand(fs, getPathArgumentForLs(parts), getListingStrategy(parts));
+                case "pwd" -> new PwdCommand(fs);
+                case "cat" -> new CatCommand(fs, parts[1]);
+                case "echo" -> new EchoCommand(fs, getEchoContent(input), getEchoFilePath(parts));
+                default -> () -> System.err.println("Error: Unknown command '" + commandName + "'.");
+            };
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println("Error: Missing argument for command '" + commandName + "'.");
+            command = () -> {};
         }
-        return command.execute(this, args);
+
+        command.execute();
+    }
+
+    private ListingStrategy getListingStrategy(String[] args) {
+        if (Arrays.asList(args).contains("-l")) {
+            return new DetailedListingStrategy();
+        }
+        return new SimpleListingStrategy();
+    }
+
+    private String getPathArgumentForLs(String[] parts) {
+
+        return Arrays.stream(parts)
+                .skip(1)
+                .filter(part -> !part.startsWith("-"))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String getEchoContent(String input) {
+
+        try {
+            return input.substring(input.indexOf("'") + 1, input.lastIndexOf("'"));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String getEchoFilePath(String[] parts) {
+
+        for (int i = 0; i < parts.length; i++) {
+            if (">".equals(parts[i]) && i + 1 < parts.length) {
+                return parts[i+1];
+            }
+        }
+        return "";
     }
 }

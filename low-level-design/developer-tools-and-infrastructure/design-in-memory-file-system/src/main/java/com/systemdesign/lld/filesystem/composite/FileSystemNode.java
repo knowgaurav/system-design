@@ -1,35 +1,31 @@
-package com.systemdesign.lld.filesystem.composite;
+package com.systemdesign.lld.filesystem;
 
-public abstract class FileSystemNode {
-    private final String owner;
-    private boolean read = true, write;
+import java.time.Instant;
 
-    protected FileSystemNode(String owner) {
-        if (owner.isBlank()) {
-            throw new IllegalArgumentException();
+abstract class FileSystemNode {
+    protected String name;
+    protected Directory parent;
+    protected Instant createdTime;
+
+    public FileSystemNode(String name, Directory parent) {
+        this.name = name;
+        this.parent = parent;
+        this.createdTime = Instant.now();
+    }
+
+    public String getPath() {
+        if (parent == null) {
+            return name;
         }
-        this.owner = owner;
-    }
 
-    public String owner() {
-        return owner;
-    }
-
-    public void permissions(String user, boolean r, boolean w) {
-        if (!owner.equals(user) && !"root".equals(user)) {
-            throw new IllegalArgumentException("Not owner");
+        if (parent.getParent() == null) {
+            return parent.getPath() + name;
         }
-        read = r;
-        write = w;
+        return parent.getPath() + "/" + name;
     }
 
-    public boolean allowed(String user, boolean change) {
-        return "root".equals(user) || owner.equals(user) || (change ? write : read);
-    }
-
-    public void require(String user, boolean change) {
-        if (!allowed(user, change)) {
-            throw new IllegalArgumentException("Permission denied");
-        }
-    }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Directory getParent() { return parent; }
+    public Instant getCreatedTime() { return createdTime; }
 }

@@ -1,10 +1,19 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class EchoCommand implements Command {
+    private final FileSystem fs;
+    private final String content;
+    private final String filePath;
 
-public final class EchoCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        s.fs().append(s.path(a[1]), a[2]);
-        return "";
+    public EchoCommand(FileSystem fs, String content, String filePath) {
+        this.fs = fs;
+        this.content = content;
+        this.filePath = filePath;
+    }
+
+    @Override
+    public void execute() {
+
+        fs.writeToFile(filePath, content);
     }
 }

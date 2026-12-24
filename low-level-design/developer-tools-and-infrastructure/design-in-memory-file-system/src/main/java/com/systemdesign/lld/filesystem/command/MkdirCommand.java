@@ -1,10 +1,14 @@
-package com.systemdesign.lld.filesystem.command;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.Shell;
+class MkdirCommand implements Command {
+    private final FileSystem fs;
+    private final String path;
 
-public final class MkdirCommand implements ICommand {
-    public String execute(Shell s, String[] a) {
-        s.fs().mkdirs(s.path(a[1]));
-        return "";
+    public MkdirCommand(FileSystem fs, String path) {
+        this.fs = fs;
+        this.path = path;
     }
+
+    @Override
+    public void execute() { fs.createDirectory(path); }
 }

@@ -1,8 +1,5 @@
-package com.systemdesign.lld.filesystem.strategy;
+package com.systemdesign.lld.filesystem;
 
-import com.systemdesign.lld.filesystem.composite.FileSystemNode;
-
-@FunctionalInterface
-public interface IListingStrategy {
-    String describe(String name, FileSystemNode node);
+interface ListingStrategy {
+    void list(Directory directory);
 }

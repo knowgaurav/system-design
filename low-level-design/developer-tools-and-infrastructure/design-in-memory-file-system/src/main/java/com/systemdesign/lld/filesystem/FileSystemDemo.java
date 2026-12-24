@@ -1,15 +1,38 @@
 package com.systemdesign.lld.filesystem;
 
-import java.util.regex.Pattern;
+public class FileSystemDemo {
+    public static void main(String[] args) {
+        Shell shell = new Shell();
+        String[] commands = {
+                "pwd",
+                "mkdir /home",
+                "mkdir /home/user",
+                "touch /home/user/file1.txt",
+                "ls -l /home",
+                "cd /home/user",
+                "pwd",
+                "ls",
+                "echo 'Hello World!' > file1.txt",
+                "cat file1.txt",
+                "echo 'Overwriting content' > file1.txt",
+                "cat file1.txt",
+                "mkdir documents",
+                "cd documents",
+                "pwd",
+                "touch report.docx",
+                "ls",
+                "cd ..",
+                "pwd",
+                "ls -l",
+                "cd /",
+                "pwd",
+                "ls -l",
+                "cd /nonexistent/path"
+        };
 
-public final class FileSystemDemo {
-    public static void main(String[] args) throws Exception {
-        var fs = new FileSystem();
-        var shell = new Shell(fs);
-        shell.run("mkdir docs");
-        shell.run("cd docs");
-        shell.run("echo notes hello world");
-        System.out.println(shell.run("cat notes"));
-        System.out.println(fs.find("/", "root", Pattern.compile("no.*")));
+        for (String command : commands) {
+            System.out.println("\n$ " + command);
+            shell.executeCommand(command);
+        }
     }
 }
