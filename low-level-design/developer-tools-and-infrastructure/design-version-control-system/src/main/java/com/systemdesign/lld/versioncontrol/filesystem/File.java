@@ -1,9 +1,28 @@
-package com.systemdesign.lld.versioncontrol.filesystem;
+package com.systemdesign.lld.versioncontrol;
 
-import java.util.Map;
+class File extends FileSystemNode {
+    private String content;
 
-public record File(String name, String content) implements FileSystemNode {
-    public Map<String, String> snapshot() {
-        return Map.of(name, content);
+    public File(String name, String content) {
+        super(name);
+        this.content = content;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    @Override
+    public FileSystemNode clone() {
+        return new File(this.name, this.content);
+    }
+
+    @Override
+    public void print(String indent) {
+        System.out.println(indent + "- " + name + " (File)");
     }
 }

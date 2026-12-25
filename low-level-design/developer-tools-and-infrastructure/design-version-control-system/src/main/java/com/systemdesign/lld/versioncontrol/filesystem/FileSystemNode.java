@@ -1,12 +1,17 @@
-package com.systemdesign.lld.versioncontrol.filesystem;
+package com.systemdesign.lld.versioncontrol;
 
-import java.util.Map;
+abstract class FileSystemNode {
+    protected String name;
 
-@FunctionalInterface
-public interface FileSystemNode {
-    String name();
-
-    default Map<String, String> snapshot() {
-        return Map.of();
+    public FileSystemNode(String name) {
+        this.name = name;
     }
+
+    public String getName() {
+        return name;
+    }
+
+    public abstract FileSystemNode clone();
+
+    public abstract void print(String indent);
 }

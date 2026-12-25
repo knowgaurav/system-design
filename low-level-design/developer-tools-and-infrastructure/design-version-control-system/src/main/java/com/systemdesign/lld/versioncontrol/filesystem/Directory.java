@@ -1,25 +1,41 @@
-package com.systemdesign.lld.versioncontrol.filesystem;
+package com.systemdesign.lld.versioncontrol;
 
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-public record Directory(String name, List<FileSystemNode> children) implements FileSystemNode {
-    public Directory {
-        children = List.copyOf(children);
+class Directory extends FileSystemNode {
+    private Map<String, FileSystemNode> children = new TreeMap<>();
+
+    public Directory(String name) {
+        super(name);
     }
 
-    public Map<String, String> snapshot() {
-        var tree = new TreeMap<String, String>();
-        for (var child : children) {
-            child.snapshot()
-                    .forEach(
-                            (file, contents) -> {
-                                if (tree.putIfAbsent(name + "/" + file, contents) != null) {
-                                    throw new IllegalArgumentException("Duplicate path");
-                                }
-                            });
+    public void addChild(FileSystemNode node) {
+        children.put(node.getName(), node);
+    }
+
+    public FileSystemNode getChild(String name) {
+        return children.get(name);
+    }
+
+    public Map<String, FileSystemNode> getChildren() {
+        return children;
+    }
+
+    @Override
+    public FileSystemNode clone() {
+        Directory newDir = new Directory(this.name);
+        for (FileSystemNode child : this.children.values()) {
+            newDir.addChild(child.clone());
         }
-        return Map.copyOf(tree);
+        return newDir;
+    }
+
+    @Override
+    public void print(String indent) {
+        System.out.println(indent + "+ " + name + " (Directory)");
+        for (FileSystemNode child : children.values()) {
+            child.print(indent + "  ");
+        }
     }
 }

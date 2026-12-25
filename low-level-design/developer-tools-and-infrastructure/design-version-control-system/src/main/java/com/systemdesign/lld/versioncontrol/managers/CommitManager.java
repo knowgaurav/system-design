@@ -1,21 +1,35 @@
-package com.systemdesign.lld.versioncontrol.managers;
+package com.systemdesign.lld.versioncontrol;
 
-import com.systemdesign.lld.versioncontrol.VersionControlSystem;
-import com.systemdesign.lld.versioncontrol.entities.Commit;
-import com.systemdesign.lld.versioncontrol.extensions.Change;
-import com.systemdesign.lld.versioncontrol.filesystem.FileSystemNode;
+import java.util.HashMap;
+import java.util.Map;
 
-import java.util.List;
+class CommitManager {
+    private final Map<String, Commit> commits = new HashMap<>();
 
-public record CommitManager(VersionControlSystem repository) {
-    public Commit save(FileSystemNode tree, String message) {
-        synchronized (repository) {
-            tree.snapshot().forEach(repository::write);
-            return repository.commit(message);
-        }
+    public Commit createCommit(String author, String message, Commit parent, Directory rootSnapshot) {
+        Commit newCommit = new Commit(author, message, parent, rootSnapshot);
+        commits.put(newCommit.getId(), newCommit);
+        return newCommit;
     }
 
-    public List<Change> diff(Commit a, Commit b) {
-        return repository.changes(a.id(), b.id());
+    public Commit getCommit(String commitId) {
+        return commits.get(commitId);
+    }
+
+    public void printHistory(Commit headCommit) {
+        if (headCommit == null) {
+            System.out.println("No commits in history.");
+            return;
+        }
+
+        Commit current = headCommit;
+        while (current != null) {
+            System.out.println("Commit: " + current.getId());
+            System.out.println("Author: " + current.getAuthor());
+            System.out.println("Date: " + current.getTimestamp());
+            System.out.println("Message: " + current.getMessage());
+            System.out.println("--------------------");
+            current = current.getParent();
+        }
     }
 }
