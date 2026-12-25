@@ -4,7 +4,7 @@
 
 `LRUCache` keeps one node per key. The map finds that node directly. The list places the most recently used node after `head` and the next eviction candidate before `tail`.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster lesson](https://algomaster.io/learn/low-level-design/design-lru-cache)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -80,7 +80,7 @@ design-lru-cache/
     ├── main/java/com/systemdesign/lld/lrucache/
     │   ├── DoublyLinkedList.java  # Sentinels and recency order
     │   ├── LRUCache.java          # Key lookup, promotion and eviction
-    │   ├── LRUCacheDemo.java      # Run the course scenarios
+    │   ├── LRUCacheDemo.java      # Run the demo scenarios
     │   └── Node.java              # Key, value and neighbor links
     └── test/java/com/systemdesign/lld/lrucache/
         └── LruCacheTest.java      # Read promotion, overwrite and eviction
@@ -100,11 +100,9 @@ design-lru-cache/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-lru-cache#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-lru-cache#5-run-and-test)
-
 The public cache operations are `get` and `put`. The list’s `remove` method is an internal step in promotion.
 
-From this folder, run the local check for **read promotion, overwrite and eviction** and then the course demo with JDK 25.
+From this folder, run the local check for **read promotion, overwrite and eviction** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -159,8 +157,6 @@ Passed — Read promotion, overwrite and eviction
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-lru-cache#6-concurrency-and-thread-safety)
-
 Both public operations take the cache instance monitor. A hit rewires links, so even two readers can conflict. Striping increases throughput at the cost of a separate recency order in each stripe.
 
 <details>
@@ -214,9 +210,7 @@ public class StripedLRUCache<K, V> {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-lru-cache#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Per-Entry TTL Expiry</summary>
