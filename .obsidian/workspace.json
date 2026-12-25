@@ -11,10 +11,17 @@
             "id": "41024b1793f4a777",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "README.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "README"
             }
           }
         ]
@@ -95,6 +102,7 @@
             "state": {
               "type": "backlink",
               "state": {
+                "file": "README.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -113,6 +121,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
+                "file": "README.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -155,6 +164,7 @@
             "state": {
               "type": "outline",
               "state": {
+                "file": "README.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -184,40 +194,41 @@
   },
   "active": "41024b1793f4a777",
   "lastOpenFiles": [
-    "high-level-design/extras/design-calendar-system/diagram-calendar-system.excalidraw",
-    "high-level-design/README.md",
-    "high-level-design/social-media-systems/design-instagram/diagram-instagram.excalidraw",
-    "high-level-design/extras/design-chess/diagram-chess.excalidraw",
-    "high-level-design/extras/design-chess/notes-chess.md",
-    "high-level-design/extras/design-chess",
-    "high-level-design/extras/design-calendar-system/notes-calendar-system.md",
-    "high-level-design/extras/design-calendar-system",
-    "high-level-design/extras/design-cicd-pipeline/diagram-cicd-pipeline.excalidraw",
-    "high-level-design/extras/design-cicd-pipeline/notes-cicd-pipeline.md",
-    "high-level-design/extras/design-cicd-pipeline",
-    "high-level-design/extras/design-likes-counting-system/diagram-likes-counting-system.excalidraw",
-    "high-level-design/extras/design-likes-counting-system/notes-likes-counting-system.md",
-    "high-level-design/extras/design-likes-counting-system",
-    "high-level-design/extras/design-locking-service/diagram-locking-service.excalidraw",
-    "high-level-design/extras/design-locking-service/notes-locking-service.md",
-    "high-level-design/extras/design-time-series-database/notes-time-series-database.md",
-    "high-level-design/extras/design-cdn/notes-cdn.md",
-    "high-level-design/extras/design-key-value-store/notes-key-value-store.md",
-    "high-level-design/extras/design-load-balancer/notes-load-balancer.md",
-    "high-level-design/extras/design-digital-wallet/notes-digital-wallet.md",
-    "high-level-design/extras/design-shopify/notes-shopify.md",
-    "high-level-design/extras/design-news-aggregator/notes-news-aggregator.md",
-    "high-level-design/extras/design-twitch/notes-twitch.md",
-    "high-level-design/extras/design-email-service/notes-email-service.md",
-    "high-level-design/extras/design-spotify/notes-spotify.md",
-    "high-level-design/extras/design-reddit/notes-reddit.md",
-    "high-level-design/extras/design-tiktok/notes-tiktok.md",
-    "high-level-design/extras/design-zoom/notes-zoom.md",
-    "high-level-design/extras/design-slack/notes-slack.md",
-    "high-level-design/extras/design-pastebin/notes-pastebin.md",
-    "high-level-design/asynchronous-processing/design-monitoring-and-alerting-system/notes-monitoring-and-alerting-system.md",
-    "high-level-design/asynchronous-processing/design-job-scheduler/notes-job-scheduler.md",
-    "high-level-design/asynchronous-processing/design-notification-service/notes-notification-service.md",
-    "high-level-design/asynchronous-processing/design-leetcode/notes-leetcode.md"
+    "concurrency/multi-threaded-algorithms/concurrent-bfs-dfs-graph-traversal/diagram-concurrent-bfs-dfs-graph-traversal.excalidraw",
+    "concurrency/synchronization-problems/unisex-bathroom/diagram-unisex-bathroom.excalidraw",
+    "concurrency/concurrency-design-problems/design-deferred-callback-executor/diagram-deferred-callback-executor.excalidraw",
+    "low-level-design/management-systems/design-parking-lot/diagram-parking-lot.excalidraw",
+    "concurrency/concurrency-design-problems/traffic-light-controlled-intersection/diagram-traffic-light-controlled-intersection.excalidraw",
+    "concurrency/concurrency-design-problems/design-ticket-booking-system/diagram-ticket-booking-system.excalidraw",
+    "concurrency/concurrency-design-problems/design-thread-safe-rate-limiter/diagram-thread-safe-rate-limiter.excalidraw",
+    "concurrency/concurrency-design-problems/design-thread-safe-connection-pool/diagram-thread-safe-connection-pool.excalidraw",
+    "concurrency/concurrency-design-problems/design-thread-safe-cache-with-ttl/diagram-thread-safe-cache-with-ttl.excalidraw",
+    "concurrency/concurrency-design-problems/design-task-scheduler-with-dependencies/diagram-task-scheduler-with-dependencies.excalidraw",
+    "concurrency/concurrency-design-problems/design-multithreaded-web-crawler/diagram-multithreaded-web-crawler.excalidraw",
+    "concurrency/synchronization-problems/readers-writers-problem/README.md",
+    "concurrency/synchronization-problems/unisex-bathroom/README.md",
+    "concurrency/synchronization-problems/sleeping-barber/README.md",
+    "concurrency/synchronization-problems/print-in-order/README.md",
+    "concurrency/synchronization-problems/santa-claus-problem/README.md",
+    "concurrency/synchronization-problems/print-zero-even-odd/README.md",
+    "concurrency/synchronization-problems/dining-philosophers/README.md",
+    "concurrency/synchronization-problems/fizz-buzz-multithreaded/README.md",
+    "concurrency/synchronization-problems/print-foobar-alternately/README.md",
+    "concurrency/synchronization-problems/building-h2o/README.md",
+    "concurrency/synchronization-problems/cigarette-smokers/README.md",
+    "concurrency/synchronization-problems/bounded-buffer/README.md",
+    "concurrency/multi-threaded-algorithms/multi-threaded-word-frequency-counter/README.md",
+    "concurrency/multi-threaded-algorithms/multi-threaded-merge-sort/README.md",
+    "concurrency/multi-threaded-algorithms/design-parallel-array-mapper/README.md",
+    "concurrency/multi-threaded-algorithms/concurrent-bfs-dfs-graph-traversal/README.md",
+    "concurrency/concurrent-data-structures/design-concurrent-bloom-filter/README.md",
+    "concurrency/concurrent-data-structures/design-concurrent-hashmap/README.md",
+    "concurrency/concurrent-data-structures/design-thread-safe-trie/README.md",
+    "concurrency/concurrent-data-structures/design-thread-safe-blocking-queue/README.md",
+    "concurrency/concurrent-data-structures/design-concurrent-priority-queue/README.md",
+    "concurrency/concurrent-data-structures/design-lock-free-queue/README.md",
+    "concurrency/concurrency-design-problems/traffic-light-controlled-intersection/README.md",
+    "concurrency/concurrency-design-problems/design-thread-safe-rate-limiter/README.md",
+    "concurrency/concurrency-design-problems/design-ticket-booking-system/README.md"
   ]
 }
