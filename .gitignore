@@ -53,3 +53,4 @@ logs/
 *.sqlite3
 
 AGENTS.md
+.obsidian/workspace.json
