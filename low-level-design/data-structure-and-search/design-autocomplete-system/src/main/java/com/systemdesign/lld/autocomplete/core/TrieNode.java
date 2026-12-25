@@ -1,35 +1,30 @@
-package com.systemdesign.lld.autocomplete.core;
+package com.systemdesign.lld.autocomplete;
 
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Single node in the prefix tree.
- * Uses a {@link HashMap} for children to support arbitrary characters (including spaces and Unicode)
- * without allocating a fixed-size alphabet array at every node.
- */
-public class TrieNode {
+class TrieNode {
     private final Map<Character, TrieNode> children = new HashMap<>();
-    private boolean endOfWord;
+    private boolean isEndOfWord;
     private int frequency;
 
-    public Map<Character, TrieNode> getChildren() {
+    Map<Character, TrieNode> getChildren() {
         return children;
     }
 
-    public boolean isEndOfWord() {
-        return endOfWord;
+    boolean isEndOfWord() {
+        return isEndOfWord;
     }
 
-    public void setEndOfWord(boolean endOfWord) {
-        this.endOfWord = endOfWord;
+    void setEndOfWord(boolean endOfWord) {
+        isEndOfWord = endOfWord;
     }
 
-    public int getFrequency() {
+    int getFrequency() {
         return frequency;
     }
 
-    public void incrementFrequency() {
-        frequency++;
+    void incrementFrequency() {
+        this.frequency++;
     }
 }

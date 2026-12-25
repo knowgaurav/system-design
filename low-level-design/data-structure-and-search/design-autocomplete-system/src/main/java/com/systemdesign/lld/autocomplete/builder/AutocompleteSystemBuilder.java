@@ -1,30 +1,16 @@
-package com.systemdesign.lld.autocomplete.builder;
+package com.systemdesign.lld.autocomplete;
 
-import com.systemdesign.lld.autocomplete.AutocompleteSystem;
-import com.systemdesign.lld.autocomplete.strategy.FrequencyBasedRanking;
-import com.systemdesign.lld.autocomplete.strategy.RankingStrategy;
-import java.util.Objects;
-
-/**
- * Fluent builder for {@link AutocompleteSystem} with sensible defaults
- * ({@link FrequencyBasedRanking} and a top-10 suggestion limit).
- */
-public class AutocompleteSystemBuilder {
-    private static final int DEFAULT_MAX_SUGGESTIONS = 10;
-
+class AutocompleteSystemBuilder {
     private RankingStrategy rankingStrategy = new FrequencyBasedRanking();
-    private int maxSuggestions = DEFAULT_MAX_SUGGESTIONS;
+    private int maxSuggestions = 10;
 
-    public AutocompleteSystemBuilder withRankingStrategy(RankingStrategy rankingStrategy) {
-        this.rankingStrategy = Objects.requireNonNull(rankingStrategy, "rankingStrategy must not be null");
+    public AutocompleteSystemBuilder withRankingStrategy(RankingStrategy strategy) {
+        this.rankingStrategy = strategy;
         return this;
     }
 
-    public AutocompleteSystemBuilder withMaxSuggestions(int maxSuggestions) {
-        if (maxSuggestions < 1) {
-            throw new IllegalArgumentException("maxSuggestions must be at least 1");
-        }
-        this.maxSuggestions = maxSuggestions;
+    public AutocompleteSystemBuilder withMaxSuggestions(int max) {
+        this.maxSuggestions = max;
         return this;
     }
 

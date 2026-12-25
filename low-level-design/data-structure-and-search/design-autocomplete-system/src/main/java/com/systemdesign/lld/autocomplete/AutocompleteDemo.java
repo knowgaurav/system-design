@@ -1,50 +1,39 @@
 package com.systemdesign.lld.autocomplete;
 
-import com.systemdesign.lld.autocomplete.builder.AutocompleteSystemBuilder;
-import com.systemdesign.lld.autocomplete.strategy.AlphabeticalRanking;
-import com.systemdesign.lld.autocomplete.strategy.FrequencyBasedRanking;
 import java.util.List;
 
-/**
- * Runnable walkthrough showcasing frequency-based ranking, alphabetical ranking,
- * case-insensitive lookups, and runtime insertions.
- */
 public class AutocompleteDemo {
-    private static final List<String> SEARCH_HISTORY = List.of(
-            "canada", "canada", "Canada", "CANADA",
-            "car", "car", "car",
-            "candy", "candy",
-            "cat", "cart", "cartoon",
-            "dog", "door");
-
     public static void main(String[] args) {
-        AutocompleteSystem frequencySystem = new AutocompleteSystemBuilder()
-                .withRankingStrategy(new FrequencyBasedRanking())
+        System.out.println("----------- SCENARIO 1: Frequency-based Ranking -----------");
+
+        AutocompleteSystem systemByFrequency = new AutocompleteSystemBuilder()
                 .withMaxSuggestions(5)
+                .withRankingStrategy(new FrequencyBasedRanking())
                 .build();
-        frequencySystem.addWords(SEARCH_HISTORY);
 
-        System.out.println("=== Frequency-based ranking, top 5 ===");
-        printSuggestions(frequencySystem, "ca");
-        printSuggestions(frequencySystem, "CAR");
-        printSuggestions(frequencySystem, "xyz");
+        List<String> dictionary = List.of(
+                "car", "cat", "cart", "cartoon", "canada", "candy",
+                "car", "canada", "canada", "car", "canada", "canopy", "captain"
+        );
+        systemByFrequency.addWords(dictionary);
 
-        AutocompleteSystem alphabeticalSystem = new AutocompleteSystemBuilder()
+        String prefix1 = "ca";
+        List<String> suggestions1 = systemByFrequency.getSuggestions(prefix1);
+        System.out.println("Suggestions for '" + prefix1 + "': " + suggestions1);
+
+        String prefix2 = "car";
+        List<String> suggestions2 = systemByFrequency.getSuggestions(prefix2);
+        System.out.println("Suggestions for '" + prefix2 + "': " + suggestions2);
+
+        System.out.println("\n----------- SCENARIO 2: Alphabetical Ranking -----------");
+
+        AutocompleteSystem systemAlphabetical = new AutocompleteSystemBuilder()
                 .withRankingStrategy(new AlphabeticalRanking())
-                .withMaxSuggestions(3)
                 .build();
-        alphabeticalSystem.addWords(SEARCH_HISTORY);
 
-        System.out.println("=== Alphabetical ranking, top 3 ===");
-        printSuggestions(alphabeticalSystem, "ca");
-        printSuggestions(alphabeticalSystem, "do");
+        systemAlphabetical.addWords(dictionary);
 
-        System.out.println("=== Adding words at runtime ===");
-        alphabeticalSystem.addWord("cab");
-        printSuggestions(alphabeticalSystem, "ca");
-    }
-
-    private static void printSuggestions(AutocompleteSystem system, String prefix) {
-        System.out.printf("%-5s -> %s%n", prefix, system.getSuggestions(prefix));
+        List<String> suggestions3 = systemAlphabetical.getSuggestions(prefix1);
+        System.out.println("Suggestions for '" + prefix1 + "' (alphabetical): " + suggestions3);
     }
 }

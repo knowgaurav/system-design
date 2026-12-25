@@ -1,144 +1,109 @@
 # Design Autocomplete System
 
-> **Track:** Low-Level Design · **Stack:** Java 25 · **Key Concepts:** `Trie`, `Strategy Pattern`, `Builder Pattern`, `ReentrantReadWriteLock`, `Fuzzy Search (Levenshtein)`, `Sharding + Prefix Cache`
+> **Track** Low-Level Design · **Stack** Java 25 · **Key Concepts** `Trie`, `Depth-first search`, `Strategy`, `Builder`
 
-An extensible, interview-ready **Autocomplete (Typeahead) System** in Java 25 built on a prefix `Trie` with pluggable ranking strategies (frequency, alphabetical, personalized, recency-decayed), read-write concurrency, typo-tolerant fuzzy search, and first-letter sharding with selective prefix cache invalidation.
+`AutocompleteSystem` lowercases each word and increments the frequency at its terminal trie node. For a prefix it collects all matching words, asks a `RankingStrategy` to sort them and takes the first `maxSuggestions` results.
 
-← [Back to Low-Level Design](../../README.md)
+← [Back to Low-Level Design](../../README.md) · [AlgoMaster lesson](https://algomaster.io/learn/low-level-design/design-search-autocomplete)
+
+[Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
+
+---
+
+## Interview Revision
+
+**Walkthrough**  Insert “car”, “cart” and “CART”. For “ca”, frequency ranking yields “cart” then “car”. Alphabetical ranking reverses them. The terminal node for “car” still has a child.
+
+**Trace the demo** · [AutocompleteDemo](./src/main/java/com/systemdesign/lld/autocomplete/AutocompleteDemo.java)
+
+For `ca`, the frequency example stops at five results. The alphabetical example returns eight. Both the ranking policy and the result limit matter when comparing these lists.
+
+### Interview Questions & Trade-offs
+
+| Question | What to explain |
+|---|---|
+| **How do repeats and ties work?** | A repeated word increments one counter. Frequency ranking compares weights in descending order, then words alphabetically. |
+| **What if the prefix is missing or empty?** | A missing edge returns an empty result. An empty prefix starts collection at the root. |
+| **Where is the result limit applied?** | After sorting. A limit of five still visits every matching node. The builder defaults to ten suggestions and frequency ranking. |
+| **Why separate ranking from collection?** | The trie finds candidates independently of their order. Switching comparators leaves the index intact. |
+| **Where does the search spend time?** | A short prefix can select most of the dictionary. The top-K cache follow-up trades faster reads for extra work when frequencies change. |
 
 ---
 
 ## Design Overview
 
+The diagram summarizes the main Java types. Follow-up variants appear under [Extensions](#extensions).
+
 ```mermaid
 classDiagram
-    class TrieNode {
-        -Map~Character, TrieNode~ children
-        -boolean endOfWord
-        -int frequency
-        +incrementFrequency() void
+    class AutocompleteSystemBuilder {
+        -RankingStrategy rankingStrategy
+        -int maxSuggestions
+        +withRankingStrategy(RankingStrategy strategy) AutocompleteSystemBuilder
+        +withMaxSuggestions(int max) AutocompleteSystemBuilder
+        +build() AutocompleteSystem
     }
-
-    class Trie {
-        -TrieNode root
-        +insert(String word) void
-        +searchPrefix(String prefix) TrieNode
-        +collectSuggestions(TrieNode startNode, String prefix) List~Suggestion~
-    }
-
-    class Suggestion {
-        -String word
-        -int weight
-    }
-
-    class RankingStrategy {
-        <<interface>>
-        +rank(List~Suggestion~ suggestions) List~Suggestion~
-    }
-
-    class FrequencyBasedRanking
-    class AlphabeticalRanking
-    class PersonalizedRanking {
-        -Map~String, Integer~ userSearchCounts
-    }
-    class RecencyWeightedRanking {
-        -Map~String, Instant~ lastSearchedTimes
-        -Duration halfLife
-        -Clock clock
-    }
-
     class AutocompleteSystem {
         -Trie trie
         -RankingStrategy rankingStrategy
         -int maxSuggestions
         +addWord(String word) void
+        +addWords(List~String~ words) void
         +getSuggestions(String prefix) List~String~
     }
-
-    class AutocompleteSystemBuilder {
-        +withRankingStrategy(RankingStrategy) AutocompleteSystemBuilder
-        +withMaxSuggestions(int) AutocompleteSystemBuilder
-        +build() AutocompleteSystem
-    }
-
-    class ConcurrentTrie {
-        -Trie trie
-        -ReadWriteLock readWriteLock
+    class Trie {
+        -TrieNode root
         +insert(String word) void
-        +suggestionsFor(String prefix) List~Suggestion~
+        +searchPrefix(String prefix) TrieNode
+        +collectSuggestions(TrieNode startNode, String prefix) List~Suggestion~
+        -collect(TrieNode node, String currentPrefix, List~Suggestion~ suggestions) void
     }
-
-    class ConcurrentAutocompleteSystem {
-        -ConcurrentTrie concurrentTrie
-        -RankingStrategy rankingStrategy
-        -int maxSuggestions
+    class TrieNode {
+        -Map~Character, TrieNode~ children
+        -boolean isEndOfWord
+        -int frequency
+        getChildren() Map~Character, TrieNode~
+        isEndOfWord() boolean
+        setEndOfWord(boolean endOfWord) void
+        getFrequency() int
+        incrementFrequency() void
     }
-
-    class FuzzySearch {
-        -Trie trie
-        +search(String query, int maxEdits) List~Suggestion~
+    class Suggestion {
+        -String word
+        -int weight
+        +getWord() String
+        +getWeight() int
     }
-
-    class ShardedAutocomplete {
-        -Map~Character, AutocompleteSystem~ shardsByFirstLetter
-        -Map~String, List~String~~ topSuggestionsCache
-        +addWord(String word) void
-        +getSuggestions(String prefix) List~String~
+    class RankingStrategy {
+        <<interface>>
+        +rank(List~Suggestion~ suggestions) List~Suggestion~
     }
-
-    Trie *-- TrieNode : root & edges
+    class FrequencyBasedRanking {
+        +rank(List~Suggestion~ suggestions) List~Suggestion~
+    }
+    class AlphabeticalRanking {
+        +rank(List~Suggestion~ suggestions) List~Suggestion~
+    }
+    AutocompleteSystemBuilder ..> AutocompleteSystem : builds
+    AutocompleteSystem *-- Trie : indexes words
+    AutocompleteSystem o-- RankingStrategy : orders matches
+    Trie *-- TrieNode : root
+    TrieNode --> TrieNode : children
     Trie ..> Suggestion : collects
+    RankingStrategy ..> Suggestion : sorts
     RankingStrategy <|.. FrequencyBasedRanking
     RankingStrategy <|.. AlphabeticalRanking
-    RankingStrategy <|.. PersonalizedRanking
-    RankingStrategy <|.. RecencyWeightedRanking
-    AutocompleteSystem *-- Trie
-    AutocompleteSystem o-- RankingStrategy
-    AutocompleteSystemBuilder ..> AutocompleteSystem : builds
-    ConcurrentTrie *-- Trie : guards with RWLock
-    ConcurrentAutocompleteSystem *-- ConcurrentTrie
-    ConcurrentAutocompleteSystem o-- RankingStrategy
-    FuzzySearch o-- Trie : Levenshtein DFS
-    ShardedAutocomplete o-- AutocompleteSystem : shards by 1st char
 ```
-
-### Core Requirements & Scope
-- **In scope:**
-  - Case-insensitive word indexing (`Locale.ROOT`) with cumulative frequency tracking in a `Trie`.
-  - Pluggable `RankingStrategy` interface supporting **frequency-based**, **alphabetical**, **per-user personalized**, and **exponentially recency-decayed** ranking without modifying `Trie` or `AutocompleteSystem`.
-  - Fluent `AutocompleteSystemBuilder` with safe defaults (frequency ranking, top 10).
-  - Read-heavy concurrency via `ConcurrentTrie` (`ReentrantReadWriteLock`) and `ConcurrentAutocompleteSystem`.
-  - Production-style interview extensions: incremental Levenshtein `FuzzySearch` with branch pruning, and `ShardedAutocomplete` with first-character partitioning and targeted prefix cache invalidation.
-- **Assumptions & constraints:**
-  - Words and sharded prefixes must be non-blank (`IllegalArgumentException` otherwise).
-  - `TrieNode` uses `HashMap<Character, TrieNode>` rather than `TrieNode[26]`, supporting multi-word phrases (spaces), digits, and Unicode characters cleanly.
-
----
 
 ## Complexity Analysis
 
-Let $L$ = word/prefix length, $M$ = nodes in the matched prefix subtree, $C$ = candidate words under that prefix, $K$ = `maxSuggestions`, and $N$ = total nodes in the trie.
+Let $P$ be the prefix length, $V$ the number of nodes below it and $M$ the number of matching words.
 
-| Operation | Time Complexity | Space Complexity | Notes |
-|---|---|---|---|
-| `Trie.insert(word)` | $O(L)$ | $O(L)$ worst-case | Creates missing nodes along the path and increments frequency |
-| `Trie.searchPrefix(prefix)` | $O(L)$ | $O(1)$ | Direct character-by-character map walk |
-| `AutocompleteSystem.getSuggestions(prefix)` | $O(L + M + C \log C)$ | $O(C)$ | Prefix walk + DFS collection + ranking sort + top-$K$ limit |
-| `FuzzySearch.search(query, maxEdits)` | $O(N \cdot L)$ worst-case | $O(L^2)$ stack + DP rows | Prunes subtrees whose min Levenshtein row exceeds `maxEdits` |
-| `ShardedAutocomplete.getSuggestions(prefix)` | $O(1)$ cache hit | $O(\text{cached prefixes} \cdot K)$ | Falls back to single-shard lookup on cache miss |
-
----
-
-## Key Engineering Trade-offs & Interview Follow-ups
-
-| Decision | Choice Made | Trade-off / Alternative Considered |
-|---|---|---|
-| **`HashMap` vs. `TrieNode[26]`** | `HashMap<Character, TrieNode>` | Supports spaces (`"world cup"`), punctuation, and Unicode with lower memory for sparse branches; slightly higher per-entry overhead than a 26-slot array for lowercase ASCII-only dictionaries. |
-| **DFS on Query vs. Precomputed Top-K per Node** | Collect via DFS + rank at query time | Keeps writes fast ($O(L)$) and allows dynamic ranking strategies (e.g., per-user `PersonalizedRanking` or time-varying `RecencyWeightedRanking`) over one shared trie. Caching top-$K$ at every node gives $O(L)$ reads at the cost of higher memory and slower writes; `ShardedAutocomplete` demonstrates caching hot prefixes instead. |
-| **`ReentrantReadWriteLock` vs. `synchronized`** | `ReentrantReadWriteLock` in `ConcurrentTrie` | Unlike LRU cache (where `get()` mutates state), autocomplete reads are pure traversals—so multiple readers safely run in parallel under a shared read lock. One read lock spans both `searchPrefix` and `collectSuggestions` to prevent torn reads, while ranking runs outside the lock. |
-| **Incremental Levenshtein Pruning** | Per-level DP row in `FuzzySearch` | Computing edit distance row-by-row during trie DFS shares work across common prefixes and prunes entire branches once `min(row) > maxEdits`, avoiding a full $O(|D| \cdot L^2)$ scan. |
-| **First-Letter Sharding & Cache Invalidation** | `ShardedAutocomplete` | Limits shard fan-out and invalidates only cached prefixes where `word.startsWith(cachedPrefix)` on writes. In real skewed corpora (e.g., `'s'` vs. `'x'`), production systems shard by 2-character prefix ranges or hash-partition hot prefixes. |
-| **Injectable `Clock` for Recency Decay** | `RecencyWeightedRanking(..., Clock)` | Exponential half-life decay (`weight * 0.5^(elapsed / halfLife)`) naturally demotes stale spikes without manual periodic resets, and injecting `Clock` keeps scoring deterministic in unit tests. |
+| Operation | Cost |
+|---|---|
+| Insert a word of length $L$ | Expected $O(L)$ time and at most $L$ new nodes. |
+| Find and collect | Expected $O(P + V)$ node visits, plus the cost of copying strings when extending prefixes. Recursion depth follows the longest remaining suffix. |
+| Rank and limit | $O(M \log M)$ comparisons and $O(M)$ list space. Lexicographic comparisons can scan a shared prefix. |
 
 ---
 
@@ -149,137 +114,227 @@ design-autocomplete-system/
 ├── README.md
 └── src/
     ├── main/java/com/systemdesign/lld/autocomplete/
-    │   ├── AutocompleteSystem.java                    # Main facade (normalize -> trie -> rank -> top-K)
-    │   ├── AutocompleteDemo.java                      # Core frequency & alphabetical ranking demo
-    │   ├── core/
-    │   │   ├── Trie.java                              # Prefix tree with O(L) insert/search & DFS collect
-    │   │   ├── TrieNode.java                          # HashMap-backed trie node with frequency counter
-    │   │   └── Suggestion.java                        # Immutable (word, weight) candidate
-    │   ├── strategy/
-    │   │   ├── RankingStrategy.java                   # Pluggable ranking strategy interface
-    │   │   ├── FrequencyBasedRanking.java             # Highest frequency first, alphabetical tie-break
-    │   │   └── AlphabeticalRanking.java               # Lexicographical (A-Z) ordering
     │   ├── builder/
-    │   │   └── AutocompleteSystemBuilder.java         # Fluent builder with defaults & validation
-    │   ├── concurrency/
-    │   │   ├── ConcurrentTrie.java                    # ReentrantReadWriteLock-guarded trie
-    │   │   ├── ConcurrentAutocompleteSystem.java      # Thread-safe autocomplete facade
-    │   │   └── ConcurrencyDemo.java                   # 4 writers + 4 readers contention demo
-    │   └── extensions/
-    │       ├── fuzzy/
-    │       │   ├── FuzzySearch.java                   # Levenshtein trie DFS with branch pruning
-    │       │   └── FuzzySearchDemo.java
-    │       ├── personalized/
-    │       │   ├── PersonalizedRanking.java           # Per-user search boost over shared trie
-    │       │   └── PersonalizedRankingDemo.java
-    │       ├── recency/
-    │       │   ├── RecencyWeightedRanking.java        # Exponential half-life time decay ranking
-    │       │   └── RecencyWeightedRankingDemo.java
-    │       └── sharding/
-    │           ├── ShardedAutocomplete.java           # First-letter sharding + selective prefix cache
-    │           └── ShardedAutocompleteDemo.java
+    │   │   └── AutocompleteSystemBuilder.java  # Ranking policy and result limit
+    │   ├── core/
+    │   │   ├── Suggestion.java                 # Word and ranking weight
+    │   │   ├── Trie.java                       # Prefix lookup and subtree traversal
+    │   │   └── TrieNode.java                   # Child edges, word boundary and count
+    │   ├── strategy/
+    │   │   ├── AlphabeticalRanking.java        # Lexicographic word order
+    │   │   ├── FrequencyBasedRanking.java      # Weight descending, word ascending
+    │   │   └── RankingStrategy.java            # Order matching words
+    │   ├── AutocompleteDemo.java               # Run the course scenarios
+    │   └── AutocompleteSystem.java             # Normalize, collect, rank and limit
     └── test/java/com/systemdesign/lld/autocomplete/
-        └── AutocompleteSystemTest.java                # Unit + Virtual Threads concurrency test suite
+        └── AutocompleteSystemTest.java         # Frequency ordering and missing prefix
 ```
+
+<details>
+<summary>Browse source files</summary>
+
+| Folder | Source files |
+|---|---|
+| `builder` | [AutocompleteSystemBuilder.java](./src/main/java/com/systemdesign/lld/autocomplete/builder/AutocompleteSystemBuilder.java) |
+| `core` | [Suggestion.java](./src/main/java/com/systemdesign/lld/autocomplete/core/Suggestion.java) · [Trie.java](./src/main/java/com/systemdesign/lld/autocomplete/core/Trie.java) · [TrieNode.java](./src/main/java/com/systemdesign/lld/autocomplete/core/TrieNode.java) |
+| `strategy` | [AlphabeticalRanking.java](./src/main/java/com/systemdesign/lld/autocomplete/strategy/AlphabeticalRanking.java) · [FrequencyBasedRanking.java](./src/main/java/com/systemdesign/lld/autocomplete/strategy/FrequencyBasedRanking.java) · [RankingStrategy.java](./src/main/java/com/systemdesign/lld/autocomplete/strategy/RankingStrategy.java) |
+| Main | [AutocompleteDemo.java](./src/main/java/com/systemdesign/lld/autocomplete/AutocompleteDemo.java) · [AutocompleteSystem.java](./src/main/java/com/systemdesign/lld/autocomplete/AutocompleteSystem.java) |
+| Local test | [AutocompleteSystemTest.java](./src/test/java/com/systemdesign/lld/autocomplete/AutocompleteSystemTest.java) |
+
+</details>
 
 ---
 
 ## Quickstart
 
-From this directory (`low-level-design/data-structure-and-search/design-autocomplete-system/`):
+[Code Implementation](https://algomaster.io/learn/low-level-design/design-search-autocomplete#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-search-autocomplete#5-run-and-test)
+
+Look for `toLowerCase()` on both paths. The example uses the default locale and assumes valid inputs.
+
+From this folder, run the local check for **frequency ordering and missing prefix** and then the course demo with JDK 25.
 
 ```bash
-# Compile all sources and tests (Java 25, zero external dependencies)
-javac -Xlint:all -Werror -d out $(find src -name '*.java')
-
-# Run test suite
-java -cp out com.systemdesign.lld.autocomplete.AutocompleteSystemTest
-
-# Run core & extension demos
-java -cp out com.systemdesign.lld.autocomplete.AutocompleteDemo
-java -cp out com.systemdesign.lld.autocomplete.concurrency.ConcurrencyDemo
-java -cp out com.systemdesign.lld.autocomplete.extensions.fuzzy.FuzzySearchDemo
-java -cp out com.systemdesign.lld.autocomplete.extensions.personalized.PersonalizedRankingDemo
-java -cp out com.systemdesign.lld.autocomplete.extensions.recency.RecencyWeightedRankingDemo
-java -cp out com.systemdesign.lld.autocomplete.extensions.sharding.ShardedAutocompleteDemo
+classes="$(mktemp -d)"
+find src -name '*.java' -print > "$classes/sources"
+javac -encoding UTF-8 -d "$classes" @"$classes/sources"
+java -ea -cp "$classes" com.systemdesign.lld.autocomplete.AutocompleteSystemTest
+java -cp "$classes" com.systemdesign.lld.autocomplete.AutocompleteDemo
 ```
 
-### Verified Output
+<details>
+<summary>Sample output from one run</summary>
 
 ```text
-Running AutocompleteSystemTest...
-  [PASS] trieInsertSearchAndFrequencies
-  [PASS] frequencyAndAlphabeticalRanking
-  [PASS] caseInsensitiveNormalizationAndBlankValidation
-  [PASS] builderDefaultsAndValidation
-  [PASS] concurrentTrieAndSystemStress
-  [PASS] fuzzySearchEditBudgetsAndPruning
-  [PASS] personalizedRankingBoostAndImmutability
-  [PASS] recencyWeightedRankingWithFixedClock
-  [PASS] shardedAutocompleteRoutingAndCacheInvalidation
+Passed — Frequency ordering and missing prefix
 
-Results: 9 passed, 0 failed
+----------- SCENARIO 1: Frequency-based Ranking -----------
+Suggestions for 'ca': [canada, car, candy, canopy, captain]
+Suggestions for 'car': [car, cart, cartoon]
+
+----------- SCENARIO 2: Alphabetical Ranking -----------
+Suggestions for 'ca' (alphabetical): [canada, candy, canopy, captain, car, cart, cartoon, cat]
 ```
 
-```text
-=== Frequency-based ranking, top 5 ===
-ca    -> [canada, car, candy, cart, cartoon]
-CAR   -> [car, cart, cartoon]
-xyz   -> []
-=== Alphabetical ranking, top 3 ===
-ca    -> [canada, candy, car]
-do    -> [dog, door]
-=== Adding words at runtime ===
-ca    -> [cab, canada, candy]
-```
-
-```text
-=== Inserts and queries on one shared trie ===
-Expected count per word: 20000
-car      20000
-cart     20000
-cartoon  20000
-cat      20000
-=== Thread-safe facade, top 3 ===
-ca -> [car, cart, cartoon]
-```
-
-```text
-=== Fuzzy search ===
-Exact prefix 'recieve' found: false
-recieve (max edits 1) -> [relieve]
-recieve (max edits 2) -> [receive, recipe, relieve]
-bananna (max edits 1) -> [banana]
-```
-
-```text
-=== Personalized ranking on one shared trie ===
-Everyone  ku -> [kung fu, kurta, kubernetes]
-Developer ku -> [kubernetes, kung fu, kurta]
-Shopper   ku -> [kurta, kung fu, kubernetes]
-```
-
-```text
-=== Recency-weighted ranking, 30-day half-life ===
-Frequency world -> [world cup, world map]
-Recency   world -> [world map, world cup]
-```
-
-```text
-=== Sharding with a top-K cache ===
-Shards: 3
-ca -> [car, cat]
-do -> [dog, door]
-Cached: ca=true, do=true
-Adding 'canada' three times
-Cached: ca=false, do=true
-ca -> [canada, car, cat]
-```
+</details>
 
 ---
 
-## References
+## Concurrency and Thread Safety
 
-- [Trie (Prefix Tree) — Wikipedia](https://en.wikipedia.org/wiki/Trie)
-- [Fast and Easy Levenshtein Distance Using a Trie — Steve Hanov](https://stevehanov.ca/blog/?id=114) — Incremental DP row pruning technique used in `FuzzySearch`
-- [Java `ReentrantReadWriteLock` (JDK 25 API)](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html)
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-autocomplete#6-concurrency-and-thread-safety)
+
+The main trie has mutable child maps and counters. For concurrent updates, hold a read lock across prefix lookup and collection. Hold the write lock through node creation and the frequency increment.
+
+<details>
+<summary>Concurrency snippets · read in context</summary>
+
+```java
+class Trie {
+    private final TrieNode root = new TrieNode();
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
+    public void insert(String word) {
+        lock.writeLock().lock();
+        try {
+            TrieNode current = root;
+            for (char ch : word.toCharArray()) {
+                current = current.getChildren().computeIfAbsent(ch, c -> new TrieNode());
+            }
+            current.setEndOfWord(true);
+            current.incrementFrequency();
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public List<Suggestion> suggestionsFor(String prefix) {
+        lock.readLock().lock();
+        try {
+            TrieNode node = searchPrefix(prefix);
+            if (node == null) {
+                return Collections.emptyList();
+            }
+            List<Suggestion> suggestions = new ArrayList<>();
+            collect(node, prefix, suggestions);
+            return suggestions;
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+}
+```
+
+</details>
+
+---
+
+## Extensions
+
+[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-autocomplete#7-extensions)
+
+These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+
+<details>
+<summary>Fuzzy, Typo-Tolerant Matching</summary>
+
+```java
+public List<Suggestion> fuzzySearch(String query, int maxEdits) {
+    List<Suggestion> results = new ArrayList<>();
+    fuzzyCollect(root, "", query, maxEdits, results);
+    return results;
+}
+
+private void fuzzyCollect(TrieNode node, String built, String remaining,
+                          int budget, List<Suggestion> out) {
+    if (budget < 0) return;
+    if (remaining.isEmpty() && node.isEndOfWord()) {
+        out.add(new Suggestion(built, node.getFrequency()));
+    }
+    for (var entry : node.getChildren().entrySet()) {
+        char ch = entry.getKey();
+
+        int cost = (!remaining.isEmpty() && remaining.charAt(0) == ch) ? 0 : 1;
+        String rest = remaining.isEmpty() ? remaining : remaining.substring(1);
+        fuzzyCollect(entry.getValue(), built + ch, cost == 0 ? rest : remaining, budget - cost, out);
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Personalized Suggestions</summary>
+
+```java
+class PersonalizedRanking implements RankingStrategy {
+    private final Map<String, Integer> userHistory;
+
+    public PersonalizedRanking(Map<String, Integer> userHistory) {
+        this.userHistory = userHistory;
+    }
+
+    @Override
+    public List<Suggestion> rank(List<Suggestion> suggestions) {
+        return suggestions.stream()
+
+            .sorted(Comparator.comparingInt(
+                (Suggestion s) -> s.getWeight() + userHistory.getOrDefault(s.getWord(), 0))
+                .reversed())
+            .collect(Collectors.toList());
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Recency-Weighted Ranking</summary>
+
+```java
+class RecencyWeightedRanking implements RankingStrategy {
+    private final Map<String, Long> lastSearched;
+    private final double halfLifeSeconds;
+
+    @Override
+    public List<Suggestion> rank(List<Suggestion> suggestions) {
+        long now = Instant.now().getEpochSecond();
+        return suggestions.stream()
+            .sorted(Comparator.comparingDouble(
+                (Suggestion s) -> decayedScore(s, now)).reversed())
+            .collect(Collectors.toList());
+    }
+
+    private double decayedScore(Suggestion s, long now) {
+        long age = now - lastSearched.getOrDefault(s.getWord(), now);
+
+        return s.getWeight() * Math.pow(0.5, age / halfLifeSeconds);
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Sharding and a Top-K Cache</summary>
+
+```java
+class ShardedAutocomplete {
+    private final Map<Character, AutocompleteSystem> shards;
+    private final Map<String, List<String>> topKCache = new ConcurrentHashMap<>();
+
+    public List<String> getSuggestions(String prefix) {
+        String key = prefix.toLowerCase();
+
+        return topKCache.computeIfAbsent(key, k ->
+            shards.get(k.charAt(0)).getSuggestions(k));
+    }
+
+    public void addWord(String word) {
+        String w = word.toLowerCase();
+        shards.get(w.charAt(0)).addWord(w);
+        topKCache.keySet().removeIf(w::startsWith);
+    }
+}
+```
+
+</details>

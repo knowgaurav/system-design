@@ -1,9 +1,6 @@
-package com.systemdesign.lld.autocomplete.core;
+package com.systemdesign.lld.autocomplete;
 
-/**
- * Immutable candidate returned from a trie lookup, pairing a matched word with its frequency weight.
- */
-public class Suggestion {
+class Suggestion {
     private final String word;
     private final int weight;
 
