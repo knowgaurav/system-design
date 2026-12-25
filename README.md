@@ -1,5 +1,9 @@
 <a id="readme-top"></a>
 
+<p align="center">
+  <img src="./assets/banner.jpg" alt="System Design & Concurrency Banner" width="100%" />
+</p>
+
 # System Design & Concurrency (Java)
 
 Hands-on **Java 25 LTS** implementations, architecture write-ups, and Excalidraw diagrams across **Low-Level Design**, **High-Level Design**, and **Concurrency**.
@@ -7,6 +11,10 @@ Hands-on **Java 25 LTS** implementations, architecture write-ups, and Excalidraw
 ---
 
 ## Tracks
+
+<p align="center">
+  <img src="./assets/tracks-overview.jpg" alt="Low-Level Design, High-Level Design, and Concurrency Tracks" width="100%" />
+</p>
 
 | Track | Focus | Explore |
 |---|---|---|
