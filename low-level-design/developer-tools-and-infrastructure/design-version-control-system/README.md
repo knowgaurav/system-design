@@ -4,7 +4,7 @@
 
 `CommitManager` stores immutable revisions. Each `Commit` points to its parent and a `Directory` snapshot. `BranchManager` maintains branch heads while `VersionControlSystem` coordinates changes to the working tree.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster · 3.3 Full Class Diagram](https://algomaster.io/learn/low-level-design/design-version-control-system#3-3-full-class-diagram)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -31,7 +31,7 @@ Create a feature branch, add tests there, then switch back to main. Compare the 
 
 ## Design Overview
 
-The diagram follows the course model. The [project layout](#project-layout) maps it to Java files.
+The diagram shows the class model. The [project layout](#project-layout) maps it to Java files.
 
 ```mermaid
 classDiagram
@@ -141,7 +141,7 @@ design-version-control-system/
     │   │   ├── BranchManager.java         # createBranch(), switchBranch()
     │   │   └── CommitManager.java         # createCommit(), printHistory()
     │   ├── VersionControlSystem.java      # commit(), createBranch()
-    │   └── VersionControlSystemDemo.java  # Run the course scenarios
+    │   └── VersionControlSystemDemo.java  # Run the demo scenarios
     └── test/java/com/systemdesign/lld/versioncontrol/
         └── VersionControlTest.java        # Independent file snapshots
 ```
@@ -163,9 +163,7 @@ design-version-control-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-version-control-system#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-version-control-system#5-run-and-test)
-
-From this folder, run the local check for **independent file snapshots** and then the course demo with JDK 25.
+From this folder, run the local check for **independent file snapshots** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -314,8 +312,6 @@ Message: Initial commit
 
 ## Concurrency and Thread Safety
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-version-control-system#6-concurrency-and-thread-safety)
-
 Synchronized singleton creation leaves repository operations independent. A commit must snapshot one working tree and advance the intended branch without racing a checkout.
 
 <details>
@@ -341,9 +337,7 @@ public String commit(String author, String message) {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-version-control-system#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Merge and Conflict Resolution</summary>
