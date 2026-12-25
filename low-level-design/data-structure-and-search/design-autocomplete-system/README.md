@@ -4,7 +4,7 @@
 
 `AutocompleteSystem` lowercases each word and increments the frequency at its terminal trie node. For a prefix it collects all matching words, asks a `RankingStrategy` to sort them and takes the first `maxSuggestions` results.
 
-← [Back to Low-Level Design](../../README.md) · [AlgoMaster lesson](https://algomaster.io/learn/low-level-design/design-search-autocomplete)
+← [Back to Low-Level Design](../../README.md)
 
 [Revision](#interview-revision) · [Diagram](#design-overview) · [Files](#project-layout) · [Run](#quickstart) · [Concurrency](#concurrency-and-thread-safety) · [Extensions](#extensions)
 
@@ -124,7 +124,7 @@ design-autocomplete-system/
     │   │   ├── AlphabeticalRanking.java        # Lexicographic word order
     │   │   ├── FrequencyBasedRanking.java      # Weight descending, word ascending
     │   │   └── RankingStrategy.java            # Order matching words
-    │   ├── AutocompleteDemo.java               # Run the course scenarios
+    │   ├── AutocompleteDemo.java               # Run the demo scenarios
     │   └── AutocompleteSystem.java             # Normalize, collect, rank and limit
     └── test/java/com/systemdesign/lld/autocomplete/
         └── AutocompleteSystemTest.java         # Frequency ordering and missing prefix
@@ -147,11 +147,9 @@ design-autocomplete-system/
 
 ## Quickstart
 
-[Code Implementation](https://algomaster.io/learn/low-level-design/design-search-autocomplete#4-code-implementation) · [Run and Test](https://algomaster.io/learn/low-level-design/design-search-autocomplete#5-run-and-test)
-
 Look for `toLowerCase()` on both paths. The example uses the default locale and assumes valid inputs.
 
-From this folder, run the local check for **frequency ordering and missing prefix** and then the course demo with JDK 25.
+From this folder, run the local check for **frequency ordering and missing prefix** and then the demo with JDK 25.
 
 ```bash
 classes="$(mktemp -d)"
@@ -180,8 +178,6 @@ Suggestions for 'ca' (alphabetical): [canada, candy, canopy, captain, car, cart,
 ---
 
 ## Concurrency and Thread Safety
-
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-autocomplete#6-concurrency-and-thread-safety)
 
 The main trie has mutable child maps and counters. For concurrent updates, hold a read lock across prefix lookup and collection. Hold the write lock through node creation and the frequency increment.
 
@@ -230,9 +226,7 @@ class Trie {
 
 ## Extensions
 
-[Open this section on AlgoMaster](https://algomaster.io/learn/low-level-design/design-search-autocomplete#7-extensions)
-
-These are follow-up snippets from the lesson. They assume the surrounding classes and stay separate from the runnable demo.
+These are follow-up snippets. They assume the surrounding classes and stay separate from the runnable demo.
 
 <details>
 <summary>Fuzzy, Typo-Tolerant Matching</summary>
