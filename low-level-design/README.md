@@ -20,4 +20,4 @@ Object-oriented modeling, extensible abstractions, design patterns, and end-to-e
 | Topic | Category | Key Concepts | Type |
 |---|---|---|---|
 | [Design LRU Cache](./data-structure-and-search/design-lru-cache/) | `data-structure-and-search` | O(1) `HashMap` + Doubly Linked List, Sentinel Nodes, `synchronized` | Java 25 Implementation + Tests |
-| [Design Autocomplete System](./data-structure-and-search/design-autocomplete-system/) | `data-structure-and-search` | Trie, Strategy, Builder, `ReentrantReadWriteLock`, Fuzzy Search, Sharding | Java 25 Implementation + Demos |
+| [Design Autocomplete System](./data-structure-and-search/design-autocomplete-system/) | `data-structure-and-search` | Trie, Strategy, Builder, `ReentrantReadWriteLock`, Fuzzy Search, Sharding | Java 25 Implementation + Tests |

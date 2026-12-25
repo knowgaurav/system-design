@@ -147,35 +147,39 @@ Let $L$ = word/prefix length, $M$ = nodes in the matched prefix subtree, $C$ = c
 ```text
 design-autocomplete-system/
 ├── README.md
-├── AutocompleteSystem.java                    # Main facade (normalize -> trie -> rank -> top-K)
-├── AutocompleteDemo.java                      # Core frequency & alphabetical ranking demo
-├── core/
-│   ├── Trie.java                              # Prefix tree with O(L) insert/search & DFS collect
-│   ├── TrieNode.java                          # HashMap-backed trie node with frequency counter
-│   └── Suggestion.java                        # Immutable (word, weight) candidate
-├── strategy/
-│   ├── RankingStrategy.java                   # Pluggable ranking strategy interface
-│   ├── FrequencyBasedRanking.java             # Highest frequency first, alphabetical tie-break
-│   └── AlphabeticalRanking.java               # Lexicographical (A-Z) ordering
-├── builder/
-│   └── AutocompleteSystemBuilder.java         # Fluent builder with defaults & validation
-├── concurrency/
-│   ├── ConcurrentTrie.java                    # ReentrantReadWriteLock-guarded trie
-│   ├── ConcurrentAutocompleteSystem.java      # Thread-safe autocomplete facade
-│   └── ConcurrencyDemo.java                   # 4 writers + 4 readers contention demo
-└── extensions/
-    ├── fuzzy/
-    │   ├── FuzzySearch.java                   # Levenshtein trie DFS with branch pruning
-    │   └── FuzzySearchDemo.java
-    ├── personalized/
-    │   ├── PersonalizedRanking.java           # Per-user search boost over shared trie
-    │   └── PersonalizedRankingDemo.java
-    ├── recency/
-    │   ├── RecencyWeightedRanking.java        # Exponential half-life time decay ranking
-    │   └── RecencyWeightedRankingDemo.java
-    └── sharding/
-        ├── ShardedAutocomplete.java           # First-letter sharding + selective prefix cache
-        └── ShardedAutocompleteDemo.java
+└── src/
+    ├── main/java/com/systemdesign/lld/autocomplete/
+    │   ├── AutocompleteSystem.java                    # Main facade (normalize -> trie -> rank -> top-K)
+    │   ├── AutocompleteDemo.java                      # Core frequency & alphabetical ranking demo
+    │   ├── core/
+    │   │   ├── Trie.java                              # Prefix tree with O(L) insert/search & DFS collect
+    │   │   ├── TrieNode.java                          # HashMap-backed trie node with frequency counter
+    │   │   └── Suggestion.java                        # Immutable (word, weight) candidate
+    │   ├── strategy/
+    │   │   ├── RankingStrategy.java                   # Pluggable ranking strategy interface
+    │   │   ├── FrequencyBasedRanking.java             # Highest frequency first, alphabetical tie-break
+    │   │   └── AlphabeticalRanking.java               # Lexicographical (A-Z) ordering
+    │   ├── builder/
+    │   │   └── AutocompleteSystemBuilder.java         # Fluent builder with defaults & validation
+    │   ├── concurrency/
+    │   │   ├── ConcurrentTrie.java                    # ReentrantReadWriteLock-guarded trie
+    │   │   ├── ConcurrentAutocompleteSystem.java      # Thread-safe autocomplete facade
+    │   │   └── ConcurrencyDemo.java                   # 4 writers + 4 readers contention demo
+    │   └── extensions/
+    │       ├── fuzzy/
+    │       │   ├── FuzzySearch.java                   # Levenshtein trie DFS with branch pruning
+    │       │   └── FuzzySearchDemo.java
+    │       ├── personalized/
+    │       │   ├── PersonalizedRanking.java           # Per-user search boost over shared trie
+    │       │   └── PersonalizedRankingDemo.java
+    │       ├── recency/
+    │       │   ├── RecencyWeightedRanking.java        # Exponential half-life time decay ranking
+    │       │   └── RecencyWeightedRankingDemo.java
+    │       └── sharding/
+    │           ├── ShardedAutocomplete.java           # First-letter sharding + selective prefix cache
+    │           └── ShardedAutocompleteDemo.java
+    └── test/java/com/systemdesign/lld/autocomplete/
+        └── AutocompleteSystemTest.java                # Unit + Virtual Threads concurrency test suite
 ```
 
 ---
@@ -185,19 +189,37 @@ design-autocomplete-system/
 From this directory (`low-level-design/data-structure-and-search/design-autocomplete-system/`):
 
 ```bash
-# Compile all sources (Java 25, zero external dependencies)
-javac -Xlint:all -Werror -d out $(find . -name '*.java')
+# Compile all sources and tests (Java 25, zero external dependencies)
+javac -Xlint:all -Werror -d out $(find src -name '*.java')
+
+# Run test suite
+java -cp out com.systemdesign.lld.autocomplete.AutocompleteSystemTest
 
 # Run core & extension demos
-java -cp out AutocompleteDemo
-java -cp out ConcurrencyDemo
-java -cp out FuzzySearchDemo
-java -cp out PersonalizedRankingDemo
-java -cp out RecencyWeightedRankingDemo
-java -cp out ShardedAutocompleteDemo
+java -cp out com.systemdesign.lld.autocomplete.AutocompleteDemo
+java -cp out com.systemdesign.lld.autocomplete.concurrency.ConcurrencyDemo
+java -cp out com.systemdesign.lld.autocomplete.extensions.fuzzy.FuzzySearchDemo
+java -cp out com.systemdesign.lld.autocomplete.extensions.personalized.PersonalizedRankingDemo
+java -cp out com.systemdesign.lld.autocomplete.extensions.recency.RecencyWeightedRankingDemo
+java -cp out com.systemdesign.lld.autocomplete.extensions.sharding.ShardedAutocompleteDemo
 ```
 
 ### Verified Output
+
+```text
+Running AutocompleteSystemTest...
+  [PASS] trieInsertSearchAndFrequencies
+  [PASS] frequencyAndAlphabeticalRanking
+  [PASS] caseInsensitiveNormalizationAndBlankValidation
+  [PASS] builderDefaultsAndValidation
+  [PASS] concurrentTrieAndSystemStress
+  [PASS] fuzzySearchEditBudgetsAndPruning
+  [PASS] personalizedRankingBoostAndImmutability
+  [PASS] recencyWeightedRankingWithFixedClock
+  [PASS] shardedAutocompleteRoutingAndCacheInvalidation
+
+Results: 9 passed, 0 failed
+```
 
 ```text
 === Frequency-based ranking, top 5 ===
